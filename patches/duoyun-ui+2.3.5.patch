@@ -1,5 +1,5 @@
 diff --git a/node_modules/duoyun-ui/elements/avatar.js b/node_modules/duoyun-ui/elements/avatar.js
-index ffc5ba9..d36dc28 100644
+index ffc5ba9..afbe432 100644
 --- a/node_modules/duoyun-ui/elements/avatar.js
 +++ b/node_modules/duoyun-ui/elements/avatar.js
 @@ -61,13 +61,13 @@ const style = css `
@@ -18,16 +18,3 @@ index ffc5ba9..d36dc28 100644
      display: flex;
      width: 100%;
      aspect-ratio: 1;
-diff --git a/node_modules/duoyun-ui/elements/base/scroll.js b/node_modules/duoyun-ui/elements/base/scroll.js
-index 837261e..1e97344 100644
---- a/node_modules/duoyun-ui/elements/base/scroll.js
-+++ b/node_modules/duoyun-ui/elements/base/scroll.js
-@@ -42,7 +42,7 @@ const style = css `
-     display: block;
-     overflow: auto;
-     scrollbar-width: none;
--    overscroll-behavior: contain;
-+    /*overscroll-behavior: contain;*/
-     --mask-width: 1.5em;
-     --mask-top: 0;
-     --mask-right: 100%;

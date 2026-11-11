@@ -1,15 +1,12 @@
 import { i18n } from 'src/i18n/basic';
-import enURI from 'src/locales/en/help.json?url';
-import jaURI from 'src/locales/ja/help.json?url';
 import zhCN from 'src/locales/zh-CN/help.json';
-import twURI from 'src/locales/zh-TW/help.json?url';
 
 export type Locale = typeof zhCN;
 export type LocaleKey = keyof Locale;
 
 export const helpI18n = i18n.createSubModule<typeof zhCN>('help', {
   [i18n.fallbackLanguage]: zhCN,
-  'zh-TW': twURI,
-  en: enURI,
-  ja: jaURI,
+  'zh-TW': () => import('src/locales/zh-TW/help.json'),
+  en: () => import('src/locales/en/help.json'),
+  ja: () => import('src/locales/ja/help.json'),
 });

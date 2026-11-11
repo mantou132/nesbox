@@ -2,10 +2,7 @@ import { createStore } from '@mantou/gem';
 import { I18n } from '@mantou/gem/helper/i18n';
 import { loadLocale } from 'duoyun-ui/lib/locale';
 import type { ScGame } from 'src/generated/graphql';
-import enURI from 'src/locales/en/basic.json?url';
-import jaURI from 'src/locales/ja/basic.json?url';
 import zhCN from 'src/locales/zh-CN/basic.json';
-import twURI from 'src/locales/zh-TW/basic.json?url';
 
 const fallbackLanguage = 'zh-CN';
 
@@ -26,9 +23,9 @@ export const i18n = new I18n<typeof zhCN>({
   cache: true,
   resources: {
     [fallbackLanguage]: zhCN,
-    'zh-TW': twURI,
-    en: enURI,
-    ja: jaURI,
+    'zh-TW': () => import('src/locales/zh-TW/basic.json'),
+    en: () => import('src/locales/en/basic.json'),
+    ja: () => import('src/locales/ja/basic.json'),
   },
   onChange: async (code: keyof typeof langNames) => {
     i18nStore();

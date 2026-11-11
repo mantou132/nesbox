@@ -15,7 +15,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@mantou/gem": "^2.2.2",
+    "@mantou/gem": "^2.3.5",
     "@mantou/nes": "^1.0.15",
     "@mantou/nes-sandbox": "^0.0.13",
     "@mantou/ruffle-core": "^0.1.1",
@@ -23,7 +23,7 @@
     "@nesbox/fceux": "^0.0.1",
     "@nesbox/mtapp": "^0.0.1",
     "@nesbox/wasm4": "^0.0.1",
-    "duoyun-ui": "^2.2.2",
+    "duoyun-ui": "^2.3.5",
     "front-matter": "^4.0.2",
     "graphql": "^16.2.0",
     "jszip": "^3.10.0",
