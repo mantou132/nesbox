@@ -540,12 +540,27 @@
     debug "^3.1.0"
     lodash.once "^4.1.1"
 
+"@emnapi/core@2.0.0-beta.3":
+  version "2.0.0-beta.3"
+  resolved "https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.3.tgz#42ff7653bcb394b570198021bf6e491e8e583a73"
+  integrity sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg==
+  dependencies:
+    "@emnapi/wasi-threads" "2.2.0"
+    tslib "^2.4.0"
+
 "@emnapi/core@^1.1.0", "@emnapi/core@^1.4.3":
   version "1.4.3"
   resolved "https://registry.yarnpkg.com/@emnapi/core/-/core-1.4.3.tgz#9ac52d2d5aea958f67e52c40a065f51de59b77d6"
   integrity sha512-4m62DuCE07lw01soJwPiBGC0nAww0Q+RY70VZ+n49yDIO13yyinhbWCeNnaob0lakDtWQzSdtNWzJeOJt2ma+g==
   dependencies:
     "@emnapi/wasi-threads" "1.0.2"
+    tslib "^2.4.0"
+
+"@emnapi/runtime@2.0.0-beta.3":
+  version "2.0.0-beta.3"
+  resolved "https://registry.npmjs.org/@emnapi/runtime/-/runtime-2.0.0-beta.3.tgz#2727c0f0106167ce9c2cb11fdf8110156ed47676"
+  integrity sha512-ayb/PyyLzpwRyFVxeC0uoEHu59QlB1iWGcGsOpXQcaB/Dc+uGfBmNmpCHp3HmTT0t8lSsMmg3j7+tdJW/TlHjQ==
+  dependencies:
     tslib "^2.4.0"
 
 "@emnapi/runtime@^1.1.0", "@emnapi/runtime@^1.4.3":
@@ -559,6 +574,13 @@
   version "1.0.2"
   resolved "https://registry.yarnpkg.com/@emnapi/wasi-threads/-/wasi-threads-1.0.2.tgz#977f44f844eac7d6c138a415a123818c655f874c"
   integrity sha512-5n3nTJblwRi8LlXkJ9eBzu+kZR8Yxcc7ubakyQTFzPMtIhFpUBRbsnc2Dv88IZDIbCDlBiWrknhB4Lsz7mg6BA==
+  dependencies:
+    tslib "^2.4.0"
+
+"@emnapi/wasi-threads@2.2.0":
+  version "2.2.0"
+  resolved "https://registry.npmjs.org/@emnapi/wasi-threads/-/wasi-threads-2.2.0.tgz#7cfa71b2466ce84297ed733d46c543b35741c067"
+  integrity sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==
   dependencies:
     tslib "^2.4.0"
 
@@ -1201,6 +1223,11 @@
   resolved "https://registry.yarnpkg.com/@graphql-typed-document-node/core/-/core-3.2.0.tgz#5f3d96ec6b2354ad6d8a28bf216a1d97b5426861"
   integrity sha512-mB9oAsNCm9aM3/SOv4YtBMqZbYj10R7dkq8byBqxGY/ncFwhf2oQzMV+LCRlWoDSEBJ3COiR1yeDvMtsoOsuFQ==
 
+"@hono/node-server@^1.13.8":
+  version "1.19.20"
+  resolved "https://registry.npmjs.org/@hono/node-server/-/node-server-1.19.20.tgz#b4dbdd142c986943a1851e8053c012fd2a66de5f"
+  integrity sha512-b9Pd/OQ0/jmr0G1ai8plJ2DIYopm+7sKq6c5SVw7prr70dTObLso9lPIstkZuz3FXT4U4bD82bYY6/pwfIUsng==
+
 "@hutson/parse-repository-url@^3.0.0":
   version "3.0.2"
   resolved "https://registry.yarnpkg.com/@hutson/parse-repository-url/-/parse-repository-url-3.0.2.tgz#98c23c950a3d9b6c8f0daed06da6c3af06981340"
@@ -1249,6 +1276,14 @@
   dependencies:
     "@jridgewell/set-array" "^1.2.1"
     "@jridgewell/sourcemap-codec" "^1.4.10"
+    "@jridgewell/trace-mapping" "^0.3.24"
+
+"@jridgewell/remapping@^2.3.5":
+  version "2.3.5"
+  resolved "https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz#375c476d1972947851ba1e15ae8f123047445aa1"
+  integrity sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==
+  dependencies:
+    "@jridgewell/gen-mapping" "^0.3.5"
     "@jridgewell/trace-mapping" "^0.3.24"
 
 "@jridgewell/resolve-uri@^3.0.3", "@jridgewell/resolve-uri@^3.1.0":
@@ -1368,10 +1403,30 @@
   resolved "https://registry.yarnpkg.com/@mantou/fceux/-/fceux-0.0.5.tgz#a974a886273e47bbb49bad047a9ed0f3bccccd63"
   integrity sha512-DuupPEP5I+eC6ZjtXQXbamyAnCeb+0NvJ+tFH4YQj7kJyz4pEPV7mEpzcWLQnGYsAdnvLiePlSISCZ9cFgBRxQ==
 
+"@mantou/gem-ssr@^0.1.5":
+  version "0.1.5"
+  resolved "https://registry.npmjs.org/@mantou/gem-ssr/-/gem-ssr-0.1.5.tgz#1bc269a767b8bbf458fa999ce93dfc18c42e935e"
+  integrity sha512-pM8xzEfW6zHdP289V6NbqXo+eQVp7XCxw80rNHRL2hLKMLYxaYdlcpk50H7X2ZKnr2doROU4Rl8/hqZh49KfNg==
+  dependencies:
+    "@mantou/gem" "^2.3.5"
+
 "@mantou/gem@^2.3.5":
   version "2.3.5"
   resolved "https://registry.npmjs.org/@mantou/gem/-/gem-2.3.5.tgz#84d532feb9a471a2e24a1730325b952604659cc6"
   integrity sha512-uiV7s/lldhlPJgYlERj8pfzIeo/kyj/ZbG/BR2AdieibmKpWSwsWE513wmeeYxaismmh6U3mBQ1N3hYeDKNsGA==
+
+"@mantou/gemkit@^0.2.5":
+  version "0.2.5"
+  resolved "https://registry.npmjs.org/@mantou/gemkit/-/gemkit-0.2.5.tgz#eb3ccb7b977d7bd40ab2bcb2bfa9770c79b5e828"
+  integrity sha512-A9aUjUO+dd063RXdEAwAkFb/Uz9ZqzUwpb387Yz/8Cjc5Zf3ZISQ2Sl8//gxNC5n5su+BOGPvBYTsFJUETr9kQ==
+  dependencies:
+    "@hono/node-server" "^1.13.8"
+    "@mantou/gem" "^2.3.5"
+    "@mantou/gem-ssr" "^0.1.5"
+    commander "^14.0.3"
+    eta "^4.6.0"
+    hono "^4.7.4"
+    unplugin-gem "^0.3.3"
 
 "@mantou/nes-sandbox@^0.0.8":
   version "0.0.8"
@@ -1421,6 +1476,13 @@
     "@emnapi/core" "^1.1.0"
     "@emnapi/runtime" "^1.1.0"
     "@tybys/wasm-util" "^0.9.0"
+
+"@napi-rs/wasm-runtime@1.2.7":
+  version "1.2.7"
+  resolved "https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.7.tgz#8af2f08d9c9ef4fbbee90060dc6b5c1ca19e4739"
+  integrity sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==
+  dependencies:
+    "@tybys/wasm-util" "^0.10.3"
 
 "@napi-rs/wasm-runtime@^0.2.3":
   version "0.2.11"
@@ -1991,6 +2053,11 @@
   resolved "https://registry.yarnpkg.com/@repeaterjs/repeater/-/repeater-3.0.6.tgz#be23df0143ceec3c69f8b6c2517971a5578fdaa2"
   integrity sha512-Javneu5lsuhwNCryN+pXH93VPQ8g0dBX7wItHFgYiwQmzE1sVdg5tWHiOgHywzL2W21XQopa7IwIEnNbmeUJYA==
 
+"@rolldown/pluginutils@^1.1.2":
+  version "1.1.2"
+  resolved "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.1.2.tgz#938f93995261db0ba95104e81a6e3524b6eb5697"
+  integrity sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==
+
 "@rollup/rollup-android-arm-eabi@4.43.0":
   version "4.43.0"
   resolved "https://registry.yarnpkg.com/@rollup/rollup-android-arm-eabi/-/rollup-android-arm-eabi-4.43.0.tgz#9241b59af721beb7e3587a56c6c245d6c465753d"
@@ -2091,6 +2158,115 @@
   resolved "https://registry.yarnpkg.com/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.43.0.tgz#42a88207659e404e8ffa655cae763cbad94906ab"
   integrity sha512-SnGhLiE5rlK0ofq8kzuDkM0g7FN1s5VYY+YSMTibP7CqShxCQvqtNxTARS4xX4PFJfHjG0ZQYX9iGzI3FQh5Aw==
 
+"@rsbuild/core@^2.3.10":
+  version "2.3.10"
+  resolved "https://registry.npmjs.org/@rsbuild/core/-/core-2.3.10.tgz#6c5ef384b4e30a4fd054367376f376438fa6c933"
+  integrity sha512-XNxlOagAU9yMszSZLmOOO1CSNbSEErg7Y4S8PxjE8OreJCjWb5PFfEc/xtpzULtM2ZqFShMLzQ5XsAD7BwIE2A==
+  dependencies:
+    "@rspack/core" "~2.3.7"
+    "@swc/helpers" "^0.5.24"
+
+"@rspack/binding-darwin-arm64@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-darwin-arm64/-/binding-darwin-arm64-2.3.7.tgz#c55d630b9191a28c375a1cfef4e5b6b9789f5811"
+  integrity sha512-Xr9mO9ZYPOXXBvpBAxguJbtpCfdG28LOviejGN6ocyB4I8xDcxvaw84m9vY1I3LFqx+tT+CdmF5UQ0HBFDUyJg==
+
+"@rspack/binding-darwin-x64@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-darwin-x64/-/binding-darwin-x64-2.3.7.tgz#e0cd9a372dc313310e9d6ffced1cf1f19a7bf6cb"
+  integrity sha512-qYvKOfAFBUWCJDGvJXWA58+WZXY0Aw+0vLpU7CIvL4+CGJnrLNNZ1j6llTDJp1OmRvA8Nb8XI+h2iIeM3dLy1Q==
+
+"@rspack/binding-linux-arm64-gnu@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-2.3.7.tgz#73aba0b9db45b8a366add43a2f1c374bb881ebb5"
+  integrity sha512-O77j/y+6OqWb6efrZPNsLkH/xXqH6vhLzj0reQWz2B0rXwrOOTD9/ssnnxpjsMkObRHOVV1+zeFt4bTu8d63jw==
+
+"@rspack/binding-linux-arm64-musl@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-linux-arm64-musl/-/binding-linux-arm64-musl-2.3.7.tgz#d87a7813ba290607e02babd4c91f0a6691c37546"
+  integrity sha512-eOzdf7gws4HeY728CG/cZ3/1TApGPMJJqDAKVjFnJe9vumT3v1r8viZPSBJzlF9CCIdxJGLJUZzqGvAJkhOuFA==
+
+"@rspack/binding-linux-ppc64-gnu@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-2.3.7.tgz#6b08348e7f526bb46626c061c421d8fe319ba99f"
+  integrity sha512-O7rWmhU45AegzRJX6R6y3V3tt2BxUx+465pZk3VAO4Rz+6+u9UfXFXFFuUPggi2lxXU6tmP/vZYr3BMEFkGlGQ==
+
+"@rspack/binding-linux-riscv64-gnu@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-linux-riscv64-gnu/-/binding-linux-riscv64-gnu-2.3.7.tgz#2f302bce6304d08ea531b708999b6e4111461e96"
+  integrity sha512-7IO/QPr9i13ZAu7AQe2UYA3KTosi34UB2IU/+wioX70VwM8LwJz1PCNH/mX3BjHSZ1OILSTu2sbMajt7+v92zQ==
+
+"@rspack/binding-linux-riscv64-musl@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-linux-riscv64-musl/-/binding-linux-riscv64-musl-2.3.7.tgz#e915e7558769b1ed131c37bc096777cb122b4a89"
+  integrity sha512-imAdb2fymmdo028HPYBZ8Oea3x8uqmPVn7Qsv5DVxz+JaXfBDG6Q7AjVkYVAHnKS3Km4eG4SvJw2i4SVB+6/WQ==
+
+"@rspack/binding-linux-s390x-gnu@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-2.3.7.tgz#e5a9be12fa6e6c713b7064a830725c5dd0c748df"
+  integrity sha512-nPCRRAfldULgZqMIcCoXUt5ZpEJ5mXSBotz2hUzlnOP8PRbaL/8L7w1uaC1MyeadC8OgKPy6TcKqqCPJFE1aPQ==
+
+"@rspack/binding-linux-x64-gnu@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-linux-x64-gnu/-/binding-linux-x64-gnu-2.3.7.tgz#283515826ce42b39d05ad9b489e03d2bef450aaf"
+  integrity sha512-ehPKsAY6AbnYYB/yk9nJKBZG8YfKW+1oURtyuYjNS3/kcZXA41eEzVEZ0sSkYQlfZa5iQm2BRhMAasQX4nHWQA==
+
+"@rspack/binding-linux-x64-musl@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-linux-x64-musl/-/binding-linux-x64-musl-2.3.7.tgz#ab4ab9bc2ead30e539b69fcfa8448eee7d98b3b0"
+  integrity sha512-jya34up8kTufU7zvZEZB8ouf8QcCXYpNJpBJcoKI/maNQ3lYI//hPL9tI1/XqA85CDbhCRF+Oq3namiIhAYKrw==
+
+"@rspack/binding-wasm32-wasi@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-wasm32-wasi/-/binding-wasm32-wasi-2.3.7.tgz#421da61e8d9198df5bc58f938ead11823b2e67ea"
+  integrity sha512-7cnWrQqtl+qcYOJSx5Xkr9V0gKeuujFcTGlBbCxWen+KUD4Y3lAUY3aUxS7x1GT/kfsiptB/3ovF4e+pCFQHDw==
+  dependencies:
+    "@emnapi/core" "2.0.0-beta.3"
+    "@emnapi/runtime" "2.0.0-beta.3"
+    "@napi-rs/wasm-runtime" "1.2.7"
+
+"@rspack/binding-win32-arm64-msvc@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-2.3.7.tgz#756a538ca9b503dc645391fc374f0d3a999c442f"
+  integrity sha512-kCZtLUQ0SiAAsvrWMWbS6RQk6VED1iMFHGc5XkvVg7nX6o3Ww7NNjiEIJqyg4W7ucgXhtRMcmqDjk2q8xe6ImA==
+
+"@rspack/binding-win32-ia32-msvc@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-win32-ia32-msvc/-/binding-win32-ia32-msvc-2.3.7.tgz#cbc0b9d59a918e9a2281c791d04321da855a34ce"
+  integrity sha512-P8/GVtYX8/JdGhIee8NroDyVdbCrb1bWfG3nPYt64CtDEbzwoqvX4RNJX6o+znMl0cFzF3MHkKkVp6nQhDzUgQ==
+
+"@rspack/binding-win32-x64-msvc@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding-win32-x64-msvc/-/binding-win32-x64-msvc-2.3.7.tgz#c8450d214725dcae4c3b48a914173e79d3f22039"
+  integrity sha512-JFKxwuFAB4fwHUEw76tCtsqY5ZZDJaeN3viKQAvrYJSZ5jtVAW0Sq70VtOx1lzHVpkZQkp93vGIAdnn2cNHg8A==
+
+"@rspack/binding@2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/binding/-/binding-2.3.7.tgz#ef969b08672b4279d2cb7a30572aa19eb29a4517"
+  integrity sha512-lMHhmXZ56jQrnEw+Kp9HAJh10B93e+40faL+k6oVCzA8g1kqL/HpI1IzyAZBm8rXM3xXbVIlaDjafqmS9FB2vQ==
+  optionalDependencies:
+    "@rspack/binding-darwin-arm64" "2.3.7"
+    "@rspack/binding-darwin-x64" "2.3.7"
+    "@rspack/binding-linux-arm64-gnu" "2.3.7"
+    "@rspack/binding-linux-arm64-musl" "2.3.7"
+    "@rspack/binding-linux-ppc64-gnu" "2.3.7"
+    "@rspack/binding-linux-riscv64-gnu" "2.3.7"
+    "@rspack/binding-linux-riscv64-musl" "2.3.7"
+    "@rspack/binding-linux-s390x-gnu" "2.3.7"
+    "@rspack/binding-linux-x64-gnu" "2.3.7"
+    "@rspack/binding-linux-x64-musl" "2.3.7"
+    "@rspack/binding-wasm32-wasi" "2.3.7"
+    "@rspack/binding-win32-arm64-msvc" "2.3.7"
+    "@rspack/binding-win32-ia32-msvc" "2.3.7"
+    "@rspack/binding-win32-x64-msvc" "2.3.7"
+
+"@rspack/core@~2.3.7":
+  version "2.3.7"
+  resolved "https://registry.npmjs.org/@rspack/core/-/core-2.3.7.tgz#c01acc5e82c0cf8335a65ec0bf339e180a211a8d"
+  integrity sha512-x6t5d6jq3o3hlzwj9DDhogjxqAB63nygS/gAPtDsUN61JTHZHdkieDZQoCfTbxFwuKnfcLJb/oTqwY9P1bNUQQ==
+  dependencies:
+    "@rspack/binding" "2.3.7"
+
 "@sigstore/bundle@^2.3.2":
   version "2.3.2"
   resolved "https://registry.yarnpkg.com/@sigstore/bundle/-/bundle-2.3.2.tgz#ad4dbb95d665405fd4a7a02c8a073dbd01e4e95e"
@@ -2147,6 +2323,104 @@
   resolved "https://registry.yarnpkg.com/@sindresorhus/is/-/is-0.7.0.tgz#9a06f4f137ee84d7df0460c1fdb1135ffa6c50fd"
   integrity sha512-ONhaKPIufzzrlNbqtWFFd+jlnemX6lJAgq9ZeiZtS7I1PIf/la7CW4m83rTXRnVnsMbW2k56pGYu7AUFJD9Pow==
 
+"@swc/core-darwin-arm64@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-darwin-arm64/-/core-darwin-arm64-1.16.32.tgz#3a2410864bc165bbafc8c2c6e7c1dcea71c07b66"
+  integrity sha512-9KXC4ynhUASF2ZNGiALlGm52bcpSc/Fi9AVBdCDE75gHkxnE2n7pJkzLJ9MQb7AX3tNhobUtirfw93/lQOQtYA==
+
+"@swc/core-darwin-x64@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-darwin-x64/-/core-darwin-x64-1.16.32.tgz#2108709ec2d413e0be7f68412efdc7279765145c"
+  integrity sha512-6VfUZ73LZpih0ZhmOXeJ2tK4DPqkbzOI/beOY7s2r3btbwuWF21+186jrsg5X/CPKCWpzH0DGKUOLQwZX4Ec3w==
+
+"@swc/core-linux-arm-gnueabihf@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-linux-arm-gnueabihf/-/core-linux-arm-gnueabihf-1.16.32.tgz#058bd9eb364bc1c6acb0b8ee4d585b7faff07b7b"
+  integrity sha512-jbq0yBTS0LI34VHdJgjl71/AvR8H5ge5AnDBZnR1Bs4U9MH+e8wwdnJK7oGiURaTa5yw75q6NUuNBJfNN8bWlQ==
+
+"@swc/core-linux-arm64-gnu@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-linux-arm64-gnu/-/core-linux-arm64-gnu-1.16.32.tgz#d5eb6badb4fb9a4e2f1ba0264829a589254adb72"
+  integrity sha512-cNOxIINqjw1alRGiWOXZr9RKXOGJWuqI3z+lsDXGujyb+rA7uyN3/y1rQnymTXiJg0Vnn7nHlmqLWaaBG8psFA==
+
+"@swc/core-linux-arm64-musl@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-linux-arm64-musl/-/core-linux-arm64-musl-1.16.32.tgz#b3c36202c3bf9827f764156488e0efbf53dc32b2"
+  integrity sha512-R6rKySbblW1WO7LLlTFrMloCoS6A0OULhWMYBJO828vxN8wNp8cO5zp/fWLhfmqXp3dWN6WNn59XIo4vDW2ZiQ==
+
+"@swc/core-linux-ppc64-gnu@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-linux-ppc64-gnu/-/core-linux-ppc64-gnu-1.16.32.tgz#d25ac2b5fe14ac4f8757217f4b1f8fa4fda401ca"
+  integrity sha512-jb4lVb550nc2UJNF8m9IY5I7jXEywcz29gkd8Q9Y6njOCBM2YuHmO0iT8L6Y6tgJU9IDDOrJVLZI7r/40VZJAA==
+
+"@swc/core-linux-s390x-gnu@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-linux-s390x-gnu/-/core-linux-s390x-gnu-1.16.32.tgz#a5b32396abc81d5ba84d7849e2376853780e8264"
+  integrity sha512-2QRP2x6pvj5vsuPKbUJSAr3q5dK5KyZRijktqPsRBvyeQ0Cs+1hpZV5HKujE8v/4arjusUaSv3IKJkGjj0SS1A==
+
+"@swc/core-linux-x64-gnu@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-linux-x64-gnu/-/core-linux-x64-gnu-1.16.32.tgz#3e31d39cc89a4c99a8bb6ffa4fe2afe1506cfc39"
+  integrity sha512-phAKjJ/nII379zPLQA1fDSga/X6XmzdmRGijDquVyQSxA8l59Q28T8gT16TSWrubv1MycybN66tJ8llNBQQyMg==
+
+"@swc/core-linux-x64-musl@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-linux-x64-musl/-/core-linux-x64-musl-1.16.32.tgz#c5f0bc33c3cbc6a34fd0028c24cd3cf4405fec06"
+  integrity sha512-VOJRYrH5oJ6wJb+KPaHUvrAfhCxVTMnylcgZJdANiHmrsh7aEHYA8vp0mFrzkrwV2MB1qmsgl/pofTjyc6AqUA==
+
+"@swc/core-win32-arm64-msvc@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-win32-arm64-msvc/-/core-win32-arm64-msvc-1.16.32.tgz#4ad675230f080674770d7d0d52fba5ad2a5524f5"
+  integrity sha512-2Y2Y5Id0GrJTch/BywfrHMwDkXFaXEav4+EqyYRjHdO92xrCGGTO7kE8oRFIgshvMFtGNidUKJ7OTGDRHL1LTg==
+
+"@swc/core-win32-ia32-msvc@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-win32-ia32-msvc/-/core-win32-ia32-msvc-1.16.32.tgz#f728a96c06e832cb6bccca26fc368935e83f9c0e"
+  integrity sha512-2IN98hhLetfvZ89RPH4d00s3tLaHX0K4JNuHbNTqUkq+CSfcEp9jAv3mdta9NEc8LLGWvvrPICqw3u2D2/1gRA==
+
+"@swc/core-win32-x64-msvc@1.16.32":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core-win32-x64-msvc/-/core-win32-x64-msvc-1.16.32.tgz#7bee9531cfcd8df2f3be054e19e6fedca40309cb"
+  integrity sha512-H0oILS87w3DRoLkY4GoqnFtzH8HccorohYQWIl3+fhX1KD6cnzlPxetrmvev5aQuMrNjDo/SjybZ1NJTqIRIjQ==
+
+"@swc/core@^1.16.1":
+  version "1.16.32"
+  resolved "https://registry.npmjs.org/@swc/core/-/core-1.16.32.tgz#e9ef2458dfb839aa8179c5ba06cb04ebda6294f7"
+  integrity sha512-9Uv5eN+g/uyEm6wTfjUoXy4a52eXzrNmPPIxxYtw4/HykOj1muMrL9J786NTbIsoJtwrgUklC0HyI1hGF/OOyQ==
+  dependencies:
+    "@swc/counter" "^0.1.3"
+    "@swc/types" "^0.1.28"
+  optionalDependencies:
+    "@swc/core-darwin-arm64" "1.16.32"
+    "@swc/core-darwin-x64" "1.16.32"
+    "@swc/core-linux-arm-gnueabihf" "1.16.32"
+    "@swc/core-linux-arm64-gnu" "1.16.32"
+    "@swc/core-linux-arm64-musl" "1.16.32"
+    "@swc/core-linux-ppc64-gnu" "1.16.32"
+    "@swc/core-linux-s390x-gnu" "1.16.32"
+    "@swc/core-linux-x64-gnu" "1.16.32"
+    "@swc/core-linux-x64-musl" "1.16.32"
+    "@swc/core-win32-arm64-msvc" "1.16.32"
+    "@swc/core-win32-ia32-msvc" "1.16.32"
+    "@swc/core-win32-x64-msvc" "1.16.32"
+
+"@swc/counter@^0.1.3":
+  version "0.1.3"
+  resolved "https://registry.npmjs.org/@swc/counter/-/counter-0.1.3.tgz#cc7463bd02949611c6329596fccd2b0ec782b0e9"
+  integrity sha512-e2BR4lsJkkRlKZ/qCHPw9ZaSxc0MVUd7gtbtaB7aMvHeJVYe8sOB8DBZkP2DtISHGSku9sCK6T6cnY0CtXrOCQ==
+
+"@swc/helpers@^0.5.21", "@swc/helpers@^0.5.24":
+  version "0.5.24"
+  resolved "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.24.tgz#b1a41a35fcfb1413564981be1bab04b46168961b"
+  integrity sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==
+
+"@swc/types@^0.1.28":
+  version "0.1.28"
+  resolved "https://registry.npmjs.org/@swc/types/-/types-0.1.28.tgz#e3cd892383fba3b8904c40518bbe1265a50753f2"
+  integrity sha512-V6Mnml8v09QALx6K0elJ7o9K/MkVDtW3t6L+7Ou/JcWtb3xwId2AH4FeOceySd2JaO87IMw4+6vSZxLm34LPbw==
+  dependencies:
+    "@swc/counter" "^0.1.3"
+
 "@tauri-apps/api@1.0.0-rc.7":
   version "1.0.0-rc.7"
   resolved "https://registry.yarnpkg.com/@tauri-apps/api/-/api-1.0.0-rc.7.tgz#936fc0fe3222b8315349851c11290f62c9d08032"
@@ -2191,6 +2465,13 @@
   dependencies:
     "@tufjs/canonical-json" "2.0.0"
     minimatch "^9.0.4"
+
+"@tybys/wasm-util@^0.10.3":
+  version "0.10.5"
+  resolved "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.5.tgz#b3404a492dfbd65ba1c41c6f0a21f5e2d19b9053"
+  integrity sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==
+  dependencies:
+    tslib "^2.4.0"
 
 "@tybys/wasm-util@^0.9.0":
   version "0.9.0"
@@ -3313,6 +3594,11 @@ commander@13.1.0, commander@^13.1.0:
   resolved "https://registry.yarnpkg.com/commander/-/commander-13.1.0.tgz#776167db68c78f38dcce1f9b8d7b8b9a488abf46"
   integrity sha512-/rFeCpNJQbhSZjGVwO9RFV3xPqbnERS8MmIQzCtD/zl6gpJuV/bMLuN92oG3F7d8oDEHHRrujSXNUr8fpjntKw==
 
+commander@^14.0.3:
+  version "14.0.3"
+  resolved "https://registry.npmjs.org/commander/-/commander-14.0.3.tgz#425d79b48f9af82fcd9e4fc1ea8af6c5ec07bbc2"
+  integrity sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==
+
 commander@^2.8.1:
   version "2.20.3"
   resolved "https://registry.yarnpkg.com/commander/-/commander-2.20.3.tgz#fd485e84c03eb4881c20722ba48035e8531aeb33"
@@ -4230,6 +4516,11 @@ esutils@^2.0.2:
   resolved "https://registry.yarnpkg.com/esutils/-/esutils-2.0.3.tgz#74d2eb4de0b8da1293711910d50775b9b710ef64"
   integrity sha512-kVscqXk4OCp68SZ0dkgEKVi6/8ij300KBWTJq32P/dYeWTSwK41WyTxalN1eRmA5Z9UU/LX9D7FWSmV9SAYx6g==
 
+eta@^4.6.0:
+  version "4.6.1"
+  resolved "https://registry.npmjs.org/eta/-/eta-4.6.1.tgz#315a3ff9091a9ccdebf00748bed09dab9e74e3cf"
+  integrity sha512-odwOCWIEfyStcDCfVBp54924ZnaqXxUUHR9HV8Mt+Kir9pA+EfJ6V8alZRZlLjthQ5jz+Ibm8kscnMYp9qXpMA==
+
 eventemitter2@6.4.7:
   version "6.4.7"
   resolved "https://registry.yarnpkg.com/eventemitter2/-/eventemitter2-6.4.7.tgz#a7f6c4d7abf28a14c1ef3442f21cb306a054271d"
@@ -5065,6 +5356,11 @@ header-case@^2.0.4:
   dependencies:
     capital-case "^1.0.4"
     tslib "^2.0.3"
+
+hono@^4.7.4:
+  version "4.13.28"
+  resolved "https://registry.npmjs.org/hono/-/hono-4.13.28.tgz#674b855523ad28e4ca7131e1840df4ee96b6a49d"
+  integrity sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==
 
 hosted-git-info@^2.1.4:
   version "2.8.9"
@@ -7334,6 +7630,11 @@ picomatch@^4.0.2:
   resolved "https://registry.yarnpkg.com/picomatch/-/picomatch-4.0.2.tgz#77c742931e8f3b8820946c76cd0c1f13730d1dab"
   integrity sha512-M7BAV6Rlcy5u+m6oPhAPFgJTzAioX/6B0DxyvDlo9l8+T3nLKbrczg2WLUyzd45L8RqfUMyGPzekbMvX2Ldkwg==
 
+picomatch@^4.0.7:
+  version "4.0.7"
+  resolved "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz#6313360034ccb36b3dc61ecbdff78121f90fe21f"
+  integrity sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==
+
 pidtree@^0.6.0:
   version "0.6.0"
   resolved "https://registry.yarnpkg.com/pidtree/-/pidtree-0.6.0.tgz#90ad7b6d42d5841e69e0a2419ef38f8883aa057c"
@@ -8432,6 +8733,11 @@ swap-case@^2.0.2:
   dependencies:
     tslib "^2.0.3"
 
+swc-plugin-gem@=0.3.1-beta:
+  version "0.3.1-beta"
+  resolved "https://registry.npmjs.org/swc-plugin-gem/-/swc-plugin-gem-0.3.1-beta.tgz#b20eaded83ccd3e2ccb7d94fdcc7419a283e0bcb"
+  integrity sha512-vNAFVWlxVoGNhU28wozgjs/48goplcrxRUYx31VUdq82qQyFE90tugfrA/yZB0y8bYZKfT8ODjW3OV77nAhNSg==
+
 symbol-observable@^1.0.4:
   version "1.2.0"
   resolved "https://registry.yarnpkg.com/symbol-observable/-/symbol-observable-1.2.0.tgz#c22688aed4eab3cdc2dfeacbb561660560a00804"
@@ -8811,6 +9117,26 @@ unixify@^1.0.0:
   dependencies:
     normalize-path "^2.1.1"
 
+unplugin-gem@^0.3.3:
+  version "0.3.3"
+  resolved "https://registry.npmjs.org/unplugin-gem/-/unplugin-gem-0.3.3.tgz#118bf9f5f086a168bae89f4f714d0ae59931ed3b"
+  integrity sha512-dA0++1xDtlxPspKJguWjAgAGyG5btObosle3qZfpjC3EMeTJxVHwhpA893NenVHMWagsakqVwCAQgXyW85PbWQ==
+  dependencies:
+    "@swc/core" "^1.16.1"
+    "@swc/helpers" "^0.5.21"
+    swc-plugin-gem "=0.3.1-beta"
+    unplugin "^3.0.0"
+
+unplugin@^3.0.0:
+  version "3.8.0"
+  resolved "https://registry.npmjs.org/unplugin/-/unplugin-3.8.0.tgz#80592629f620143b2db1430c026ccbd27818c879"
+  integrity sha512-41GuRch/ihay31XndI1aSC1hvZm8a2JcqlWrC+YJjwIDSbnjALsSlii0uKJ9p0SIUjrlz1yZkZMaZ3dyiId3tg==
+  dependencies:
+    "@jridgewell/remapping" "^2.3.5"
+    "@rolldown/pluginutils" "^1.1.2"
+    picomatch "^4.0.7"
+    webpack-virtual-modules "^0.6.2"
+
 untildify@^4.0.0:
   version "4.0.0"
   resolved "https://registry.yarnpkg.com/untildify/-/untildify-4.0.0.tgz#2bc947b953652487e4600949fb091e3ae8cd919b"
@@ -8992,6 +9318,11 @@ webidl-conversions@^7.0.0:
   version "7.0.0"
   resolved "https://registry.yarnpkg.com/webidl-conversions/-/webidl-conversions-7.0.0.tgz#256b4e1882be7debbf01d05f0aa2039778ea080a"
   integrity sha512-VwddBukDzu71offAQR975unBIGqfKZpM+8ZX6ySk8nYhVoo5CYaZyzt3YBvYtRtO+aoGlqxPg/B87NGVZ/fu6g==
+
+webpack-virtual-modules@^0.6.2:
+  version "0.6.2"
+  resolved "https://registry.npmjs.org/webpack-virtual-modules/-/webpack-virtual-modules-0.6.2.tgz#057faa9065c8acf48f24cb57ac0e77739ab9a7e8"
+  integrity sha512-66/V2i5hQanC51vBQKPH4aI8NMAcBW59FVBs+rC7eGHupMyfn34q7rZIE+ETlJ+XTevqfUhVVBgSUNSW2flEUQ==
 
 whatwg-encoding@^2.0.0:
   version "2.0.0"

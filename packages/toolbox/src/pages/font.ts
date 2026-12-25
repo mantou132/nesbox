@@ -1,15 +1,10 @@
 import { encodeFont, type Font } from '@mantou/ecs';
-import { adoptedStyle, createState, css, customElement, effect, GemElement, html } from '@mantou/gem';
 import type { DuoyunFormItemElement } from 'duoyun-ui/elements/form';
 import { theme } from 'duoyun-ui/lib/theme';
 import { sleep } from 'duoyun-ui/lib/timer';
 import QOI from 'qoijs';
+import { tools } from 'src/tools';
 import { getCorSrc, getInputItemType, getInputItemValue, normalizeFilename, saveFile } from 'src/utils';
-
-import 'duoyun-ui/elements/select';
-import 'duoyun-ui/elements/input';
-import 'duoyun-ui/elements/form';
-import 'duoyun-ui/elements/button';
 
 const style = css`
   :scope {
@@ -55,9 +50,9 @@ const initState = {
   },
 };
 
-@customElement('p-font')
+@page(tools.font.title)
 @adoptedStyle(style)
-export class PFontElement extends GemElement {
+export default class FontPage extends GemElement {
   #state = createState(initState);
 
   #loadLocalFonts = async () => {
@@ -107,13 +102,14 @@ export class PFontElement extends GemElement {
     return `'${str}'`;
   };
 
-  #canvas = new OffscreenCanvas(0, 0);
+  #canvas?: OffscreenCanvas;
   #resultData = new Map<string, Map<string, { width: number; data: Uint8ClampedArray }>>();
 
   @effect((i) => [i.#state.input, i.#state.args])
   #regenerateResult = async () => {
     const { input, args } = this.#state;
     const arg = JSON.stringify(args);
+    this.#canvas ??= new OffscreenCanvas(0, 0);
     const ctx = this.#canvas.getContext('2d', { willReadFrequently: true })!;
 
     const chars = [...new Set([...input])];
@@ -123,8 +119,8 @@ export class PFontElement extends GemElement {
       }
       const map = this.#resultData.get(arg)!;
       if (!map.has(char)) {
-        this.#canvas.width = args.fontSize;
-        this.#canvas.height = args.fontSize;
+        ctx.canvas.width = args.fontSize;
+        ctx.canvas.height = args.fontSize;
         ctx.font = `${args.fontSize}px ${this.#getFont(args.currentFont)}`;
         const { width, fontBoundingBoxDescent, fontBoundingBoxAscent } = ctx.measureText(char);
         const intWidth = Math.trunc(width);

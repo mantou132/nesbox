@@ -18,3 +18,16 @@ index ffc5ba9..afbe432 100644
      display: flex;
      width: 100%;
      aspect-ratio: 1;
+diff --git a/node_modules/duoyun-ui/elements/side-navigation.js b/node_modules/duoyun-ui/elements/side-navigation.js
+index e6c2dc0..2b7747f 100644
+--- a/node_modules/duoyun-ui/elements/side-navigation.js
++++ b/node_modules/duoyun-ui/elements/side-navigation.js
+@@ -230,7 +230,7 @@
+         render = () => {
+             if (!this.items?.length)
+                 return html ``;
+-            this.compact = this.contentRect.width < 100;
++            this.compact = this.contentRect.width > 0 && this.contentRect.width < 100;
+             return html `${this.items.map((item) => 'group' in item
+                 ? html `
+             <div class="group" role="group" part=${DuoyunSideNavigationElement.group}>

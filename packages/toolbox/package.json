@@ -3,21 +3,24 @@
   "version": "0.0.1",
   "description": "",
   "scripts": {
-    "build": "vite build --mode=production",
-    "build:dev": "vite build --mode=development",
-    "preview": "vite preview",
-    "start": "vite serve",
+    "build": "rsbuild build",
+    "build:dev": "rsbuild build --mode development",
+    "typecheck": "gemkit sync && tsc --noEmit",
+    "preview": "gemkit start --port 3004",
+    "start": "rsbuild dev",
+    "prepare": "gemkit sync",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "@mantou/ecs": "^0.0.3",
     "@mantou/gem": "^2.3.5",
+    "@mantou/gemkit": "^0.2.5",
     "duoyun-ui": "^2.3.5",
     "jszip": "^3.10.0",
     "qoijs": "^1.0.0"
   },
   "devDependencies": {
     "@nesbox/config": "^0.0.1",
-    "vite": "^6.3.5"
+    "@rsbuild/core": "^2.3.10"
   }
 }

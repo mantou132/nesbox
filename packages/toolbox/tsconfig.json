@@ -1,6 +1,13 @@
 {
-  "extends": "@nesbox/config/tsconfig",
+  "extends": ["@nesbox/config/tsconfig", "./.gemkit/tsconfig.json"],
   "compilerOptions": {
-    "baseUrl": "./"
-  }
+    "baseUrl": "./",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "paths": {
+      "src/*": ["src/*"],
+      "$gemkit/*": [".gemkit/*"]
+    }
+  },
+  "include": ["src", "env.d.ts", "rsbuild.config.mts"]
 }

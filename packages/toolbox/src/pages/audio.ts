@@ -1,18 +1,10 @@
-import { adoptedStyle, createState, css, customElement, effect, GemElement, html } from '@mantou/gem';
 import { utf8ToB64 } from 'duoyun-ui/lib/encode';
 import { theme } from 'duoyun-ui/lib/theme';
 import { throttle } from 'duoyun-ui/lib/timer';
 import JSZip from 'jszip';
 import QOI from 'qoijs';
+import { tools } from 'src/tools';
 import { getInputItemType, getInputItemValue, normalizeFilename, sampleToChart, saveFile } from 'src/utils';
-
-import 'duoyun-ui/elements/drop-area';
-import 'duoyun-ui/elements/file-picker';
-import 'duoyun-ui/elements/form';
-import 'duoyun-ui/elements/input';
-import 'duoyun-ui/elements/action-text';
-import 'duoyun-ui/elements/chart-zoom';
-import 'duoyun-ui/elements/button';
 
 const style = css`
   :scope {
@@ -55,9 +47,9 @@ const initState = {
   result: '',
 };
 
-@customElement('p-audio')
+@page(tools.audio.title)
 @adoptedStyle(style)
-export class PAudioElement extends GemElement {
+export default class AudioPage extends GemElement {
   #state = createState(initState);
 
   #onChange = async (evt: CustomEvent<File[]>) => {

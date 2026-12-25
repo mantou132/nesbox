@@ -1,14 +1,8 @@
-import { adoptedStyle, createState, css, customElement, effect, GemElement, html } from '@mantou/gem';
 import { theme } from 'duoyun-ui/lib/theme';
 import JSZip from 'jszip';
 import QOI from 'qoijs';
+import { tools } from 'src/tools';
 import { getInputItemType, getInputItemValue, normalizeFilename, saveFile } from 'src/utils';
-
-import 'duoyun-ui/elements/file-picker';
-import 'duoyun-ui/elements/form';
-import 'duoyun-ui/elements/input';
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/drop-area';
 
 const style = css`
   :scope {
@@ -42,12 +36,12 @@ const initState = {
   result: '',
 };
 
-@customElement('p-image')
+@page(tools.image.title)
 @adoptedStyle(style)
-export class PImageElement extends GemElement {
+export default class ImagePage extends GemElement {
   #state = createState(initState);
 
-  #canvas = new OffscreenCanvas(0, 0);
+  #canvas?: OffscreenCanvas;
 
   #weakMap = new WeakMap<File, Map<string, Uint8ClampedArray>>();
 
@@ -60,6 +54,7 @@ export class PImageElement extends GemElement {
   #regenerateResult = async () => {
     const { files, args } = this.#state;
     const arg = JSON.stringify(args);
+    this.#canvas ??= new OffscreenCanvas(0, 0);
     const ctx = this.#canvas.getContext('2d')!;
 
     await Promise.all(
@@ -69,8 +64,8 @@ export class PImageElement extends GemElement {
         }
         const map = this.#weakMap.get(file)!;
         if (!map.has(arg)) {
-          this.#canvas.width = args.width;
-          this.#canvas.height = args.height;
+          ctx.canvas.width = args.width;
+          ctx.canvas.height = args.height;
           const image = new Image();
           image.src = URL.createObjectURL(file);
           await new Promise((res) => (image.onload = res));
