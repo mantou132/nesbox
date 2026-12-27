@@ -23,8 +23,8 @@ export const gotoLogin = () => {
 };
 
 export const logout = () => {
-  if (matchRoute(routes.login)) return;
   deleteUser();
+  if (matchRoute(routes.login)) return;
   history.replace({
     path: createPath(routes.login),
     query: new QueryString({ [queryKeys.REDIRECT_URI]: window.location.href }),

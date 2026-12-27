@@ -1,7 +1,7 @@
 import { b64ToUtf8 } from 'duoyun-ui/lib/encode';
 import { debounce } from 'duoyun-ui/lib/timer';
 import { isNotNullish } from 'duoyun-ui/lib/types';
-import { configure, parseAccount } from 'src/configure';
+import { configure, parseAccount, saveConfigure } from 'src/configure';
 import {
   GetComments,
   type GetCommentsQuery,
@@ -38,6 +38,7 @@ function setUser(resp: LoginMutation['login']) {
       username: tokenParsed.preferred_username,
     },
   });
+  saveConfigure();
 }
 
 const options = {

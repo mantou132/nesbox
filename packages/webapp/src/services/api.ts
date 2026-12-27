@@ -130,7 +130,16 @@ export const sendVoiceMsg = async (kind: ScVoiceMsgKind, payload: RTCSessionDesc
   });
 };
 
-export const getGameIds = async () => {
+// 会话失效时 request 已处理退出，结束后台刷新，避免 MT 的 forever 继续重试。
+const refreshUserData = (load: () => Promise<void>) => async () => {
+  try {
+    await load();
+  } catch (err) {
+    if (err !== null) throw err;
+  }
+};
+
+export const getGameIds = refreshUserData(async () => {
   if (!store.gameIds?.length || store.gameIds?.find((id) => !store.games[id])) {
     await getGames();
   }
@@ -143,7 +152,7 @@ export const getGameIds = async () => {
       .splice(0, 5),
     recentGameIds: recentGames.filter((id) => isCurrentLang(store.games[id]!)),
   });
-};
+});
 
 export const createRoom = async (input: ScNewRoom) => {
   if (!configure.user) return gotoLogin();
@@ -192,12 +201,12 @@ export const leaveRoom = async () => {
   configure();
 };
 
-export const getAccount = async () => {
+export const getAccount = refreshUserData(async () => {
   const { account } = await request<GetAccountQuery, GetAccountQueryVariables>(GetAccount, {});
   configure({
     user: parseAccount(account),
   });
-};
+});
 
 export const updateAccount = async ({
   nickname = configure.user!.nickname,
@@ -220,7 +229,7 @@ export const updatePassword = async (input: ScUpdatePassword) => {
   });
 };
 
-export const getFriends = async () => {
+export const getFriends = refreshUserData(async () => {
   const { friends, invites } = await request<GetFriendsQuery, GetFriendsQueryVariables>(GetFriends, {});
   friendStore({
     friendIds: friends.map((e) => {
@@ -232,7 +241,7 @@ export const getFriends = async () => {
       return e.id;
     }),
   });
-};
+});
 
 export const applyFriend = async (username: string) => {
   await request<ApplyFriendMutation, ApplyFriendMutationVariables>(ApplyFriend, { input: { username } });

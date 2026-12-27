@@ -50,7 +50,7 @@ if ((isMtApp || window.__TAURI__) && matchRoute(routes.home)) {
 
 function checkLogin() {
   if ([routes.login, routes.register].some(matchRoute)) {
-    if (configure.profile) {
+    if (configure.profile && !isExpiredProfile(configure.profile)) {
       gotoRedirectUri();
     }
   } else if (

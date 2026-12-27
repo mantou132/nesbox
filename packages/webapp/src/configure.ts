@@ -181,7 +181,7 @@ addEventListener('blur', () => {
   configure({ windowHasFocus: false });
 });
 
-export const { store: configure } = createCacheStore<Configure>(
+export const { store: configure, saveStore: saveConfigure } = createCacheStore<Configure>(
   localStorageKeys.CONFIGURE_LOCAL_STORAGE_KEY,
   {
     windowHasFocus: document.hasFocus(),
@@ -199,6 +199,7 @@ export function getShortcut(command: keyof typeof defaultShortcuts, isDisplay = 
 
 export const deleteUser = () => {
   configure({ user: undefined, profile: undefined });
+  saveConfigure();
 };
 
 export const toggleScreencastMode = () => {

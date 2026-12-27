@@ -30,22 +30,22 @@ export async function request<Result, InputVar>(
   variables: InputVar,
   options: { ignoreError?: boolean; signal?: AbortSignal; skipAuth?: boolean; endpoint?: string } = {},
 ) {
-  if (!options.skipAuth) {
-    checkUser();
-  }
+  const profile = options.skipAuth ? configure.profile : checkUser();
 
   // wrap error
   try {
+    const operationName = query.match(/(?:query|mutation)\s+(\w*)(\s|\()/)?.[1];
     let res: Response;
+    let body: string;
     try {
       const endpoint = `${API_BASE}${options.endpoint || ENDPOINT}`;
-      const url = `${endpoint}?operationName=${query.match(/(?:query|mutation)\s+(\w*)(\s|\()/)?.[1]}`;
+      const url = `${endpoint}?operationName=${operationName}`;
       const headers = new Headers({
         'Content-Type': 'application/json',
         'X-Request-ID': crypto.randomUUID(),
       });
-      if (configure.profile) {
-        headers.set('Authorization', `Bearer ${configure.profile.token}`);
+      if (profile) {
+        headers.set('Authorization', `Bearer ${profile.token}`);
       }
       res = await fetch(url, {
         method: 'POST',
@@ -53,6 +53,7 @@ export async function request<Result, InputVar>(
         body: JSON.stringify({ query, variables: variables || {} }),
         signal: options.signal,
       });
+      body = await res.text();
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         throw null;
@@ -63,12 +64,24 @@ export async function request<Result, InputVar>(
       }
     }
 
+    if (!options.skipAuth) {
+      // 退出或重新登录后，丢弃旧会话的响应。
+      if (profile !== configure.profile) throw null;
+      if (res.status === 401) {
+        logout();
+        throw null;
+      }
+    }
     if (res.status === 0) throw new Error(i18n.get(errorCodeMap[0]!));
 
+    const httpError = () =>
+      new Error(i18n.get(errorCodeMap[res.status] || errorCodeMap[res.status >= 500 ? 500 : 400]!));
     let result: Res<Result>;
     try {
-      result = JSON.parse(await res.text(), jsonMessageReviver);
+      result = JSON.parse(body, jsonMessageReviver);
     } catch {
+      logger.error('Invalid GraphQL response', operationName, res.status, res.headers.get('content-type'));
+      if (!res.ok) throw httpError();
       throw new Error(i18n.get(errorCodeMap[500]!));
     }
     const { errors, data } = result;
@@ -81,9 +94,7 @@ export async function request<Result, InputVar>(
         }),
       );
     }
-    if (res.status >= 400) {
-      throw new Error(i18n.get(errorCodeMap[res.status] || errorCodeMap[res.status >= 500 ? 500 : 400]!));
-    }
+    if (!res.ok) throw httpError();
     return data;
   } catch (error) {
     throw options.ignoreError ? null : error;
