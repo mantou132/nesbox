@@ -41,6 +41,7 @@ import {
   requestFrame,
   watchDevRom,
 } from 'src/utils/game';
+import { listenGameKeyboard } from 'src/utils/game-keyboard';
 import { getCDNSrc } from 'src/utils/url';
 
 const style = css`
@@ -454,13 +455,12 @@ export class MStageElement extends GemElement {
   };
 
   #onKeyDown = (event: KeyboardEvent) => {
-    if (event.repeat) return;
-    if (event.isComposing) return;
     const button = this.#getGamepadButton(event);
     if (button) {
       this.#pressButton(button.player, button.btn);
       event.stopPropagation();
       event.preventDefault();
+      return () => this.#releaseButton(button.player, button.btn);
     } else {
       hotkeys({
         enter: (event: KeyboardEvent) => {
@@ -501,8 +501,6 @@ export class MStageElement extends GemElement {
   };
 
   #onKeyUp = (event: KeyboardEvent) => {
-    if (event.repeat) return;
-    if (event.isComposing) return;
     const button = this.#getGamepadButton(event);
     if (!button) return;
     this.#releaseButton(button.player, button.btn);
@@ -610,20 +608,18 @@ export class MStageElement extends GemElement {
   @mounted()
   #init = () => {
     this.addEventListener('pointermove', this.#onPointerMove);
-    addEventListener('keydown', this.#onKeyDown);
+    const disposeKeyboard = listenGameKeyboard(this, this.#onKeyDown);
     this.addEventListener('pointerdown', this.#onPointerDown);
-    addEventListener('keyup', this.#onKeyUp);
     this.addEventListener('pointerup', this.#onPointerUp);
     addEventListener(globalEvents.PRESS_BUTTON, this.#onPressButton);
     addEventListener(globalEvents.RELEASE_BUTTON, this.#onReleaseButton);
     return () => {
       this.#abortController?.abort();
       this.#audioContext?.close();
+      disposeKeyboard();
       this.#rtc?.destroy();
       this.removeEventListener('pointermove', this.#onPointerMove);
-      removeEventListener('keydown', this.#onKeyDown);
       this.removeEventListener('pointerdown', this.#onPointerDown);
-      removeEventListener('keyup', this.#onKeyUp);
       this.removeEventListener('pointerup', this.#onPointerUp);
       removeEventListener(globalEvents.PRESS_BUTTON, this.#onPressButton);
       removeEventListener(globalEvents.RELEASE_BUTTON, this.#onReleaseButton);

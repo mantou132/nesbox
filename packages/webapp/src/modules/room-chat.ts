@@ -8,6 +8,7 @@ import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { type SysMsg, TextMsg } from 'src/netplay/common';
 import { theme } from 'src/theme';
+import { blocksGameKeyboard } from 'src/utils/game-keyboard';
 
 const style = css`
   :host {
@@ -91,6 +92,7 @@ export class MRoomChatElement extends GemElement {
   };
 
   #onGlobalKeyDown = (evt: KeyboardEvent) => {
+    if (evt.isComposing || blocksGameKeyboard(this, evt)) return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!configure.user || !SpeechRecognition) return;
     hotkeys({

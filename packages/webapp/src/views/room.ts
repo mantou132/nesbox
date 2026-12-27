@@ -25,6 +25,7 @@ import { routes } from 'src/routes';
 import { createInvite, updateRoomScreenshot } from 'src/services/api';
 import { friendStore, store } from 'src/store';
 import { theme } from 'src/theme';
+import { blocksGameKeyboard } from 'src/utils/game-keyboard';
 
 const style = css`
   .stage {
@@ -323,6 +324,7 @@ export class PRoomElement extends DuoyunWakeLockBaseElement {
   };
 
   #onKeyDown = (event: KeyboardEvent) => {
+    if (event.isComposing || blocksGameKeyboard(this, event)) return;
     hotkeys({
       [getShortcut('SCREENSHOT')]: this.#saveScreenshot,
       [getShortcut('SAVE_GAME_STATE')]: () => this.#save(),

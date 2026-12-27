@@ -9,6 +9,7 @@ import { configure, defaultKeybinding, setNesFile } from 'src/configure';
 import type { NesboxCanvasElement } from 'src/elements/canvas';
 import { routes } from 'src/routes';
 import { createGame, mapPointerButton, positionMapping, requestFrame, watchDevRom } from 'src/utils/game';
+import { listenGameKeyboard } from 'src/utils/game-keyboard';
 
 const style = css`
   .canvas {
@@ -118,13 +119,13 @@ export default class EmulatorPage extends GemElement {
       hotkeys({ esc: this.#quit })(event);
       return;
     }
-    if (event.repeat) return;
     if (button.btn === Button.Reset) {
       this.#game?.reset();
     } else {
       this.#enableAudio();
     }
     this.#game?.handle_button_event(button.player, button.btn, true);
+    return () => this.#game?.handle_button_event(button.player, button.btn, false);
   };
 
   #onPointerDown = (event: PointerEvent) => {
@@ -136,10 +137,9 @@ export default class EmulatorPage extends GemElement {
     this.#game?.handle_button_event(Player.One, button.btn, true);
   };
 
-  #onKeyOrPointerUp = (event: KeyboardEvent | PointerEvent) => {
+  #onPointerUp = (event: PointerEvent) => {
     const button = this.#getGamepadButton(event);
     if (!button) return;
-    if (event instanceof KeyboardEvent && event.repeat) return;
     this.#game?.handle_button_event(button.player, button.btn, false);
   };
 
@@ -197,17 +197,15 @@ export default class EmulatorPage extends GemElement {
     this.#audioContext = new AudioContext({ sampleRate: this.#sampleRate });
 
     this.addEventListener('pointermove', this.#onPointerMove);
-    addEventListener('keydown', this.#onKeyDown);
+    const disposeKeyboard = listenGameKeyboard(this, this.#onKeyDown);
     this.addEventListener('pointerdown', this.#onPointerDown);
-    addEventListener('keyup', this.#onKeyOrPointerUp);
-    this.addEventListener('pointerup', this.#onKeyOrPointerUp);
+    this.addEventListener('pointerup', this.#onPointerUp);
     return () => {
       this.#audioContext?.close();
       this.removeEventListener('pointermove', this.#onPointerMove);
-      removeEventListener('keydown', this.#onKeyDown);
+      disposeKeyboard();
       this.removeEventListener('pointerdown', this.#onPointerDown);
-      removeEventListener('keyup', this.#onKeyOrPointerUp);
-      this.removeEventListener('pointerup', this.#onKeyOrPointerUp);
+      this.removeEventListener('pointerup', this.#onPointerUp);
     };
   };
 
