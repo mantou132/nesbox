@@ -1,5 +1,13 @@
 {
   "outputDirectory": "packages/webapp/dist/web",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*NESBoxApp$" }],
+      "destination": "/games",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/game/:gid", "destination": "/200.html" },
     { "source": "/room/:rid", "destination": "/200.html" }

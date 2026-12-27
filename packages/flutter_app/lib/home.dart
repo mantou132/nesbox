@@ -56,6 +56,12 @@ class HomeState extends State<Home> {
 
   bool _ready = false;
 
+  Future<void> _loadHome() async {
+    final userAgent = await _controller.getUserAgent();
+    await _controller.setUserAgent(userAgent == null ? 'NESBoxApp' : '$userAgent NESBoxApp');
+    await _controller.loadRequest(Uri.parse(startUrl));
+  }
+
   void _setOrientation(String orientation) async {
     switch (orientation) {
       case 'landscape':
@@ -199,11 +205,11 @@ class HomeState extends State<Home> {
     if (!_ready) {
       _ready = true;
       _controller
-        ..loadRequest(Uri.parse(startUrl))
         ..addJavaScriptChannel(_getChannelName(), onMessageReceived: _onMessageReceived)
         ..setBackgroundColor(const Color.fromARGB(255, 0, 0, 0))
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: _navigationDelegate));
+      unawaited(_loadHome());
     }
 
     return WillPopScope(

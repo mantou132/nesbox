@@ -65,6 +65,7 @@
     "windows": [
       {
         "title": "NESBox",
+        "userAgent": "NESBoxApp",
         "width": 1024,
         "height": 640,
         "fileDropEnabled": false,
