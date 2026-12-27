@@ -38,15 +38,10 @@ if (isTauriWinApp || isTauriMacApp) {
 
 // PWA 从 manifest 直接启动 /games，独立窗口也可以访问官网。
 if ((isMtApp || window.__TAURI__) && matchRoute(routes.home)) {
-  // 首次路由提交后再离开预渲染首页，避免复用首页模板。
-  const disconnect = connect(routeStore, () => {
-    disconnect();
-    history.replace({ path: createPath(routes.games) });
-    checkLogin();
-  });
-} else {
-  checkLogin();
+  history.replace({ path: createPath(routes.games) });
 }
+
+checkLogin();
 
 function checkLogin() {
   if ([routes.login, routes.register].some(matchRoute)) {

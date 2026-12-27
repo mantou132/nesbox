@@ -565,7 +565,17 @@ diff --git a/node_modules/@mantou/gemkit/src/navigation.ts b/node_modules/@manto
  }
  
  /**
-@@ -300,7 +404,26 @@
+@@ -295,12 +399,36 @@
+ function commit({ path, query }: Navigation, routes: RouteResult[]) {
++  // app.client.ts may have redirected before the first commit. Mount the new route without hydrating the old DOM.
++  if (!isServer && committed.path === undefined && path !== routeStore.path) {
++    document.querySelector('gemkit-outlet')?.replaceChildren();
++    navigated = true;
++  }
+   const page = routes.at(-1);
+   // 没有标题的页面使用网站标题
+   titleStore({ title: page?.title });
+   routeStore({ path, query, params: page && !page.info.layout ? page.params : {} });
    committed.path = path;
    committed.routes = routes;
    for (const outlet of outlets) outlet.update();
@@ -593,7 +603,7 @@ diff --git a/node_modules/@mantou/gemkit/src/navigation.ts b/node_modules/@manto
    // 水合时定义元素后立即升级，在更新 `routeStore` 之后
    for (const { info, cls } of routes) defineElement(info.tag, cls);
    setSSRReady();
-@@ -386,12 +509,13 @@
+@@ -386,12 +514,13 @@
  async function run(nav: Navigation) {
    const isCurrent = () => navigation.current === nav;
    try {
@@ -609,7 +619,7 @@ diff --git a/node_modules/@mantou/gemkit/src/navigation.ts b/node_modules/@manto
        navigationStore({ pending: false });
      }
      nav.done.resolve();
-@@ -399,13 +523,16 @@
+@@ -399,13 +528,16 @@
      if (!isCurrent()) return;
      // 替换当前导航
      if (!isServer && err instanceof Redirect) return navigate(err.location, { replace: true });
@@ -628,7 +638,7 @@ diff --git a/node_modules/@mantou/gemkit/src/navigation.ts b/node_modules/@manto
    const { path, query } = history.getParams();
    // 已经知道出错的路由时，不再加载更内层的路由
    const matched = matchRoutes(path);
-@@ -448,8 +575,17 @@
+@@ -448,8 +580,17 @@
  /** 客户端开始路由：水合服务端渲染的页面，路径或者查询参数改变时导航，记录和恢复页面的滚动位置 */
  export function startRouter() {
    history.addEventListener('beforechange', rememberScrollPosition);
@@ -647,7 +657,7 @@ diff --git a/node_modules/@mantou/gemkit/src/navigation.ts b/node_modules/@manto
      const { current } = navigation;
      // 只有 hash 或者历史记录的状态改变
      if (current && path === current.path && String(query) === String(current.query)) return;
-@@ -459,7 +595,7 @@
+@@ -459,7 +600,7 @@
  }
  
  /**
@@ -656,7 +666,7 @@ diff --git a/node_modules/@mantou/gemkit/src/navigation.ts b/node_modules/@manto
   * 页面渲染后 resolve；`invalidate` 时不使用缓存，`error` 是需要渲染错误页面的路由
   */
  export function navigate(
-@@ -473,7 +609,11 @@
+@@ -473,7 +614,11 @@
      location.assign(href);
      return new Promise<void>(() => {});
    }
