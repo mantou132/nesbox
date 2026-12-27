@@ -1,7 +1,7 @@
 use chrono::Utc;
 use diesel::pg::PgConnection;
 use diesel::prelude::*;
-use juniper::{FieldResult, GraphQLEnum, GraphQLInputObject, GraphQLObject};
+use juniper::{FieldResult, GraphQLEnum, GraphQLObject};
 use serde::Serialize;
 use std::str::FromStr;
 use std::string::ToString;
@@ -92,7 +92,7 @@ pub struct ScGame {
     max_player: Option<i32>,
 }
 
-#[derive(GraphQLInputObject, Debug, PartialEq, Serialize)]
+#[derive(Debug, PartialEq, Serialize)]
 pub struct ScNewGame {
     pub name: String,
     pub description: String,
