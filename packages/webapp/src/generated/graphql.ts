@@ -18,7 +18,6 @@ export type MutationRoot = {
   acceptInvite: Scalars['String'];
   applyFriend: Scalars['String'];
   createComment: ScComment;
-  createGame: ScGame;
   createInvite: Scalars['String'];
   createMessage: ScMessage;
   createRoom: ScRoomBasic;
@@ -51,10 +50,6 @@ export type MutationRootApplyFriendArgs = {
 
 export type MutationRootCreateCommentArgs = {
   input: ScNewComment;
-};
-
-export type MutationRootCreateGameArgs = {
-  input: ScNewGame;
 };
 
 export type MutationRootCreateInviteArgs = {
@@ -279,18 +274,6 @@ export type ScNewFavorite = {
 
 export type ScNewFriend = {
   username: Scalars['String'];
-};
-
-export type ScNewGame = {
-  description: Scalars['String'];
-  kind?: InputMaybe<ScGameKind>;
-  maxPlayer?: InputMaybe<Scalars['Int']>;
-  name: Scalars['String'];
-  platform?: InputMaybe<ScGamePlatform>;
-  preview: Scalars['String'];
-  rom: Scalars['String'];
-  screenshots: Array<Scalars['String']>;
-  series?: InputMaybe<ScGameSeries>;
 };
 
 export type ScNewInvite = {

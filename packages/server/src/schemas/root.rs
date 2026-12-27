@@ -142,17 +142,6 @@ impl MutationRoot {
         let mut conn = DB_POOL.get().unwrap();
         update_password(&mut conn, context.user_id, &input)
     }
-    fn create_game(_context: &Context, input: ScNewGame) -> FieldResult<ScGame> {
-        let mut conn = DB_POOL.get().unwrap();
-        let game = create_game(&mut conn, &input)?;
-        notify_all(
-            ScNotifyMessageBuilder::default()
-                .new_game(game.clone())
-                .build()
-                .unwrap(),
-        );
-        Ok(game)
-    }
     fn create_comment(context: &Context, input: ScNewComment) -> FieldResult<ScComment> {
         let mut conn = DB_POOL.get().unwrap();
         create_comment(&mut conn, context.user_id, &input)
@@ -510,4 +499,22 @@ pub fn create_guest_schema() -> GuestSchema {
         GuestMutationRoot {},
         EmptySubscription::new(),
     )
+}
+
+#[test]
+fn game_creation_is_not_a_graphql_mutation() {
+    let schema = create_schema();
+    let (data, errors) = juniper::execute_sync(
+        "{ __schema { mutationType { fields(includeDeprecated: true) { name } } } }",
+        None,
+        &schema,
+        &juniper::Variables::new(),
+        &Context { user_id: 1 },
+    )
+    .unwrap();
+    assert!(errors.is_empty());
+    let data = serde_json::to_value(data).unwrap();
+    let fields = data["__schema"]["mutationType"]["fields"].as_array().unwrap();
+    assert!(fields.iter().any(|field| field["name"] == "createComment"));
+    assert!(!fields.iter().any(|field| field["name"] == "createGame"));
 }

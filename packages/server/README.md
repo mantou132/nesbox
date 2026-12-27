@@ -14,6 +14,10 @@ DATABASE_URL=postgres://username:password@localhost/database_name
 ```
 
 ```bash
+# Generate a unique signing secret once per environment before the first start.
+# Keep .env private. Changing SECRET invalidates existing login tokens.
+printf 'SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
+
 # init database
 diesel migration run
 # modify table
@@ -38,11 +42,9 @@ bore local 8080 --to bore.pub
 
 add webhook to your own github repo, eg: `http://bore.pub:<port_number>/webhook`
 
-set a secret and add this secret to the `.env` file:
-
-```bash
-SECRET=your_secret
-```
+Set the GitHub webhook secret to the same value as `SECRET` in the server environment.
+The server requires at least 32 bytes. Use separate values for development and production.
+Game creation is available through the signed webhook. GraphQL clients can only read the catalog.
 
 to also update the AI search index when a game changes, add the token configured on the Worker (`wrangler secret put AI_SEARCH_TOKEN`):
 

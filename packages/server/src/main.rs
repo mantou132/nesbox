@@ -50,7 +50,10 @@ async fn main() -> io::Result<()> {
         .unwrap_or_default()
         .parse::<u16>()
         .unwrap_or(8080);
-    let secret = env::var("SECRET").unwrap_or("xxx".to_owned());
+    let secret = env::var("SECRET")
+        .ok()
+        .filter(|value| value.trim().len() >= 32)
+        .expect("Set SECRET to a random value of at least 32 bytes");
 
     let schema = Arc::new(create_schema());
     let guestschema = Arc::new(create_guest_schema());
