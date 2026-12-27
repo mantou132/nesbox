@@ -1,10 +1,6 @@
-import { adoptedStyle, attribute, createState, css, customElement, effect, GemElement, html } from '@mantou/gem';
 import { marked } from 'marked';
-import { AI_BASE, eventStream } from 'src/services';
-
-import 'duoyun-ui/elements/unsafe';
-
 import { i18n } from 'src/i18n/basic';
+import { AI_BASE, eventStream } from 'src/services';
 
 const style = css`
   :scope {

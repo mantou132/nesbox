@@ -1,4 +1,4 @@
-import { adoptedStyle, aria, css, customElement, GemElement, html, mounted, property } from '@mantou/gem';
+import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 import { ContextMenu } from 'duoyun-ui/elements/contextmenu';
 import { commonHandle } from 'duoyun-ui/lib/hotkeys';
 import { configure, toggleFriendListState } from 'src/configure';
@@ -9,13 +9,6 @@ import { acceptFriend, createInvite, deleteFriend } from 'src/services/api';
 import { type Friend, store, toggleFriendChatState } from 'src/store';
 import { theme } from 'src/theme';
 import { getAvatar } from 'src/utils/common';
-
-import 'duoyun-ui/elements/avatar';
-import 'duoyun-ui/elements/help-text';
-import 'duoyun-ui/elements/use';
-import 'src/modules/badge';
-
-import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 
 const elementTheme = createDecoratorTheme({ order: 0, opacity: 0 });
 

@@ -1,12 +1,7 @@
-import { adoptedStyle, css, customElement, GemElement, html } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
-import type { RouteItem } from 'duoyun-ui/elements/route';
 import { githubUrl } from 'src/constants';
 import { routes } from 'src/routes';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/link';
-import 'duoyun-ui/elements/divider';
 
 const style = css`
   :scope {
@@ -43,7 +38,7 @@ const style = css`
   }
 `;
 
-@customElement('m-footer')
+@customElement('nesbox-footer')
 @adoptedStyle(style)
 export class MFooterElement extends GemElement {
   render = () => {
@@ -73,7 +68,7 @@ export class MFooterElement extends GemElement {
       </div>
       <dy-divider></dy-divider>
       <footer>
-        NESBox © Copyright | <dy-link .route=${routes.privacy as RouteItem}>${routes.privacy.title}</dy-link>
+        NESBox © Copyright | <dy-link .route=${routes.privacy}>${routes.privacy.title}</dy-link>
       </footer>
     `;
   };

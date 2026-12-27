@@ -1,4 +1,3 @@
-import { adoptedStyle, css, customElement, GemElement, html, property } from '@mantou/gem';
 import { toggleFriendListState } from 'src/configure';
 import { ScUserStatus } from 'src/generated/graphql';
 import { i18n } from 'src/i18n/basic';

@@ -1,21 +1,4 @@
-import {
-  addListener,
-  adoptedStyle,
-  classMap,
-  createRef,
-  createState,
-  css,
-  customElement,
-  type Emitter,
-  effect,
-  emitter,
-  GemElement,
-  html,
-  mounted,
-  property,
-  repeat,
-  shadow,
-} from '@mantou/gem';
+import { addListener, type Emitter, repeat } from '@mantou/gem';
 import type { DuoyunInputElement } from 'duoyun-ui/elements/input';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
 import { Time } from 'duoyun-ui/lib/time';
@@ -25,9 +8,6 @@ import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { type SysMsg, TextMsg } from 'src/netplay/common';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/input';
 
 const style = css`
   :host {

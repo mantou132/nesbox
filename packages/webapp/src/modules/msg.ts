@@ -1,14 +1,3 @@
-import {
-  adoptedStyle,
-  boolattribute,
-  css,
-  customElement,
-  GemElement,
-  html,
-  property,
-  shadow,
-  state,
-} from '@mantou/gem';
 import { configure } from 'src/configure';
 import type { Message } from 'src/store';
 import { theme } from 'src/theme';

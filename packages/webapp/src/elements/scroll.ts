@@ -1,4 +1,4 @@
-import { addListener, adoptedStyle, css, customElement, mounted, shadow } from '@mantou/gem';
+import { addListener } from '@mantou/gem';
 import { DuoyunScrollBaseElement } from 'duoyun-ui/elements/base/scroll';
 import { globalEvents } from 'src/constants';
 import { GamepadBtnIndex } from 'src/gamepad';

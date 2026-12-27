@@ -1,19 +1,7 @@
-import {
-  adoptedStyle,
-  connectStore,
-  createRef,
-  createState,
-  css,
-  customElement,
-  effect,
-  GemElement,
-  history,
-  html,
-  mounted,
-} from '@mantou/gem';
+import { history } from '@mantou/gem';
 import { Button, type Nes, Player } from '@mantou/nes';
 import { Modal } from 'duoyun-ui/elements/modal';
-import { createPath, type RouteItem } from 'duoyun-ui/elements/route';
+import { createPath } from 'duoyun-ui/elements/route';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
 import { locale } from 'duoyun-ui/lib/locale';
 import { clamp } from 'duoyun-ui/lib/number';
@@ -21,11 +9,6 @@ import { configure, defaultKeybinding, setNesFile } from 'src/configure';
 import type { NesboxCanvasElement } from 'src/elements/canvas';
 import { routes } from 'src/routes';
 import { createGame, mapPointerButton, positionMapping, requestFrame, watchDevRom } from 'src/utils/game';
-
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/heading';
-import 'duoyun-ui/elements/link';
-import 'src/elements/canvas';
 
 const style = css`
   .canvas {
@@ -50,10 +33,10 @@ const style = css`
   }
 `;
 
-@customElement('p-emulator')
+@page({ title: routes.emulator.pageTitle })
 @adoptedStyle(style)
 @connectStore(configure)
-export class PEmulatorElement extends GemElement {
+export default class EmulatorPage extends GemElement {
   #canvasRef = createRef<NesboxCanvasElement>();
 
   #state = createState({
@@ -241,7 +224,7 @@ export class PEmulatorElement extends GemElement {
       ></nesbox-canvas>
       <div class="nodata" ?hidden=${!!configure.openNesFile}>
         <dy-heading lv="1">${locale.noData}</dy-heading>
-        <dy-link .route=${routes.games as RouteItem}><dy-button>Back to Games</dy-button></dy-link>
+        <dy-link .route=${routes.games}><dy-button>Back to Games</dy-button></dy-link>
       </div>
     `;
   };

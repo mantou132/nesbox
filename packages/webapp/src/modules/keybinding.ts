@@ -1,13 +1,8 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, html } from '@mantou/gem';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { configure, defaultKeybinding, type Settings } from 'src/configure';
 import type { GamePadValue } from 'src/elements/gamepad';
 import { i18n } from 'src/i18n/basic';
 import { updateAccount } from 'src/services/api';
-
-import 'duoyun-ui/elements/shortcut-record';
-import 'duoyun-ui/elements/button';
-import 'src/elements/gamepad';
 
 const style = css`
   .header {

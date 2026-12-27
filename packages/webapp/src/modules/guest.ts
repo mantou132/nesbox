@@ -1,16 +1,12 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, html } from '@mantou/gem';
 import type { GemUseElement } from '@mantou/gem/elements/use';
 import { ContextMenu } from 'duoyun-ui/elements/contextmenu';
 import { waitLoading } from 'duoyun-ui/elements/wait';
 import { commonHandle } from 'duoyun-ui/lib/hotkeys';
 import { icons } from 'duoyun-ui/lib/icons';
 import { focusStyle } from 'duoyun-ui/lib/styles';
-import { configure, toggleScreencastMode } from 'src/configure';
+import { changeTheme, configure, toggleScreencastMode } from 'src/configure';
 import { i18n, langNames } from 'src/i18n/basic';
-import { changeTheme, type ThemeName, theme, themeNames } from 'src/theme';
-
-import 'duoyun-ui/elements/input-capture';
-import 'duoyun-ui/elements/use';
+import { type ThemeName, theme, themeNames } from 'src/theme';
 
 const style = css`
   .menu {

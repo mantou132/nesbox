@@ -1,4 +1,3 @@
-import { raw } from '@mantou/gem';
 import { extendIcons } from 'duoyun-ui/lib/icons';
 
 function genIcon(d: string, ext = '') {

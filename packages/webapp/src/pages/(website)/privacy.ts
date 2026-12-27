@@ -1,7 +1,4 @@
-import { adoptedStyle, css, customElement, GemElement, html } from '@mantou/gem';
-
-import 'duoyun-ui/elements/paragraph';
-import 'duoyun-ui/elements/heading';
+import { routes } from 'src/routes';
 
 const style = css`
   :scope {
@@ -14,13 +11,13 @@ const style = css`
     text-align: center;
   }
 `;
-@customElement('p-privacy')
+@page({ title: routes.privacy.pageTitle })
 @adoptedStyle(style)
-export class PPrivacyElement extends GemElement {
+export default class PrivacyPage extends GemElement {
   render = () => {
     return html`
-      <dy-heading>Privacy Policy</dy-heading>
-      <dy-paragraph>
+      <dy-heading lang="en">Privacy Policy</dy-heading>
+      <dy-paragraph lang="en">
         NESBox's server will save your registered account and your favorite game list, and NESBox guarantees that it
         will not review and disclose these information. Apart from this, NESBox will not collect and request any other
         personal data from you.

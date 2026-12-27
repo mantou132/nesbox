@@ -1,4 +1,3 @@
-import { adoptedStyle, css, customElement, GemElement, html, mounted } from '@mantou/gem';
 import { Time } from 'duoyun-ui/lib/time';
 
 const style = css`

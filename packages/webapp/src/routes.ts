@@ -1,139 +1,34 @@
-import { connect, createStore, html } from '@mantou/gem';
-import { GemRouteElement, type RouteItem } from '@mantou/gem/elements/route';
+import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { isMtApp } from '@nesbox/mtapp';
-import type { ValueOf } from 'duoyun-ui/lib/types';
 import { paramKeys } from 'src/constants';
-import { i18n, i18nStore } from 'src/i18n/basic';
+import { i18n, type LocaleKey } from 'src/i18n/basic';
 
-// url data
-export const locationStore = GemRouteElement.createLocationStore();
-
-const getInitRoutes = () => {
+// Gemkit 负责匹配页面。导航链接和 createPath 共享路径模板及本地化标题。
+function route(pattern: string, key?: LocaleKey) {
+  const title = () => (key ? i18n.get(key) : '');
   return {
-    download: {
-      title: '',
-      pattern: '/download',
-      redirect: '/',
+    pattern,
+    get title() {
+      return title();
     },
-    home: {
-      title: '',
-      pattern: '/',
-      async getContent(_params: Record<string, string>) {
-        await import('src/pages/homepage');
-        return html`<p-homepage></p-homepage>`;
-      },
+    pageTitle: () => {
+      const text = title();
+      return !text || mediaQuery.isPWA ? text : `${text} - ${i18n.get('global.title')}`;
     },
-    games: {
-      title: isMtApp ? undefined : i18n.get('page.games.title'),
-      pattern: '/games',
-      async getContent(_params: Record<string, string>) {
-        if (isMtApp) {
-          await import('src/pages/mt-games');
-          return html`<p-mt-games></p-mt-games>`;
-        }
-        await import('src/pages/games');
-        return html`<p-games></p-games>`;
-      },
-    },
-    emulator: {
-      title: i18n.get('page.emulator.title'),
-      pattern: '/emulator',
-      async getContent(_params: Record<string, string>) {
-        await import('src/pages/emulator');
-        return html`<p-emulator></p-emulator>`;
-      },
-    },
-    privacy: {
-      title: i18n.get('page.privacy.title'),
-      pattern: '/privacy',
-      async getContent(_params: Record<string, string>) {
-        await import('src/pages/privacy');
-        return html`<p-privacy></p-privacy>`;
-      },
-    },
-    ramviewer: {
-      title: i18n.get('page.ram.title'),
-      pattern: '/ramviewer',
-      async getContent(_params: Record<string, string>) {
-        await import('src/pages/ramviewer');
-        return html`<p-ramviewer></p-ramviewer>`;
-      },
-    },
-    game: {
-      title: i18n.get('page.game.title'),
-      pattern: `/game/:${paramKeys.GAME_ID}`,
-      async getContent(params: Record<string, string>) {
-        await import('src/pages/game');
-        return html`<p-game .gameId=${Number(params[paramKeys.GAME_ID])}></p-game>`;
-      },
-    },
-    favorites: {
-      title: i18n.get('page.favorites.title'),
-      pattern: '/favorites',
-      async getContent(_params: Record<string, string>) {
-        await import('src/pages/favorites');
-        return html`<p-favorites></p-favorites>`;
-      },
-    },
-    rooms: {
-      title: i18n.get('page.rooms.title'),
-      pattern: '/rooms',
-      async getContent(_params: Record<string, string>) {
-        if (isMtApp) {
-          await import('src/pages/mt-rooms');
-          return html`<p-mt-rooms></p-mt-rooms>`;
-        }
-        await import('src/pages/rooms');
-        return html`<p-rooms></p-rooms>`;
-      },
-    },
-    room: {
-      title: i18n.get('page.room.title'),
-      pattern: `/room/:${paramKeys.ROOM_ID}`,
-      async getContent(params: Record<string, string>) {
-        if (isMtApp) {
-          await import('src/pages/mt-room');
-          return html`<p-mt-room id=${params[paramKeys.ROOM_ID]}></p-mt-room>`;
-        }
-        await import('src/pages/room');
-        return html`<p-room id=${params[paramKeys.ROOM_ID]}></p-room>`;
-      },
-    },
-    login: {
-      title: i18n.get('page.login.title'),
-      pattern: '/login',
-      async getContent(_params: Record<string, string>) {
-        await import('src/pages/login');
-        return html`<p-login></p-login>`;
-      },
-    },
-    register: {
-      title: i18n.get('page.login.register'),
-      pattern: '/register',
-      async getContent(_params: Record<string, string>) {
-        await import('src/pages/login');
-        return html`<p-login .register=${true}></p-login>`;
-      },
-    },
-    notfound: {
-      title: i18n.get('page.notFound.title'),
-      pattern: '*',
-      async getContent(_params: Record<string, string>) {
-        await import('src/pages/notfound');
-        return html`<p-notfound></p-notfound>`;
-      },
-    },
-  } as Record<string, RouteItem>;
+  };
+}
+
+export const routes = {
+  home: route('/'),
+  games: route('/games', isMtApp ? undefined : 'page.games.title'),
+  emulator: route('/emulator', 'page.emulator.title'),
+  privacy: route('/privacy', 'page.privacy.title'),
+  ramviewer: route('/ramviewer', 'page.ram.title'),
+  game: route(`/game/:${paramKeys.GAME_ID}`, 'page.game.title'),
+  favorites: route('/favorites', 'page.favorites.title'),
+  rooms: route('/rooms', 'page.rooms.title'),
+  room: route(`/room/:${paramKeys.ROOM_ID}`, 'page.room.title'),
+  login: route('/login', 'page.login.title'),
+  register: route('/register', 'page.login.register'),
+  notfound: route('*', 'page.notFound.title'),
 };
-
-type Routes = ReturnType<typeof getInitRoutes>;
-export type Route = ValueOf<Routes>;
-
-export const routes = createStore(getInitRoutes() as Routes);
-
-connect(i18nStore, () => {
-  Object.entries(getInitRoutes()).forEach(([routeName, route]) => {
-    routes[routeName as keyof Routes].title = route.title;
-  });
-  routes();
-});

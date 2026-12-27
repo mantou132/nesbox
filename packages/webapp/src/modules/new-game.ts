@@ -1,21 +1,12 @@
-import { adoptedStyle, createState, css, customElement, GemElement, html, mounted } from '@mantou/gem';
 import { Modal } from 'duoyun-ui/elements/modal';
+import { closestElement } from 'duoyun-ui/lib/element';
 import { locale } from 'duoyun-ui/lib/locale';
 import { githubRelease } from 'src/constants';
 import { gameKindList, gamePlatformList } from 'src/enums';
 import { i18n } from 'src/i18n/basic';
 import { type GameAttributes, store } from 'src/store';
 import { theme } from 'src/theme';
-import { getCDNSrc } from 'src/utils/common';
-
-import 'duoyun-ui/elements/alert';
-import 'duoyun-ui/elements/link';
-import 'duoyun-ui/elements/picker';
-import 'duoyun-ui/elements/input';
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/paragraph';
-
-import { closestElement } from 'duoyun-ui/lib/element';
+import { getCDNSrc } from 'src/utils/url';
 
 const style = css`
   :scope {

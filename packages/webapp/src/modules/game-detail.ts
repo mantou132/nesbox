@@ -1,13 +1,6 @@
-import { adoptedStyle, css, customElement, GemElement, html, property } from '@mantou/gem';
 import { isMtApp } from '@nesbox/mtapp';
 import { marked } from 'marked';
 import type { Game } from 'src/store';
-
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/unsafe';
-import 'duoyun-ui/elements/use';
-import 'duoyun-ui/elements/more';
-import 'duoyun-ui/elements/empty';
 
 const style = css`
   :scope {

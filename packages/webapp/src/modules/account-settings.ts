@@ -1,4 +1,3 @@
-import { adoptedStyle, connectStore, createRef, createState, css, customElement, GemElement, html } from '@mantou/gem';
 import type { DuoyunFormElement } from 'duoyun-ui/elements/form';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { locale } from 'duoyun-ui/lib/locale';
@@ -6,9 +5,6 @@ import { throttle } from 'duoyun-ui/lib/timer';
 import { configure } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import { updateAccount, updatePassword } from 'src/services/api';
-
-import 'duoyun-ui/elements/form';
-import 'duoyun-ui/elements/heading';
 
 const style = css`
   .form {

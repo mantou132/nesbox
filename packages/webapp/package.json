@@ -4,18 +4,22 @@
   "description": "",
   "scripts": {
     "codegen": "graphql-codegen -r dotenv/config --watch",
-    "build": "vite build --mode=production",
-    "build:dev": "vite build --mode=development",
-    "preview": "vite preview",
+    "build": "rsbuild build",
+    "build:dev": "rsbuild build --mode development",
+    "typecheck": "gemkit sync && tsc --noEmit",
+    "preview": "gemkit start --port 3003",
     "test": "cypress open",
-    "start": "vite serve",
+    "start": "rsbuild dev",
+    "start:mt": "rsbuild dev --env-mode mt",
     "cf:deploy": "wrangler deploy",
     "cf:dev": "wrangler dev",
     "cf:typegen": "wrangler types cf/worker.d.ts",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "prepare": "gemkit sync"
   },
   "dependencies": {
     "@mantou/gem": "^2.3.5",
+    "@mantou/gemkit": "^0.2.5",
     "@mantou/nes": "^1.0.15",
     "@mantou/nes-sandbox": "^0.0.13",
     "@mantou/ruffle-core": "^0.1.1",
@@ -38,12 +42,12 @@
     "@graphql-codegen/typescript-document-nodes": "^2.2.1",
     "@graphql-codegen/typescript-operations": "^2.2.1",
     "@nesbox/config": "^0.0.1",
+    "@rsbuild/core": "^2.3.10",
     "@tauri-apps/api": "1.0.0-rc.7",
     "@types/dom-screen-wake-lock": "^1.0.1",
     "@types/dom-speech-recognition": "^0.0.1",
     "@types/marked": "^4.0.3",
     "dotenv": "^16.0.1",
-    "network-information-types": "^0.1.1",
-    "vite": "^6.3.5"
+    "network-information-types": "^0.1.1"
   }
 }

@@ -1,4 +1,3 @@
-import { createState } from '@mantou/gem';
 import { Player } from '@mantou/nes';
 import { configure } from 'src/configure';
 import { globalEvents, type SignalDetail, SignalType } from 'src/constants';

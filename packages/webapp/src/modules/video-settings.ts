@@ -1,14 +1,9 @@
-import { adoptedStyle, connectStore, customElement, GemElement, html } from '@mantou/gem';
 import { configure, type Settings } from 'src/configure';
 import { RTCTransportType, VideoFilter, VideoRefreshRate, VideoRenderMethod } from 'src/constants';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { gridStyle } from 'src/modules/shortcut-settings';
 import { updateAccount } from 'src/services/api';
-
-import 'duoyun-ui/elements/select';
-import 'duoyun-ui/elements/use';
-import 'duoyun-ui/elements/tooltip';
 
 @customElement('m-video-settings')
 @adoptedStyle(gridStyle)

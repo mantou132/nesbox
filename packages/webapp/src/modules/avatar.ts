@@ -1,23 +1,18 @@
-import { adoptedStyle, aria, connectStore, css, customElement, GemElement, html, mounted } from '@mantou/gem';
 import { ContextMenu } from 'duoyun-ui/elements/contextmenu';
 import { Modal } from 'duoyun-ui/elements/modal';
 import { waitLoading } from 'duoyun-ui/elements/wait';
 import { commonHandle } from 'duoyun-ui/lib/hotkeys';
 import { logout } from 'src/auth';
-import { configure, getShortcut, toggleScreencastMode, toggleSettingsState } from 'src/configure';
+import { changeTheme, configure, getShortcut, toggleScreencastMode, toggleSettingsState } from 'src/configure';
 import { githubIssue } from 'src/constants';
 import { i18n, langNames } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import type { MNewGameElement } from 'src/modules/new-game';
 import { routes } from 'src/routes';
-import { changeTheme, type ThemeName, theme, themeNames } from 'src/theme';
+import { type ThemeName, theme, themeNames } from 'src/theme';
 import { getAvatar } from 'src/utils/common';
 
-import 'duoyun-ui/elements/coach-mark';
-import 'duoyun-ui/elements/route';
-import 'duoyun-ui/elements/avatar';
-import 'duoyun-ui/elements/options';
-import 'src/modules/new-game';
+import { localizePath } from '$gemkit/i18n';
 
 const style = css`
   :where(:scope) {
@@ -131,7 +126,8 @@ export class MAvatarElement extends GemElement {
           text: i18n.get('menu.link.official'),
           tagIcon: icons.openNewWindow,
           handle: () => {
-            open(location.origin);
+            const path = localizePath(i18n.currentLanguage, routes.home.pattern);
+            open(new URL(path, location.origin).href, '_blank', 'noopener');
           },
         },
         {

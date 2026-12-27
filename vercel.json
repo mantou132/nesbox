@@ -1,8 +1,12 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }],
+  "outputDirectory": "packages/webapp/dist/web",
+  "rewrites": [
+    { "source": "/game/:gid", "destination": "/200.html" },
+    { "source": "/room/:rid", "destination": "/200.html" }
+  ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/static/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

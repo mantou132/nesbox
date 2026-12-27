@@ -1,4 +1,3 @@
-import { adoptedStyle, connectStore, css, customElement, effect, GemElement, html } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { polling } from 'duoyun-ui/lib/timer';
 import { configure } from 'src/configure';
@@ -7,12 +6,6 @@ import { icons } from 'src/icons';
 import { getRooms } from 'src/services/guest-api';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/loading';
-import 'duoyun-ui/elements/result';
-import 'src/modules/game-list';
-import 'src/modules/lobby-chat';
-import 'src/modules/room-list';
 
 const style = css`
   :scope {

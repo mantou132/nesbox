@@ -1,14 +1,4 @@
-import {
-  adoptedStyle,
-  boolattribute,
-  connectStore,
-  css,
-  customElement,
-  effect,
-  GemElement,
-  history,
-  html,
-} from '@mantou/gem';
+import { history } from '@mantou/gem';
 import type { SwipeEventDetail } from 'duoyun-ui/elements/gesture';
 import { gotoLogin, logout } from 'src/auth';
 import { configure, toggleSideNavState } from 'src/configure';
@@ -16,10 +6,6 @@ import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
 import { theme } from 'src/theme';
 import { getAvatar } from 'src/utils/common';
-
-import 'duoyun-ui/elements/action-text';
-import 'duoyun-ui/elements/side-navigation';
-import 'duoyun-ui/elements/space';
 
 const style = css`
   :scope {
@@ -84,9 +70,7 @@ export class MSideNavElement extends GemElement {
         </style>
       </dy-reflect>
       <dy-gesture class="nav" @swipe=${this.#onSwipe}>
-        <dy-side-navigation
-          .items=${[routes.games, routes.favorites].filter((e) => !!e.getContent)}
-        ></dy-side-navigation>
+        <dy-side-navigation .items=${[routes.games, routes.favorites]}></dy-side-navigation>
         <span style="flex-grow: 1"></span>
         <dy-space v-if=${!!configure.user} @click=${logout}>
           <dy-avatar size="small" src=${getAvatar(configure.user?.username)}></dy-avatar>

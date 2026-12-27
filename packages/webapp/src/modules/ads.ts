@@ -1,11 +1,6 @@
-import { adoptedStyle, css, customElement, GemElement, html, property } from '@mantou/gem';
 import { icons } from 'src/icons';
 import type { GameAttributes } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/link';
-import 'duoyun-ui/elements/tag';
-import 'duoyun-ui/elements/use';
 
 const style = css`
   :scope {

@@ -1,17 +1,4 @@
-import {
-  adoptedStyle,
-  connectStore,
-  createRef,
-  createState,
-  css,
-  customElement,
-  GemElement,
-  history,
-  html,
-  memo,
-  mounted,
-  styleMap,
-} from '@mantou/gem';
+import { history } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import type { DuoyunInputElement } from 'duoyun-ui/elements/input';
 import type { DuoyunOptionsElement, Option } from 'duoyun-ui/elements/options';
@@ -30,15 +17,8 @@ import { AI_BASE } from 'src/services';
 import { createInvite, createRoom, enterPubRoom, updateRoom } from 'src/services/api';
 import { friendStore, type Game, store, toggleFriendChatState } from 'src/store';
 import { theme } from 'src/theme';
-import { getCDNSrc, getTempText, matchRoute } from 'src/utils/common';
-
-import 'duoyun-ui/elements/alert';
-import 'duoyun-ui/elements/input';
-import 'duoyun-ui/elements/list';
-import 'duoyun-ui/elements/options';
-import 'duoyun-ui/elements/paragraph';
-import 'duoyun-ui/elements/space';
-import 'src/modules/sse';
+import { getTempText, matchRoute } from 'src/utils/common';
+import { getCDNSrc } from 'src/utils/url';
 
 const style = css`
   :scope {
@@ -291,13 +271,15 @@ export class MSearchElement extends GemElement {
           if (this.#matchSearch(game.name) || this.#matchSearch(hostNickname)) {
             return {
               label: html`
-                <dy-list-item
-                  .item=${{
-                    title: game.name,
-                    description: hostNickname,
-                    avatar: room.screenshot || getCDNSrc(game.preview),
-                  }}
-                ></dy-list-item>
+                <dy-list
+                  .items=${[
+                    {
+                      title: game.name,
+                      description: hostNickname,
+                      avatar: room.screenshot || getCDNSrc(game.preview),
+                    },
+                  ]}
+                ></dy-list>
               `,
               tagIcon: icons.received,
               onClick: async () => {

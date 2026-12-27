@@ -1,20 +1,4 @@
-import {
-  adoptedStyle,
-  attribute,
-  classMap,
-  connectStore,
-  createState,
-  css,
-  customElement,
-  GemElement,
-  html,
-  mounted,
-  shadow,
-  titleStore,
-} from '@mantou/gem';
-
-import 'duoyun-ui/elements/reflect';
-import 'duoyun-ui/elements/use';
+import { titleStore } from '@mantou/gem';
 
 const minimize = `<svg viewBox="0 0 10.2 1" fill="currentColor"><rect x="0" y="50%" width="10.2" height="1" /></svg>`;
 const maximize = `<svg viewBox="0 0 10 10" fill="currentColor"><path d="M0,0v10h10V0H0z M9,9H1V1h8V9z" /></svg>`;

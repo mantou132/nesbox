@@ -1,4 +1,3 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, html, mounted, numattribute } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { waitLoading } from 'duoyun-ui/elements/wait';
 import { formatDuration, Time } from 'duoyun-ui/lib/time';
@@ -11,12 +10,6 @@ import { getComments } from 'src/services/guest-api';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
 import { getGithubGames } from 'src/utils/common';
-
-import 'duoyun-ui/elements/action-text';
-import 'duoyun-ui/elements/divider';
-import 'src/modules/comment-list';
-import 'src/modules/game-detail';
-import 'src/modules/screenshots';
 
 const style = css`
   :scope {

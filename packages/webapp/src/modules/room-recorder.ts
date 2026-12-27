@@ -1,23 +1,9 @@
-import {
-  adoptedStyle,
-  classMap,
-  createState,
-  css,
-  customElement,
-  GemElement,
-  html,
-  property,
-  unmounted,
-} from '@mantou/gem';
 import { Time } from 'duoyun-ui/lib/time';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import type { MStageElement } from 'src/modules/stage';
 import { theme } from 'src/theme';
 import { saveFile } from 'src/utils/common';
-
-import 'duoyun-ui/elements/use';
-import 'src/elements/tooltip';
 
 const style = css`
   .recording {

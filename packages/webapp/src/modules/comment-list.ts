@@ -1,4 +1,3 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, html, property, styleMap } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { Modal } from 'duoyun-ui/elements/modal';
 import { configure } from 'src/configure';
@@ -7,12 +6,6 @@ import { icons } from 'src/icons';
 import { createComment } from 'src/services/api';
 import { type Game, store } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/heading';
-import 'duoyun-ui/elements/help-text';
-import 'duoyun-ui/elements/input';
-import 'src/modules/comment';
 
 const style = css`
   :scope {

@@ -1,14 +1,3 @@
-import {
-  adoptedStyle,
-  connectStore,
-  createStore,
-  css,
-  customElement,
-  GemElement,
-  html,
-  mounted,
-  shadow,
-} from '@mantou/gem';
 import { theme } from 'src/theme';
 
 export const fpsStyle = css`

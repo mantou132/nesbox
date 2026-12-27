@@ -1,4 +1,3 @@
-import { adoptedStyle, css, customElement, GemElement, html, property } from '@mantou/gem';
 import type { LobbyMessage } from 'src/store';
 import { theme } from 'src/theme';
 import { formatTime } from 'src/utils/common';

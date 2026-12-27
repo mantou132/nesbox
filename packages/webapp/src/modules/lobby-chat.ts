@@ -1,16 +1,3 @@
-import {
-  adoptedStyle,
-  connectStore,
-  createRef,
-  createState,
-  css,
-  customElement,
-  effect,
-  GemElement,
-  html,
-  shadow,
-  unmounted,
-} from '@mantou/gem';
 import type { DuoyunInputElement } from 'duoyun-ui/elements/input';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
 import { polling } from 'duoyun-ui/lib/timer';
@@ -18,10 +5,6 @@ import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { enterLobby, leaveLobby, sendLobbyMsg } from 'src/services/api';
 import { store } from 'src/store';
-
-import 'duoyun-ui/elements/input';
-import 'src/elements/scroll';
-import 'src/modules/lobby-msg';
 
 const style = css`
   :host {

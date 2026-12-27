@@ -1,10 +1,8 @@
-import { adoptedStyle, css, customElement, GemElement, html, mounted, raw } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
-import type { RouteItem } from 'duoyun-ui/elements/route';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { waitLoading } from 'duoyun-ui/elements/wait';
 import { isMac } from 'duoyun-ui/lib/hotkeys';
-import { githubRelease, pixelFont } from 'src/constants';
+import { githubRelease } from 'src/constants';
 import { i18n, langNames } from 'src/i18n/basic';
 import { homepageI18n } from 'src/i18n/homepage';
 import bottomSvg from 'src/images/homepage/bottom.svg';
@@ -15,15 +13,7 @@ import leftSvg from 'src/images/homepage/left.svg';
 import rightSvg from 'src/images/homepage/right.svg';
 import { routes } from 'src/routes';
 import { theme } from 'src/theme';
-import { fontLoading, getCDNSrc, getCorSrc } from 'src/utils/common';
-
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/paragraph';
-import 'duoyun-ui/elements/heading';
-import 'duoyun-ui/elements/link';
-import 'duoyun-ui/elements/space';
-import 'duoyun-ui/elements/select';
-import 'src/elements/footer';
+import { getCDNSrc, getCorSrc } from 'src/utils/url';
 
 const downloadSvg = raw`
   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
@@ -111,7 +101,7 @@ const style = css`
     display: inline-flex;
     align-items: center;
     gap: 0.5em;
-    font-family: ${pixelFont.family}, sans-serif;
+    font-family: 'Common Pixel', sans-serif;
   }
   .logo img {
     height: 2.5em;
@@ -214,9 +204,9 @@ const style = css`
   }
 `;
 
-@customElement('p-homepage')
+@page({ meta: () => ({ description: homepageI18n.get('desc') }) })
 @adoptedStyle(style)
-export class PHomepageElement extends GemElement {
+export default class HomepagePage extends GemElement {
   #download = async () => {
     if (navigator.userAgent.includes('Android')) {
       open(getCorSrc('https://github.com/mantou132/nesbox/releases/download/v1.0.8/nesbox.apk'));
@@ -240,15 +230,7 @@ export class PHomepageElement extends GemElement {
     }
   };
 
-  #onLangChange = async ({ detail }: CustomEvent<string>) => {
-    await waitLoading(i18n.setLanguage(detail));
-    this.update();
-  };
-
-  @mounted()
-  #init = () => {
-    fontLoading(pixelFont);
-  };
+  #onLangChange = ({ detail }: CustomEvent<string>) => waitLoading(i18n.setLanguage(detail));
 
   render = () => {
     return html`
@@ -274,7 +256,7 @@ export class PHomepageElement extends GemElement {
                 value: code,
               }))}
             ></dy-select>
-            <dy-link .route=${routes.login as RouteItem} data-cy="login">${i18n.get('menu.account.login')}</dy-link>
+            <dy-link .route=${routes.login} data-cy="login">${i18n.get('menu.account.login')}</dy-link>
           </div>
         </nav>
         <div class="content main">
@@ -353,7 +335,7 @@ export class PHomepageElement extends GemElement {
           </div>
         </section>
       </main>
-      <m-footer></m-footer>
+      <nesbox-footer></nesbox-footer>
     `;
   };
 }

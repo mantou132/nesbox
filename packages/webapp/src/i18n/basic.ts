@@ -1,10 +1,11 @@
-import { createStore } from '@mantou/gem';
-import { I18n } from '@mantou/gem/helper/i18n';
+import { isServer } from '@mantou/gem/lib/server';
 import { loadLocale } from 'duoyun-ui/lib/locale';
 import type { ScGame } from 'src/generated/graphql';
-import zhCN from 'src/locales/zh-CN/basic.json';
+import type zhCN from 'src/locales/zh-CN/basic.json';
 
-const fallbackLanguage = 'zh-CN';
+import { i18n } from '$gemkit/i18n';
+
+export { i18n };
 
 export const langNames: Record<string, string> = {
   'zh-CN': '简体中文',
@@ -16,28 +17,12 @@ export const langNames: Record<string, string> = {
 export type Locale = typeof zhCN;
 export type LocaleKey = keyof Locale;
 
-export const i18nStore = createStore({});
-
-export const i18n = new I18n<typeof zhCN>({
-  fallbackLanguage,
-  cache: true,
-  resources: {
-    [fallbackLanguage]: zhCN,
-    'zh-TW': () => import('src/locales/zh-TW/basic.json'),
-    en: () => import('src/locales/en/basic.json'),
-    ja: () => import('src/locales/ja/basic.json'),
-  },
-  onChange: async (code: keyof typeof langNames) => {
-    i18nStore();
-    switch (code) {
-      case 'zh-CN':
-      case 'zh-TW':
-        return loadLocale(import('duoyun-ui/locales/zh'));
-      default:
-        return loadLocale(import('duoyun-ui/locales/en'));
-    }
-  },
-});
+if (!isServer) {
+  const loadUI = (code: string) =>
+    loadLocale(code.startsWith('zh') ? import('duoyun-ui/locales/zh') : import('duoyun-ui/locales/en'));
+  i18n.onChange = loadUI;
+  loadUI(i18n.currentLanguage);
+}
 
 const jaRegExp = /\p{sc=Katakana}|\p{sc=Hiragana}/u;
 const jaDescRegExp = /(\p{sc=Katakana}|\p{sc=Hiragana}){5}/gu;

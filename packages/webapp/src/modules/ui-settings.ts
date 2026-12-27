@@ -1,13 +1,9 @@
-import { adoptedStyle, connectStore, customElement, GemElement, html } from '@mantou/gem';
 import { waitLoading } from 'duoyun-ui/elements/wait';
-import { configure, type Settings } from 'src/configure';
+import { changeTheme, configure, type Settings } from 'src/configure';
 import { i18n, langNames } from 'src/i18n/basic';
 import { gridStyle } from 'src/modules/shortcut-settings';
 import { updateAccount } from 'src/services/api';
-import { changeTheme, type ThemeName, themeNames } from 'src/theme';
-
-import 'duoyun-ui/elements/select';
-import 'duoyun-ui/elements/switch';
+import { type ThemeName, themeNames } from 'src/theme';
 
 @customElement('m-ui-settings')
 @adoptedStyle(gridStyle)

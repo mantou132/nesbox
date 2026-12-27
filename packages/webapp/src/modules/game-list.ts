@@ -1,18 +1,4 @@
-import {
-  adoptedStyle,
-  boolattribute,
-  connectStore,
-  createRef,
-  css,
-  customElement,
-  effect,
-  GemElement,
-  history,
-  html,
-  memo,
-  numattribute,
-  styleMap,
-} from '@mantou/gem';
+import { history } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { isMtApp } from '@nesbox/mtapp';
 import type { DuoyunListElement, PersistentState } from 'duoyun-ui/elements/list';
@@ -22,18 +8,9 @@ import { gameKindList, gameSeriesList } from 'src/enums';
 import { ScGameKind, type ScGameSeries } from 'src/generated/graphql';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
-import { locationStore } from 'src/routes';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
 import { changeQuery } from 'src/utils/common';
-
-import 'duoyun-ui/elements/divider';
-import 'duoyun-ui/elements/heading';
-import 'duoyun-ui/elements/list';
-import 'duoyun-ui/elements/picker';
-import 'duoyun-ui/elements/select';
-import 'duoyun-ui/elements/use';
-import 'src/modules/game-item';
 
 const style = css`
   :scope[all] {
@@ -78,7 +55,7 @@ let persistentState: PersistentState | undefined;
 @customElement('m-game-list')
 @adoptedStyle(style)
 @connectStore(store)
-@connectStore(locationStore)
+@connectStore(routeStore)
 @connectStore(history.store)
 export class MGameListElement extends GemElement {
   @boolattribute favorite: boolean;
@@ -108,15 +85,15 @@ export class MGameListElement extends GemElement {
   }
 
   get #gameKinds() {
-    return locationStore.query.getAll(queryKeys.GAME_KIND);
+    return routeStore.query.getAll(queryKeys.GAME_KIND);
   }
 
   get #gameSeries() {
-    return locationStore.query.get(queryKeys.GAME_SERIES);
+    return routeStore.query.get(queryKeys.GAME_SERIES);
   }
 
   get #gamePlayer() {
-    return locationStore.query.get(queryKeys.GAME_PLAYER);
+    return routeStore.query.get(queryKeys.GAME_PLAYER);
   }
 
   #onChangeKind = ({ detail }: CustomEvent<(ScGameKind | '')[]>) => {
@@ -142,7 +119,7 @@ export class MGameListElement extends GemElement {
     // mt app need immediately update
     isMtApp && store.favoriteIds,
     // filter
-    i.all ? locationStore.query.toString() : '',
+    i.all ? routeStore.query.toString() : '',
   ])
   #setFilteredData = () => {
     if (this.#data === store.gameIds) {

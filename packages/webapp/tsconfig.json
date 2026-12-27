@@ -1,7 +1,15 @@
 {
-  "extends": "@nesbox/config/tsconfig",
+  "extends": ["@nesbox/config/tsconfig", "./.gemkit/tsconfig.json"],
   "compilerOptions": {
-    "baseUrl": "./"
+    "baseUrl": "./",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "paths": {
+      "src/*": ["src/*"],
+      "$gemkit/*": [".gemkit/*"],
+      // `exports` 中没有类型
+      "@mantou/fceux": ["../../node_modules/@mantou/fceux/index.d.ts"]
+    }
   },
-  "exclude": ["cf"]
+  "include": ["src", "env.d.ts", "rsbuild.config.mts"]
 }

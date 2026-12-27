@@ -1,4 +1,4 @@
-import { adoptedStyle, boolattribute, css, customElement, GemElement, history, html, property } from '@mantou/gem';
+import { history } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { createPath } from 'duoyun-ui/elements/route';
 import { paramKeys, viewTransitionName } from 'src/constants';
@@ -8,12 +8,8 @@ import { routes } from 'src/routes';
 import { createRoom, favoriteGame } from 'src/services/api';
 import type { Game } from 'src/store';
 import { theme } from 'src/theme';
-import { getCDNSrc, setViewTransitionName } from 'src/utils/common';
-
-import 'duoyun-ui/elements/use';
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/space';
-import 'duoyun-ui/elements/modal';
+import { setViewTransitionName } from 'src/utils/common';
+import { getCDNSrc } from 'src/utils/url';
 
 const style = css`
   :scope {

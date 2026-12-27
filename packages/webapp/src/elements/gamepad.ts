@@ -1,20 +1,6 @@
-import {
-  adoptedStyle,
-  classMap,
-  css,
-  customElement,
-  type Emitter,
-  emitter,
-  GemElement,
-  html,
-  property,
-  shadow,
-} from '@mantou/gem';
+import type { Emitter } from '@mantou/gem';
 import gamepadImg from 'src/images/gamepad2.svg?raw';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/shortcut-record';
-import 'duoyun-ui/elements/use';
 
 const style = css`
   :host {

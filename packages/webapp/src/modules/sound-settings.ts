@@ -1,11 +1,8 @@
-import { adoptedStyle, css, customElement, GemElement, html } from '@mantou/gem';
 import { configure, type Settings } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import { gridStyle } from 'src/modules/shortcut-settings';
 import { updateAccount } from 'src/services/api';
 import { playSound } from 'src/utils/common';
-
-import 'duoyun-ui/elements/slider';
 
 export const gridStyleOverride = css`
   .grid {

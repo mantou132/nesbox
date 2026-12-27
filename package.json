@@ -3,7 +3,7 @@
   "name": "root",
   "version": "0.0.1",
   "scripts": {
-    "lint": "biome check --write && lerna exec --ignore @mantou/nes -- tsc --noEmit",
+    "lint": "biome check --write && lerna run prepare && lerna exec --ignore @mantou/nes -- tsc --noEmit",
     "release": "lerna version",
     "build:nes": "wasm-pack build --out-dir ../nes-pkg --target web --scope mantou packages/nes",
     "publish:nes": "./scripts/nes-pkg.mjs",

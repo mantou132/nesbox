@@ -1,15 +1,3 @@
-import {
-  adoptedStyle,
-  connectStore,
-  createRef,
-  css,
-  customElement,
-  effect,
-  GemElement,
-  html,
-  memo,
-  shadow,
-} from '@mantou/gem';
 import { commonAnimationOptions, fadeOut } from 'duoyun-ui/lib/animations';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
 import { ScUserStatus } from 'src/generated/graphql';
@@ -18,13 +6,6 @@ import { icons } from 'src/icons';
 import { createMessage, getMessages, readMessage } from 'src/services/api';
 import { changeFriendChatDraft, friendStore, toggleFriendChatState } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/action-text';
-import 'duoyun-ui/elements/input';
-import 'duoyun-ui/elements/result';
-import 'duoyun-ui/elements/status-light';
-import 'duoyun-ui/elements/use';
-import 'src/modules/msg';
 
 const style = css`
   :host {

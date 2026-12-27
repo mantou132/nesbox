@@ -1,36 +1,16 @@
-import {
-  addListener,
-  adoptedStyle,
-  connectStore,
-  createStore,
-  css,
-  customElement,
-  effect,
-  GemElement,
-  html,
-  mounted,
-  repeat,
-  state,
-} from '@mantou/gem';
+import { addListener, repeat } from '@mantou/gem';
 import { formatDuration, Time } from 'duoyun-ui/lib/time';
 import { globalEvents, queryKeys } from 'src/constants';
 import { GamepadBtnIndex } from 'src/gamepad';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { mtAppStore } from 'src/mt-app';
-import { locationStore } from 'src/routes';
 import { createRoom, getRecord } from 'src/services/api';
 import { getComments } from 'src/services/guest-api';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
-import { getCDNSrc, playHintSound } from 'src/utils/common';
-
-import 'duoyun-ui/elements/divider';
-import 'duoyun-ui/elements/empty';
-import 'duoyun-ui/elements/heading';
-import 'src/elements/rotor';
-import 'src/elements/scroll';
-import 'src/modules/game-detail';
+import { playHintSound } from 'src/utils/common';
+import { getCDNSrc } from 'src/utils/url';
 
 const mtGamesStore = createStore({ currentIndex: 0, focusId: 0 });
 
@@ -104,13 +84,13 @@ const style = css`
 @customElement('p-mt-games')
 @adoptedStyle(style)
 @connectStore(store)
-@connectStore(locationStore)
+@connectStore(routeStore)
 @connectStore(mtGamesStore)
 export class PMtGamesElement extends GemElement {
   @state detail: boolean;
 
   get #data() {
-    const { query } = locationStore;
+    const { query } = routeStore;
     if (query.get(queryKeys.RECENT_GAMES)) return store.recentGameIds;
     return store.favoriteIds;
   }
@@ -134,7 +114,7 @@ export class PMtGamesElement extends GemElement {
   };
 
   #queryWatching = false;
-  @effect(() => [locationStore.query.get(queryKeys.RECENT_GAMES)])
+  @effect(() => [routeStore.query.get(queryKeys.RECENT_GAMES)])
   #updateWatching = (args: [string | null]) => {
     if (this.#queryWatching || args![0]) {
       mtGamesStore({ focusId: 0, currentIndex: 0 });
@@ -171,7 +151,7 @@ export class PMtGamesElement extends GemElement {
         ${
           this.#data?.length
             ? html`${repeat(
-                [locationStore.query.toString()],
+                [routeStore.query.toString()],
                 (key) => key,
                 () => html`
                 <nesbox-rotor

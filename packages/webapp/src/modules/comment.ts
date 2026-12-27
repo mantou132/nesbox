@@ -1,12 +1,9 @@
-import { adoptedStyle, css, customElement, GemElement, html, property } from '@mantou/gem';
 import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 import { Time } from 'duoyun-ui/lib/time';
 import { configure } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import type { Comment } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/help-text';
 
 const elementTheme = createDecoratorTheme({ backgroundImg: '' });
 

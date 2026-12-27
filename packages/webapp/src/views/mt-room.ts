@@ -1,15 +1,4 @@
-import {
-  addListener,
-  adoptedStyle,
-  connectStore,
-  createRef,
-  css,
-  customElement,
-  effect,
-  history,
-  html,
-  mounted,
-} from '@mantou/gem';
+import { addListener, history } from '@mantou/gem';
 import { DuoyunWakeLockBaseElement } from 'duoyun-ui/elements/base/wake-lock';
 import { createPath, matchPath } from 'duoyun-ui/elements/route';
 import { waitLoading } from 'duoyun-ui/elements/wait';
@@ -24,12 +13,6 @@ import { leaveRoom, updateRoomScreenshot } from 'src/services/api';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
 import { playHintSound } from 'src/utils/common';
-
-import 'duoyun-ui/elements/space';
-import 'src/elements/fps';
-import 'src/elements/ping';
-import 'src/modules/room-voice';
-import 'src/modules/stage';
 
 const style = css`
   .stage {

@@ -2,7 +2,6 @@ import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { createTheme, getThemeStore } from '@mantou/gem/helper/theme';
 import { isMtApp } from '@nesbox/mtapp';
 import { darkTheme, theme as duoyunTheme } from 'duoyun-ui/lib/theme';
-import { configure } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 
 export const themeNames = {
@@ -98,8 +97,7 @@ export const theme = createTheme({ ...defaultTheme });
 
 export const themeStore = getThemeStore(theme);
 
-export function changeTheme(name: ThemeName) {
-  configure({ theme: name });
+export function applyTheme(name: ThemeName) {
   switch (name) {
     case 'punk':
       theme(punkTheme);
@@ -114,4 +112,4 @@ export function changeTheme(name: ThemeName) {
   duoyunTheme(themeStore);
 }
 
-changeTheme(configure.theme);
+duoyunTheme(themeStore);

@@ -1,24 +1,4 @@
-import {
-  addListener,
-  adoptedStyle,
-  boolattribute,
-  classMap,
-  css,
-  customElement,
-  type Emitter,
-  effect,
-  emitter,
-  GemElement,
-  html,
-  mounted,
-  numattribute,
-  partMap,
-  property,
-  randomStr,
-  repeat,
-  shadow,
-  styleMap,
-} from '@mantou/gem';
+import { addListener, type Emitter, randomStr, repeat } from '@mantou/gem';
 import { globalEvents } from 'src/constants';
 import { GamepadBtnIndex } from 'src/gamepad';
 import { mtAppStore } from 'src/mt-app';

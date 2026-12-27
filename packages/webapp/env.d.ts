@@ -1,4 +1,3 @@
-/// <reference types="vite/client" />
 /// <reference types="network-information-types" />
 
 import type * as fs from '@tauri-apps/api/fs';
@@ -25,4 +24,12 @@ declare global {
   interface RTCDataChannel {
     clientPrevPing?: number;
   }
+
+  // gem-ssr 和 gemkit 的源码使用，TypeScript 5.9 才有
+  interface ShadowRootInit {
+    clonable?: boolean;
+  }
+  var cookieStore: {
+    set(options: { name: string; value: string; path?: string; expires?: number; sameSite?: string }): Promise<void>;
+  };
 }

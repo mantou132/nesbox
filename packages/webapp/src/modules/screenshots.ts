@@ -1,9 +1,8 @@
-import { adoptedStyle, css, customElement, GemElement, html, property } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { viewTransitionName } from 'src/constants';
 import type { Game } from 'src/store';
 import { theme } from 'src/theme';
-import { getCDNSrc } from 'src/utils/common';
+import { getCDNSrc } from 'src/utils/url';
 
 const style = css`
   :scope {

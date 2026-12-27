@@ -1,0 +1,315 @@
+diff --git a/node_modules/@mantou/gem/helper/theme.js b/node_modules/@mantou/gem/helper/theme.js
+--- a/node_modules/@mantou/gem/helper/theme.js
++++ b/node_modules/@mantou/gem/helper/theme.js
+@@ -1,5 +1,5 @@
+ import { css, SheetToken } from '../lib/reactive';
+-import { isServer } from '../lib/server';
++import { getRequestValue, isServer } from '../lib/server';
+ import { connect, createStore } from '../lib/store';
+ import { camelToKebabCase, createUpdater, randomStr } from '../lib/utils';
+ const themeStoreMap = new WeakMap();
+@@ -29,7 +29,10 @@
+         defineProps();
+     }), {
+         get(target, key) {
+-            if (!target[key]) {
++            // SSR 的主题值和样式表都要按请求隔离。
++            if (isServer && key === SheetToken)
++                return getRequestValue(styleSheet, () => updateContent(css({})[SheetToken]));
++            if (typeof key === 'string' && !target[key]) {
+                 const [_, origin, weight] = key.match(/^(\w*Color)(\d+)$/) || [];
+                 if (origin)
+                     target[key] = `oklch(from ${target[origin]} calc(l - ${(Number(weight) - 400) / 1000}) c h)`;
+@@ -39,19 +42,17 @@
+     });
+     themePropsMap.set(theme, props);
+     themeStoreMap.set(theme, store);
+-    const updateContent = () => {
++    const updateContent = (sheet) => {
+         defineProps();
+         let rules = '';
+         Object.keys(store).forEach((key) => {
+             rules += `${props[key]}:${store[key]};`;
+         });
+-        styleSheet.setContent(`&,:host{${rules}}`);
++        sheet.setContent(`&,:host{${rules}}`);
++        return sheet;
+     };
+-    updateContent();
+-    connect(store, () => {
+-        updateContent();
+-        styleSheet.updateStyle();
+-    });
++    updateContent(styleSheet);
++    connect(store, () => updateContent(theme[SheetToken]).updateStyle());
+     return theme;
+ }
+ /**
+@@ -92,21 +93,23 @@
+     const update = (getDep) => {
+         return (_, { addInitializer, access }) => {
+             addInitializer(function () {
+-                const theme = createThemeFromProps({ ...themeObj }, props);
++                const theme = createThemeFromProps({ ...themeObj }, props, key);
+                 const style = theme[SheetToken].getStyle(this, true);
+                 this.internals.sheets.push(style);
+                 this.memo(() => {
++                    const next = access.get(this).apply(this);
+                     // https://bugs.webkit.org/show_bug.cgi?id=326327
+                     // SSR 需要更新样式表文本
+                     if (isServer || CSS.supports(`font:-apple-system-body`))
+-                        return theme(access.get(this).apply(this));
+-                    const next = access.get(this).apply(this);
+-                    const rule = style.cssRules[0];
+-                    const eleTarget = this.shadowRoot
+-                        ? rule
+-                        : style.element?.sheet?.cssRules[0]?.cssRules?.[0];
++                        return theme(next);
++                    const rule = this.shadowRoot
++                        ? style.cssRules[0]
++                        : style.element.sheet?.cssRules[0]?.cssRules[0];
++                    // Light DOM 首次渲染时 <style> 还未插入，sheet 为空。
++                    if (!(rule instanceof CSSStyleRule))
++                        return theme(next);
+                     for (const key in props) {
+-                        eleTarget?.style.setProperty(props[key], next[key]);
++                        rule.style.setProperty(props[key], next[key]);
+                     }
+                 }, getDep && (() => getDep(this)));
+             });
+diff --git a/node_modules/@mantou/gem/elements/base/link.js b/node_modules/@mantou/gem/elements/base/link.js
+--- a/node_modules/@mantou/gem/elements/base/link.js
++++ b/node_modules/@mantou/gem/elements/base/link.js
+@@ -38,7 +38,7 @@
+ };
+ import { adoptedStyle, aria, attribute, boolattribute, connectStore, effect, mounted, part, property, shadow, state, template, } from '../../lib/decorators';
+ import { css, GemElement, html } from '../../lib/element';
+-import { basePathStore, createHistoryParams, createPath, history, matchPath } from '../../lib/history';
++import { basePathStore, createHistoryParams, createPath, getUrlBarPath, history, matchPath } from '../../lib/history';
+ import { isServer } from '../../lib/server';
+ import { absoluteLocation } from '../../lib/utils';
+ function isExternal(path) {
+@@ -222,7 +222,8 @@
+             const locationString = this._getLocationString();
+             if (isExternal(locationString))
+                 return locationString;
+-            const url = new URL(history.basePath + locationString, location.origin);
++            const url = new URL(locationString, location.origin);
++            url.pathname = getUrlBarPath(url.pathname);
+             // 客户端输出完整 URL 便于打印，服务端（尤其是预渲染）的 origin 不可靠，使用根相对路径
+             return isServer ? url.pathname + url.search + url.hash : url.toString();
+         };
+diff --git a/node_modules/@mantou/gem/helper/i18n.d.ts b/node_modules/@mantou/gem/helper/i18n.d.ts
+--- a/node_modules/@mantou/gem/helper/i18n.d.ts
++++ b/node_modules/@mantou/gem/helper/i18n.d.ts
+@@ -1,6 +1,7 @@
+ import type { RouteTrigger } from '../elements/base/route';
+ import type { UpdateHistoryParams } from '../lib/history';
+ import type { TemplateResult } from '../lib/lit-html';
++import { type Store } from '../lib/store';
+ export declare function splice(rawValue: string, ...rest: (((s: string) => TemplateResult) | string)[]): TemplateResult;
+ type Msg = {
+     message: string;
+@@ -36,13 +37,14 @@
+ export type I18nSubModule<T> = Pick<I18n<T>, 'get' | 'ready' | 'currentLanguage' | 'resources'>;
+ export declare class I18n<T = Record<string, Msg>> implements RouteTrigger {
+     #private;
+-    resources: Resources<T>;
+-    fallbackLanguage: string;
+-    cache?: boolean | 'manual';
++    resources: I18nOptions<T>['resources'];
++    fallbackLanguage: I18nOptions<T>['fallbackLanguage'];
++    cache?: I18nOptions<T>['cache'];
+     cachePrefix: string;
+-    urlParamsType?: 'path' | 'querystring' | 'ccTLD' | 'gTLD';
+-    urlParamsName?: string;
+-    onChange?: (currentLanguage: string) => void;
++    urlParamsType?: I18nOptions<T>['urlParamsType'];
++    urlParamsName?: I18nOptions<T>['urlParamsName'];
++    onChange?: I18nOptions<T>['onChange'];
++    readonly store: Store<object>;
+     get currentLanguage(): string;
+     /** 等待切换语言完成，包括加载语言包和所有子模块，例如渲染刚加载的模块前 */
+     get ready(): Promise<unknown>;
+@@ -54,6 +56,8 @@
+     get(s: keyof T): string;
+     get(s: keyof T, ...rest: (((str: string) => TemplateResult) | string)[]): TemplateResult;
+     detectLanguage(): string;
++    /** 路由框架可以在新语言的页面数据提交时再更新元素。 */
++    protected scheduleLanguageUpdate(update: () => void): void;
+     /** 先加载主模块和子模块的语言包，再同时切换，避免页面中混合不同语言 */
+     setLanguage(lang: string): Promise<string>;
+     resetLanguage(): Promise<string>;
+diff --git a/node_modules/@mantou/gem/helper/i18n.js b/node_modules/@mantou/gem/helper/i18n.js
+--- a/node_modules/@mantou/gem/helper/i18n.js
++++ b/node_modules/@mantou/gem/helper/i18n.js
+@@ -1,5 +1,6 @@
+ import { html, UpdateToken } from '../lib/reactive';
+ import { isolate, isServer, ssrHooks } from '../lib/server';
++import { createStore } from '../lib/store';
+ import { addMicrotask, GemError } from '../lib/utils';
+ import { logger } from './logger';
+ // Hello, $1
+@@ -20,8 +21,8 @@
+     }
+     return html(templateArr, ...values);
+ }
+-// 正在创建子模块，构造函数中用来区分主模块
+-let creatingSubModule = false;
++// 构造子模块时沿用主模块的翻译更新通知。
++let parentStore;
+ // 更新所有元素，可能会更新许多不必要的元素；通过微任务合并同一轮中多个模块的更新
+ const updateElements = () => {
+     const temp = [document.documentElement];
+@@ -43,14 +44,17 @@
+     // SSR 时每个请求使用独立的语言，`pending` 是正在切换的语言
+     #state = isolate({ currentLanguage: '', pending: undefined });
+     // 子模块跟随主模块切换语言，不修改文档的语言，也不缓存语言，只缓存语言包
+-    #isSub = creatingSubModule;
++    #isSub = !!parentStore;
++    store = parentStore ?? createStore({});
+     #subModules = new Set();
+     get currentLanguage() {
+         return this.#state.currentLanguage;
+     }
+     /** 等待切换语言完成，包括加载语言包和所有子模块，例如渲染刚加载的模块前 */
+     get ready() {
+-        return Promise.all([this.#state.pending, ...[...this.#subModules].map((i18n) => i18n.ready)]);
++        // 并发 SSR 时，路由模块可能在其他请求中首次导入，当前请求切换语言时还没有这个子模块。
++        const subs = [...this.#subModules].map((sub) => isServer && !sub.#state.pending ? sub.setLanguage(this.currentLanguage) : sub.ready);
++        return Promise.all([this.#state.pending, this.#fallbackLoading, ...subs]);
+     }
+     // 兼容 `<gem-route>`
+     replace = ({ path }) => this.setLanguage(path);
+@@ -111,7 +115,9 @@
+             : ssrData?.currentLanguage || this.#urlParamsLang || currentLanguage || this.#cacheLang;
+         if (lang) {
+             this.#lang = lang;
+-            this.setLanguage(lang);
++            // 水合时语言包已经完整，首屏语言不代表用户偏好。
++            if (lang !== ssrData?.currentLanguage)
++                this.setLanguage(lang);
+         }
+         else {
+             this.resetLanguage();
+@@ -201,7 +207,7 @@
+             const pack = (mod && typeof mod.default === 'object' ? mod.default : mod);
+             this.resources[lang] = pack;
+             if (this.#writePackCache(lang, pack) && cached)
+-                this.#updateElements();
++                this.#notify();
+             return pack;
+         });
+         if (!cached)
+@@ -211,12 +217,20 @@
+         this.resources[lang] = cached;
+         return cached;
+     }
++    #notify(changed = false) {
++        this.store();
++        if (changed)
++            this.scheduleLanguageUpdate(updateElements);
++        else
++            addMicrotask(updateElements);
++    }
+     #fallbackLoading;
+     #loadFallback() {
+-        this.#fallbackLoading ||= Promise.resolve(this.#loadPack(this.fallbackLanguage)).then(() => this.#updateElements());
+-    }
+-    #updateElements() {
+-        addMicrotask(updateElements);
++        this.#fallbackLoading ||= Promise.resolve(this.#loadPack(this.fallbackLanguage)).then(() => this.#notify());
++    }
++    /** 路由框架可以在新语言的页面数据提交时再更新元素。 */
++    scheduleLanguageUpdate(update) {
++        addMicrotask(update);
+     }
+     /** 加载主模块和子模块的语言包，全部已经加载时同步返回 */
+     #load(modules, lang) {
+@@ -236,13 +250,14 @@
+         }
+         const modules = [this, ...this.#subModules];
+         const commit = () => {
++            const changed = lang !== this.currentLanguage;
+             // 加载期间开始了新的切换时，由新的切换提交，避免慢的语言包覆盖后选择的语言
+             for (const i18n of modules) {
+                 if (i18n.#state.pending === promise && lang !== i18n.currentLanguage)
+                     i18n.#lang = lang;
+             }
+-            if (!this.#inConstructor)
+-                this.#updateElements();
++            if (!this.#inConstructor && this.#state.pending === promise && (changed || loading))
++                this.#notify(changed);
+             if (this.cache === true && this.#state.pending === promise)
+                 this.setCache();
+             return lang;
+@@ -277,7 +292,7 @@
+      * });
+      */
+     createSubModule(name, resources) {
+-        creatingSubModule = true;
++        parentStore = this.store;
+         try {
+             const module = new I18n({
+                 resources,
+@@ -290,7 +305,7 @@
+             return module;
+         }
+         finally {
+-            creatingSubModule = false;
++            parentStore = undefined;
+         }
+     }
+ }
+diff --git a/node_modules/@mantou/gem/lib/history.d.ts b/node_modules/@mantou/gem/lib/history.d.ts
+--- a/node_modules/@mantou/gem/lib/history.d.ts
++++ b/node_modules/@mantou/gem/lib/history.d.ts
+@@ -16,6 +16,13 @@
+     shouldClose?: () => boolean;
+     data?: any;
+ }
++export interface PathTransform {
++    encode(path: string): string;
++    decode(pathname: string): string;
++}
++export declare function setPathTransform(transform: PathTransform): void;
++export declare function getUrlBarPath(path: string): string;
++export declare function getInternalPath(pathname: string): string;
+ declare class GemHistory extends EventTarget {
+     get store(): ((value?: Partial<HistoryState> | undefined) => void) & Omit<{
+         name: never;
+diff --git a/node_modules/@mantou/gem/lib/history.js b/node_modules/@mantou/gem/lib/history.js
+--- a/node_modules/@mantou/gem/lib/history.js
++++ b/node_modules/@mantou/gem/lib/history.js
+@@ -1,5 +1,5 @@
+ // https://github.com/WICG/navigation-api#stakeholder-feedback
+-import { getRequestValue } from './server';
++import { getRequestValue, isolate } from './server';
+ import { connect, createStore } from './store';
+ import { absoluteLocation, cleanObject, GemError, QueryString } from './utils';
+ const nativeHistory = globalThis.history;
+@@ -28,13 +28,17 @@
+             throw new GemError(`\`${key}\` is not allowed`);
+     }
+ }
+-function getUrlBarPath(internalPath) {
+-    return gemHistory.basePath ? gemHistory.basePath + internalPath : internalPath;
+-}
+-function getInternalPath(urlBarPath) {
+-    if (urlBarPath === gemHistory.basePath)
+-        return '/';
+-    return urlBarPath.replace(new RegExp(`^${gemHistory.basePath}/`), '/');
++const paths = isolate({});
++export function setPathTransform(transform) {
++    paths.transform = transform;
++}
++export function getUrlBarPath(path) {
++    return gemHistory.basePath + (paths.transform?.encode(path) ?? path);
++}
++export function getInternalPath(pathname) {
++    const { basePath } = gemHistory;
++    const path = pathname === basePath ? '/' : pathname.startsWith(basePath + '/') ? pathname.slice(basePath.length) : pathname;
++    return paths.transform?.decode(path) ?? path;
+ }
+ // 切换到新的历史记录状态
+ function changeState(state) {

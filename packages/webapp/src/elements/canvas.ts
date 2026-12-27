@@ -1,26 +1,10 @@
-import {
-  adoptedStyle,
-  attribute,
-  boolattribute,
-  createRef,
-  css,
-  customElement,
-  effect,
-  GemElement,
-  html,
-  numattribute,
-  shadow,
-} from '@mantou/gem';
+import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 import type { BaseDirectory } from '@tauri-apps/api/fs';
 import { Time } from 'duoyun-ui/lib/time';
 import { VideoFilter } from 'src/constants';
 import { logger } from 'src/logger';
 import normalVert from 'src/shaders/normal.vert?raw';
 import { saveFile } from 'src/utils/common';
-
-import 'duoyun-ui/elements/reflect';
-
-import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 
 const getShader = (filter: VideoFilter) => {
   switch (filter) {

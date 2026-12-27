@@ -1,11 +1,8 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, html } from '@mantou/gem';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { i18n } from 'src/i18n/basic';
 import { enterPubRoom } from 'src/services/api';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'src/modules/room-item';
 
 const style = css`
   :scope {

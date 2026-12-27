@@ -1,15 +1,4 @@
-import {
-  addListener,
-  adoptedStyle,
-  boolattribute,
-  connectStore,
-  css,
-  customElement,
-  GemElement,
-  html,
-  mounted,
-  QueryString,
-} from '@mantou/gem';
+import { addListener, QueryString } from '@mantou/gem';
 import type { DuoyunActiveLinkElement } from 'duoyun-ui/elements/link';
 import { createPath } from 'duoyun-ui/elements/route';
 import { configure } from 'src/configure';
@@ -19,12 +8,6 @@ import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
 import { theme } from 'src/theme';
 import { getAvatar, playHintSound } from 'src/utils/common';
-
-import 'duoyun-ui/elements/avatar';
-import 'duoyun-ui/elements/link';
-import 'src/elements/battery';
-import 'src/elements/net';
-import 'src/elements/time';
 
 const style = css`
   :scope {

@@ -1,15 +1,5 @@
-import { adoptedStyle, createState, css, customElement, GemElement, html } from '@mantou/gem';
 import { i18n } from 'src/i18n/basic';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/tabs';
-import 'src/elements/license';
-import 'src/modules/keybinding';
-import 'src/modules/sound-settings';
-import 'src/modules/account-settings';
-import 'src/modules/video-settings';
-import 'src/modules/shortcut-settings';
-import 'src/modules/ui-settings';
 
 const style = css`
   :scope {

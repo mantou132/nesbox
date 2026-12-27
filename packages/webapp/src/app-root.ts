@@ -1,23 +1,6 @@
-import {
-  addListener,
-  adoptedStyle,
-  classMap,
-  connectStore,
-  createRef,
-  css,
-  customElement,
-  effect,
-  GemElement,
-  history,
-  html,
-  mounted,
-  QueryString,
-  styleMap,
-} from '@mantou/gem';
+import { addListener, history, QueryString } from '@mantou/gem';
 import { createPath } from '@mantou/gem/elements/route';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
-import { Loadbar } from 'duoyun-ui/elements/page-loadbar';
-import type { DuoyunRouteElement } from 'duoyun-ui/elements/route';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
 import {
   configure,
@@ -31,21 +14,11 @@ import {
 import { paramKeys, queryKeys, viewTransitionName } from 'src/constants';
 import { ScFriendStatus } from 'src/generated/graphql';
 import { i18n } from 'src/i18n/basic';
-import { locationStore, routes } from 'src/routes';
+import { routes } from 'src/routes';
 import { enterPubRoom, getAccount, getFriends, getGameIds, subscribeEvent } from 'src/services/api';
 import { getGames } from 'src/services/guest-api';
 import { clearLobbyMessage, friendStore, toggleFriendChatState } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/drawer';
-import 'duoyun-ui/elements/input-capture';
-import 'duoyun-ui/elements/modal';
-import 'src/modules/chat';
-import 'src/modules/friend-list';
-import 'src/modules/nav';
-import 'src/modules/search';
-import 'src/modules/settings';
-import 'src/modules/side-nav';
 
 const style = css`
   :scope {
@@ -88,28 +61,9 @@ const style = css`
 export class AppRootElement extends GemElement {
   contentRef = createRef<HTMLDivElement>();
 
-  #routeRef = createRef<DuoyunRouteElement>();
-  #scrollPosition = new Map<string, number>();
-
   get #joinRoom() {
     return Number(history.getParams().query.get(queryKeys.JOIN_ROOM));
   }
-
-  #onLoading = () => {
-    Loadbar.start();
-    const { currentRoute, currentParams } = this.#routeRef.value!;
-    if (currentRoute) {
-      const scrollTop = this.contentRef.value?.scrollTop || 0;
-      this.#scrollPosition.set(createPath(currentRoute, { params: currentParams }), scrollTop > 360 ? scrollTop : 0);
-    }
-  };
-
-  #onChange = async () => {
-    Loadbar.end();
-    // await render
-    await Promise.resolve();
-    this.contentRef.value?.scrollTo(0, this.#scrollPosition.get(locationStore.path) || 0);
-  };
 
   #openUnReadMessage = () => {
     const hasUnreadMsgUserId = friendStore.friendIds?.find((id) => friendStore.friends[id]?.unreadMessageCount);
@@ -168,7 +122,6 @@ export class AppRootElement extends GemElement {
 
   @effect(() => [i18n.currentLanguage])
   #resetPosition = (_: any, prev: any) => {
-    this.#scrollPosition.clear();
     this.contentRef.value?.scrollTo(0, 0);
     clearLobbyMessage();
     getGames();
@@ -195,14 +148,10 @@ export class AppRootElement extends GemElement {
         <m-nav></m-nav>
         <div ${this.contentRef} tabindex="-1" class="content" ?inert=${configure.sideNavState} >
           <main style="display: contents">
-            <dy-light-route
-              ${this.#routeRef}
-              @loading=${this.#onLoading}
-              @routechange=${this.#onChange}
-              .routes=${routes}
-              .locationStore=${locationStore}
-              .transition=${!!configure.user?.settings.ui.viewTransition && !mediaQuery.isPhone}
-            ></dy-light-route>
+            <gemkit-outlet
+              .scrollContainer=${() => this.contentRef.value}
+              ?transition=${!!configure.user?.settings.ui.viewTransition && !mediaQuery.isPhone}
+            ></gemkit-outlet>
             <div style="height: 3em"></div>
           </main>
         </div>

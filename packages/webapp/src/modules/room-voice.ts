@@ -1,4 +1,3 @@
-import { connectStore, createState, createStore, customElement, effect, GemElement, html } from '@mantou/gem';
 import { isMtApp } from '@nesbox/mtapp';
 import { configure } from 'src/configure';
 import { globalEvents, type VoiceSignalDetail } from 'src/constants';
@@ -7,9 +6,6 @@ import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { logger } from 'src/logger';
 import { sendVoiceMsg } from 'src/services/api';
-
-import 'duoyun-ui/elements/use';
-import 'src/elements/tooltip';
 
 export const voiceStore = createStore<{ audioLevel: Record<number, number> }>({
   audioLevel: {},

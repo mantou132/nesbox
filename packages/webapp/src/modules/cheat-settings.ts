@@ -1,13 +1,3 @@
-import {
-  adoptedStyle,
-  connectStore,
-  createState,
-  css,
-  customElement,
-  GemElement,
-  html,
-  numattribute,
-} from '@mantou/gem';
 import type { Columns } from 'duoyun-ui/elements/table';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { type Cheat, configure } from 'src/configure';
@@ -16,13 +6,6 @@ import { icons } from 'src/icons';
 import { updateAccount } from 'src/services/api';
 import { theme } from 'src/theme';
 import { parseCheatCode } from 'src/utils/game';
-
-import 'duoyun-ui/elements/table';
-import 'duoyun-ui/elements/input';
-import 'duoyun-ui/elements/space';
-import 'duoyun-ui/elements/switch';
-import 'duoyun-ui/elements/shortcut-record';
-import 'duoyun-ui/elements/button';
 
 const style = css`
   :scope {

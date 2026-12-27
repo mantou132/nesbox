@@ -1,4 +1,3 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, html } from '@mantou/gem';
 import type { DuoyunInputElement } from 'duoyun-ui/elements/input';
 import { Modal } from 'duoyun-ui/elements/modal';
 import { i18n } from 'src/i18n/basic';
@@ -6,12 +5,6 @@ import { icons } from 'src/icons';
 import { applyFriend } from 'src/services/api';
 import { friendStore } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/result';
-import 'duoyun-ui/elements/input';
-import 'src/modules/friend-item';
-import 'src/modules/invite-item';
 
 const style = css`
   :scope {

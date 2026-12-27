@@ -1,4 +1,3 @@
-import { createStore } from '@mantou/gem';
 import { getDisplayKey, isMac } from 'duoyun-ui/lib/hotkeys';
 import type { Modify } from 'duoyun-ui/lib/types';
 import { createCacheStore } from 'duoyun-ui/lib/utils';
@@ -13,7 +12,7 @@ import {
 } from 'src/constants';
 import type { GetAccountQuery } from 'src/generated/graphql';
 import type { LoginMutation } from 'src/generated/guestgraphql';
-import type { ThemeName } from 'src/theme';
+import { applyTheme, type ThemeName } from 'src/theme';
 
 export const defaultKeybinding = {
   Reset: 'r',
@@ -237,3 +236,10 @@ export const setNesFile = (file?: File) => {
 export const navStore = createStore({
   room: false,
 });
+
+applyTheme(configure.theme);
+
+export function changeTheme(theme: ThemeName) {
+  configure({ theme });
+  applyTheme(theme);
+}

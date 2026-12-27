@@ -1,4 +1,3 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, html, numattribute } from '@mantou/gem';
 import { ScFriendStatus, ScUserStatus } from 'src/generated/graphql';
 import { friendStore } from 'src/store';
 import { theme } from 'src/theme';

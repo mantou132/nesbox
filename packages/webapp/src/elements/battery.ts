@@ -1,7 +1,4 @@
-import { adoptedStyle, createState, css, customElement, GemElement, html, mounted, raw, shadow } from '@mantou/gem';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/use';
 
 const batteryIcon = raw`
   <svg viewBox="0 0 24 24" fill="currentColor">
@@ -42,23 +39,23 @@ export class NesboxBatteryElement extends GemElement {
     level: 1,
   });
 
-  #onChange = () => {
-    navigator.getBattery().then(({ level, charging }) => {
-      this.#state({ level, charging });
-    });
-  };
-
   @mounted()
   #init = () => {
-    this.#onChange();
-    navigator.getBattery().then((bm) => {
-      bm.addEventListener('levelchange', this.#onChange);
-      bm.addEventListener('chargingchange', this.#onChange);
+    const battery = navigator.getBattery();
+    const update = async () => {
+      const { level, charging } = await battery;
+      this.#state({ level, charging });
+    };
+    update();
+    // 部分环境只返回电量快照，不支持事件订阅。
+    battery.then((bm) => {
+      bm.addEventListener?.('levelchange', update);
+      bm.addEventListener?.('chargingchange', update);
     });
     return () => {
-      navigator.getBattery().then((bm) => {
-        bm.removeEventListener('levelchange', this.#onChange);
-        bm.removeEventListener('chargingchange', this.#onChange);
+      battery.then((bm) => {
+        bm.removeEventListener?.('levelchange', update);
+        bm.removeEventListener?.('chargingchange', update);
       });
     };
   };

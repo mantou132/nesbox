@@ -1,19 +1,3 @@
-import {
-  adoptedStyle,
-  attribute,
-  connectStore,
-  createRef,
-  createState,
-  css,
-  customElement,
-  effect,
-  GemElement,
-  html,
-  memo,
-  mounted,
-  state,
-  styleMap,
-} from '@mantou/gem';
 import { Button, type Nes, Player } from '@mantou/nes';
 import { changeLoading, waitLoading } from 'duoyun-ui/elements/wait';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
@@ -47,7 +31,7 @@ import {
 } from 'src/netplay/common';
 import { RTCHost } from 'src/netplay/host';
 import { store } from 'src/store';
-import { getCDNSrc, isValidGameFile, playHintSound, progressFetch } from 'src/utils/common';
+import { isValidGameFile, playHintSound, progressFetch } from 'src/utils/common';
 import {
   createGame,
   mapPointerButton,
@@ -57,11 +41,7 @@ import {
   requestFrame,
   watchDevRom,
 } from 'src/utils/game';
-
-import 'src/elements/canvas';
-import 'src/modules/room-chat';
-import 'src/modules/room-player-list';
-import 'src/modules/room-voice';
+import { getCDNSrc } from 'src/utils/url';
 
 const style = css`
   :where(:scope) {

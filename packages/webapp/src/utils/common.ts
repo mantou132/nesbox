@@ -6,8 +6,10 @@ import { formatTraffic } from 'duoyun-ui/lib/number';
 import { Time } from 'duoyun-ui/lib/time';
 import type { ValueOf } from 'duoyun-ui/lib/types';
 import { configure } from 'src/configure';
-import { corsOrigin, githubIssue, type queryKeys } from 'src/constants';
+import { githubIssue, type queryKeys } from 'src/constants';
 import { logger } from 'src/logger';
+
+import { getCorSrc } from './url';
 
 export const setViewTransitionName = (ele: HTMLElement | null, name: string) => {
   if (ele instanceof HTMLElement) {
@@ -16,15 +18,6 @@ export const setViewTransitionName = (ele: HTMLElement | null, name: string) => 
 };
 
 export const isValidGameFile = (filename: string) => /\.(js|nes|wasm|zip|swf)$/i.test(filename);
-
-export const getCorSrc = (url: string) => {
-  return `${corsOrigin}/${url}`;
-};
-
-export const getCDNSrc = (url: string) => {
-  // return `https://nesbox-cdn.liuben.fun/${url}`;
-  return getCorSrc(url);
-};
 
 export const getAvatar = (username?: string) => {
   if (!username) return '';
@@ -124,11 +117,6 @@ export function changeQuery(
   }
   history.replace({ ...p, query });
 }
-
-export const fontLoading = async (font: FontFace) => {
-  if (document.fonts.has(font)) return;
-  document.fonts.add(await font.load());
-};
 
 const formatTrafficString = (v: number) => {
   const { number, unit } = formatTraffic(v);

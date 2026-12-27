@@ -3,7 +3,7 @@ import { configure, toggleSettingsState } from 'src/configure';
 import { globalEvents } from 'src/constants';
 import { tourI18n } from 'src/i18n/tour';
 import { updateAccount } from 'src/services/api';
-import { getCDNSrc } from 'src/utils/common';
+import { getCDNSrc } from 'src/utils/url';
 
 const tours = [
   {

@@ -1,11 +1,7 @@
-import { adoptedStyle, css, customElement, GemElement, html, property } from '@mantou/gem';
 import { icons } from 'src/icons';
 import { type Room, store } from 'src/store';
 import { theme } from 'src/theme';
-import { getCDNSrc } from 'src/utils/common';
-
-import 'duoyun-ui/elements/heading';
-import 'duoyun-ui/elements/use';
+import { getCDNSrc } from 'src/utils/url';
 
 const style = css`
   :scope {

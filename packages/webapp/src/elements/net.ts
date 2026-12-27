@@ -1,7 +1,4 @@
-import { adoptedStyle, css, customElement, GemElement, html, mounted, raw, shadow, state } from '@mantou/gem';
 import { genIcon } from 'duoyun-ui/lib/icons';
-
-import 'duoyun-ui/elements/use';
 
 const onlineIcon = raw`
     <svg viewBox="0 0 24 24" fill="currentColor">

@@ -1,17 +1,5 @@
-import {
-  adoptedStyle,
-  boolattribute,
-  connectStore,
-  css,
-  customElement,
-  type Emitter,
-  GemElement,
-  globalemitter,
-  html,
-  mounted,
-  property,
-  styleMap,
-} from '@mantou/gem';
+import type { Emitter } from '@mantou/gem';
+import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 import { Player } from '@mantou/nes';
 import { ContextMenu } from 'duoyun-ui/elements/contextmenu';
 import { commonHandle } from 'duoyun-ui/lib/hotkeys';
@@ -25,12 +13,8 @@ import { type Role, RoleOffer } from 'src/netplay/common';
 import { applyFriend } from 'src/services/api';
 import { friendStore } from 'src/store';
 import { theme } from 'src/theme';
-import { getAvatar, getCDNSrc } from 'src/utils/common';
-
-import 'duoyun-ui/elements/avatar';
-import 'duoyun-ui/elements/use';
-
-import { createDecoratorTheme } from '@mantou/gem/helper/theme';
+import { getAvatar } from 'src/utils/common';
+import { getCDNSrc } from 'src/utils/url';
 
 const style = css`
   :scope {

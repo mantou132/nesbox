@@ -1,10 +1,12 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, history, html } from '@mantou/gem';
+import { history } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
+import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 import { createPath, type RouteItem } from 'duoyun-ui/elements/route';
 import { waitLoading } from 'duoyun-ui/elements/wait';
+import { closestElement } from 'duoyun-ui/lib/element';
 import { commonHandle } from 'duoyun-ui/lib/hotkeys';
 import { focusStyle } from 'duoyun-ui/lib/styles';
-import { AppRootElement } from 'src/app';
+import { AppRootElement } from 'src/app-root';
 import { gotoLogin } from 'src/auth';
 import {
   configure,
@@ -18,23 +20,11 @@ import {
 import { paramKeys, viewTransitionName } from 'src/constants';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
-import { locationStore, routes } from 'src/routes';
+import { routes } from 'src/routes';
 import { createRoom, favoriteGame, leaveRoom } from 'src/services/api';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
 import { matchRoute } from 'src/utils/common';
-
-import 'duoyun-ui/elements/action-text';
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/link';
-import 'duoyun-ui/elements/use';
-import 'src/elements/nav-link';
-import 'src/elements/tooltip';
-import 'src/modules/avatar';
-import 'src/modules/badge';
-
-import { createDecoratorTheme } from '@mantou/gem/helper/theme';
-import { closestElement } from 'duoyun-ui/lib/element';
 
 const elementTheme = createDecoratorTheme({ backgroundColor: '', backgroundImg: '' });
 
@@ -128,7 +118,7 @@ export const unmountedRoom = () => navStore({ room: false });
 @adoptedStyle(focusStyle)
 @connectStore(navStore)
 @connectStore(store)
-@connectStore(locationStore)
+@connectStore(routeStore)
 @connectStore(configure)
 export class MNavElement extends GemElement {
   get #gamePageParams() {

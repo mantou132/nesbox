@@ -1,16 +1,4 @@
-import {
-  addListener,
-  adoptedStyle,
-  boolattribute,
-  createRef,
-  createState,
-  css,
-  customElement,
-  GemElement,
-  history,
-  html,
-  mounted,
-} from '@mantou/gem';
+import { addListener, history } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { isMtApp } from '@nesbox/mtapp';
 import type { DuoyunFormElement } from 'duoyun-ui/elements/form';
@@ -23,15 +11,7 @@ import { icons } from 'src/icons';
 import { routes } from 'src/routes';
 import { login, register } from 'src/services/guest-api';
 import { theme } from 'src/theme';
-import { getCDNSrc } from 'src/utils/common';
-
-import 'duoyun-ui/elements/form';
-import 'duoyun-ui/elements/link';
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/heading';
-import 'duoyun-ui/elements/action-text';
-import 'src/elements/tooltip';
-import 'src/modules/guest';
+import { getCDNSrc } from 'src/utils/url';
 
 const bgUrl = getCDNSrc(
   'https://cdn.dribbble.com/users/870476/screenshots/10244007/media/ba3b0d812068691f20b835e7381284b1.jpg',

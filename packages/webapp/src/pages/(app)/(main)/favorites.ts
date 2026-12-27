@@ -1,12 +1,9 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, html, mounted } from '@mantou/gem';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
+import { routes } from 'src/routes';
 import { getGameIds } from 'src/services/api';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/result';
-import 'src/modules/game-list';
 
 const style = css`
   :scope {
@@ -17,10 +14,10 @@ const style = css`
   }
 `;
 
-@customElement('p-favorites')
+@page({ title: routes.favorites.pageTitle })
 @adoptedStyle(style)
 @connectStore(store)
-export class PFavoritesElement extends GemElement {
+export default class FavoritesPage extends GemElement {
   @mounted()
   #init = getGameIds;
 

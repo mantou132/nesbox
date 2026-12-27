@@ -1,13 +1,8 @@
-import { adoptedStyle, connectStore, css, customElement, GemElement, html } from '@mantou/gem';
 import { isMac } from 'duoyun-ui/lib/hotkeys';
 import { configure, type Settings } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { updateAccount } from 'src/services/api';
-
-import 'duoyun-ui/elements/heading';
-import 'duoyun-ui/elements/shortcut-record';
-import 'duoyun-ui/elements/tooltip';
 
 type SettingsKey = keyof Settings['shortcuts'];
 type LabelMap = { [K in SettingsKey]?: string };

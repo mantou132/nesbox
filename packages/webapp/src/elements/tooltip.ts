@@ -1,4 +1,3 @@
-import { customElement } from '@mantou/gem';
 import { DuoyunTooltipElement } from 'duoyun-ui/elements/tooltip';
 import { theme } from 'src/theme';
 

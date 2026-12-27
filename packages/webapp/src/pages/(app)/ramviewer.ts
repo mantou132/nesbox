@@ -1,14 +1,8 @@
-import { adoptedStyle, createState, css, customElement, GemElement, html, memo, mounted } from '@mantou/gem';
 import { ComparerType, comparer } from 'duoyun-ui/lib/utils';
 import { type BcMsgEvent, BcMsgType, type Ram } from 'src/constants';
 import { icons } from 'src/icons';
+import { routes } from 'src/routes';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/button';
-import 'duoyun-ui/elements/input';
-import 'duoyun-ui/elements/list';
-import 'duoyun-ui/elements/select';
-import 'duoyun-ui/elements/switch';
 
 const style = css`
   :scope {
@@ -62,9 +56,9 @@ enum DataViewType {
   F32 = 'f32',
 }
 
-@customElement('p-ramviewer')
+@page({ title: routes.ramviewer.pageTitle })
 @adoptedStyle(style)
-export class PRamviewerElement extends GemElement {
+export default class RamviewerPage extends GemElement {
   #state = createState({
     currentAddr: new Set<number>(),
     prevRam: { bytes: new Uint8Array(), map: new Uint32Array() } as Ram,

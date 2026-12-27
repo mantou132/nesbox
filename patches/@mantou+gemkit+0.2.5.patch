@@ -1,0 +1,1051 @@
+diff --git a/node_modules/@mantou/gemkit/dist/plugin.js b/node_modules/@mantou/gemkit/dist/plugin.js
+--- a/node_modules/@mantou/gemkit/dist/plugin.js
++++ b/node_modules/@mantou/gemkit/dist/plugin.js
+@@ -414,7 +414,7 @@
+ import path7 from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { Eta } from "eta";
+-var PUBLIC_MODULES = ["i18n", "api"];
++var PUBLIC_MODULES = ["i18n", "api", "links"];
+ var getPublicModules = (genDir) => Object.fromEntries(PUBLIC_MODULES.map((name) => [`$gemkit/${name}`, path7.join(genDir, `${name}.ts`)]));
+ var SRC_ALIAS = "src";
+ var CLIENT_QUERY = "gemkit-client";
+@@ -423,15 +423,21 @@
+ var isModule = (name) => MODULE_EXT.test(name) && !/\.d\.[cm]?ts$|\.(test|spec)\./.test(name);
+ var isServerModule = (name) => /\.server\.[cm]?[jt]s$/.test(name);
+ var findModule = (dir, name) => fs4.readdirSync(dir).find((file) => isModule(file) && file.replace(MODULE_EXT, "") === name);
++var NO_LOCALE_PREFIX = /^export\s+const\s+localePrefix\s*=\s*false\b/m;
+ var SSR_FALSE = /^export\s+const\s+ssr\s*=\s*false\b/m;
+ var LOAD_EXPORT = /^export\s+(?:(?:const|let|var)\s+load\b|(?:async\s+)?function\s*\*?\s*load\b|\*)|^export\s*\{[^}]*\bload\b/m;
+-var readServerInfo = (file, ssr) => {
++var readServerInfo = (file, { ssr, localePrefix }) => {
+   const dir = path7.dirname(file);
+   const serverFile = findModule(dir, `${path7.basename(file).replace(MODULE_EXT, "")}.server`);
+-  if (!serverFile) return { ssr, load: false };
++  if (!serverFile) return { ssr, localePrefix, load: false };
+   const server = path7.join(dir, serverFile);
+   const code = fs4.readFileSync(server, "utf8");
+-  return { server, ssr: ssr && !SSR_FALSE.test(code), load: LOAD_EXPORT.test(code) };
++  return {
++    server,
++    localePrefix: localePrefix && !NO_LOCALE_PREFIX.test(code),
++    ssr: ssr && !SSR_FALSE.test(code),
++    load: LOAD_EXPORT.test(code)
++  };
+ };
+ var REST_NAME = /^\[\.\.\.(.+)\]$/;
+ function toSegment(name) {
+@@ -483,7 +489,7 @@
+         tag: addTag(toTag("layout", relPath), file),
+         file,
+         params: toParams(subNames),
+-        ...readServerInfo(file, layout.ssr),
++        ...readServerInfo(file, layout),
+         pages: [],
+         layouts: []
+       };
+@@ -496,7 +502,7 @@
+         ...toRoute(name === "index" ? names : [...names, name]),
+         file: fullPath,
+         tag: addTag(toTag("page", relPath.replace(MODULE_EXT, "")), fullPath),
+-        ...readServerInfo(fullPath, layout.ssr)
++        ...readServerInfo(fullPath, layout)
+       });
+     } else if (isModule(entry.name)) {
+       const name = entry.name.replace(MODULE_EXT, "").replace(/\.server$/, "");
+@@ -533,7 +539,7 @@
+     tag: rootLayout ? toTag("layout", "") : "",
+     file: rootFile,
+     params: [],
+-    ...rootFile ? readServerInfo(rootFile, true) : { ssr: true, load: false },
++    ...rootFile ? readServerInfo(rootFile, { ssr: true, localePrefix: true }) : { ssr: true, localePrefix: true, load: false },
+     pages: [],
+     layouts: []
+   };
+@@ -580,12 +586,14 @@
+   };
+   const serverRoutes = [];
+   const addServerRoute = ({ tag, server }) => server && serverRoutes.push({ tag, server });
++  const pages = [];
+   const outlets = [];
+   if (root.file) {
+     outlets.push({ tag: "", routes: layoutRoutes(["*"], root, void 0), error: false });
+     addServerRoute(root);
+   }
+   const collect = (layout) => {
++    pages.push(...layout.pages);
+     layout.pages.forEach(addServerRoute);
+     layout.layouts.forEach(({ layout: sub }) => addServerRoute(sub));
+     const routes = [
+@@ -606,7 +614,7 @@
+     outlets
+   });
+   const hasClientRoutes = (layout) => !layout.ssr || layout.pages.some(({ ssr }) => !ssr) || layout.layouts.some(({ layout: sub }) => hasClientRoutes(sub));
+-  return { serverRoutes, endpoints, spa: !root.ssr, clientRoutes: hasClientRoutes(root) };
++  return { serverRoutes, endpoints, pages, spa: !root.ssr, clientRoutes: hasClientRoutes(root) };
+ }
+ function toApiType({ module, children }, indent) {
+   const inner = `${indent}  `;
+@@ -700,20 +708,21 @@
+   }
+   removeStale(typesDir, written);
+ }
+-function generateI18n(genDir, localesDir, config) {
+-  const languages = fs4.existsSync(localesDir) ? fs4.readdirSync(localesDir).filter((file) => file.endsWith(".json")).map((file) => file.replace(/\.json$/, "")).sort() : [];
++function generateI18n(genDir, localesDir, config, pages) {
++  const { localeFile } = config;
++  const file = (lang) => path7.join(localesDir, localeFile ? path7.join(lang, localeFile) : `${lang}.json`);
++  const languages = fs4.existsSync(localesDir) ? fs4.readdirSync(localesDir).filter((entry) => localeFile ? fs4.existsSync(file(entry)) : entry.endsWith(".json")).map((entry) => localeFile ? entry : entry.replace(/\.json$/, "")).sort() : [];
+   const defaultLanguage = config.defaultLanguage || (languages.includes("en") ? "en" : languages[0]);
+   if (languages.length && !languages.includes(defaultLanguage))
+-    throw new Error(
+-      `gemkit: not found \`${path7.relative(path7.dirname(genDir), path7.join(localesDir, defaultLanguage))}.json\``
+-    );
++    throw new Error(`gemkit: not found \`${path7.relative(path7.dirname(genDir), file(defaultLanguage))}\``);
+   render(genDir, "i18n.ts", "i18n", {
+     languages: languages.map((lang) => ({
+       lang,
+-      path: JSON.stringify(path7.relative(genDir, path7.join(localesDir, `${lang}.json`)))
++      path: JSON.stringify(path7.relative(genDir, file(lang)))
+     })),
+     defaultLanguage,
+-    prefixDefaultLanguage: !!config.prefixDefaultLanguage
++    prefixDefaultLanguage: !!config.prefixDefaultLanguage,
++    patterns: pages.some((page) => !page.localePrefix) ? pages.sort((a, b) => comparePattern(a.pattern, b.pattern)).map(({ pattern, localePrefix }) => [pattern, localePrefix]) : void 0
+   });
+ }
+ var preloadDts = `${["svg", "gif", "jpg", "jpeg", "tif", "tiff", "png", "apng", "webp", "avif", "bmp"].map((ext) => `declare module '*.${ext}?preload' {
+@@ -792,7 +801,7 @@
+   writeIfChanged(path7.join(genDir, ".gitignore"), "*\n");
+   writeIfChanged(path7.join(genDir, "package.json"), '{ "type": "module", "sideEffects": true }\n');
+   const routes = generateRoutes(genDir, srcDir);
+-  generateI18n(genDir, path7.join(srcDir, "locales"), config);
++  generateI18n(genDir, path7.join(srcDir, "locales"), config, routes.pages);
+   generateEntries(genDir, srcDir, config, routes);
+   const warnings = generateApi(genDir, routes.endpoints);
+   return { spa: routes.spa, clientRoutes: routes.clientRoutes, warnings };
+@@ -982,7 +991,7 @@
+         return mergeRsbuildConfig(userConfig, {
+           source: {
+             // 没有预渲染时不会输出 `__elements.json`，客户端直接请求服务端渲染元素
+-            define: { "process.env.GEMKIT_PRERENDER": JSON.stringify(String(prerender && !isDev)) }
++            define: { "process.env.GEMKIT_PRERENDER": JSON.stringify(String(prerender && !isDev)), "process.env.GEMKIT_SITE": JSON.stringify(config.site || "") }
+           },
+           html: {
+             template: fs5.existsSync(userTemplate) ? userTemplate : path8.join(packageDir, "template.html"),
+diff --git a/node_modules/@mantou/gemkit/dist/templates/i18n.eta b/node_modules/@mantou/gemkit/dist/templates/i18n.eta
+--- a/node_modules/@mantou/gemkit/dist/templates/i18n.eta
++++ b/node_modules/@mantou/gemkit/dist/templates/i18n.eta
+@@ -7,20 +7,29 @@
+ export const prefixDefaultLanguage = false;
+ <% } else { -%>
+ <% const id = (lang) => `lang_${lang.replace(/\W/g, '_')}` -%>
+-import { history } from '@mantou/gem';
+-import { I18n } from '@mantou/gem/helper/i18n';
+-import { getBasePath, localizePath as localize, saveLanguage, setI18n, splitLanguage } from '@mantou/gemkit/internal';
++import type { I18n } from '@mantou/gem/helper/i18n';
++import { history<% if (it.patterns) { %>, matchPath<% } %> } from '@mantou/gem';
++import { <% if (it.patterns) { %>getPreferredLanguage, <% } %>localizePath as localize, RouteI18n, saveLanguage, setI18n, splitLanguage } from '@mantou/gemkit/internal';
+ import type <%= id(it.defaultLanguage) %> from <%= it.languages.find(({ lang }) => lang === it.defaultLanguage).path %>;
+ 
+ export const languages = <%= JSON.stringify(it.languages.map(({ lang }) => lang)) %>;
+ export const defaultLanguage = '<%= it.defaultLanguage %>';
+ export const prefixDefaultLanguage = <%= it.prefixDefaultLanguage %>;
+ 
++<% if (it.patterns) { -%>
++const patterns: [string, boolean][] = <%= JSON.stringify(it.patterns) %>;
++const usesLocalePrefix = (path: string) => patterns.find(([pattern]) => matchPath(pattern, path))?.[1] ?? true;
++const route = splitLanguage(location.pathname, languages, defaultLanguage, prefixDefaultLanguage);
++const localized = usesLocalePrefix(route.path);
++const lang = localized ? route.lang : getPreferredLanguage(languages, defaultLanguage);
++<% } else { -%>
++const usesLocalePrefix = undefined;
++const localized = true;
+ const { lang } = splitLanguage(location.pathname, languages, defaultLanguage, prefixDefaultLanguage);
+-history.basePath = getBasePath(lang, defaultLanguage, prefixDefaultLanguage);
+-saveLanguage(lang, prefixDefaultLanguage);
++<% } -%>
++if (localized && prefixDefaultLanguage && location.pathname.split('/')[1] === lang) void saveLanguage(lang);
+ 
+-export const i18n = new I18n<typeof <%= id(it.defaultLanguage) %>>({
++const instance = new RouteI18n<typeof <%= id(it.defaultLanguage) %>>({
+   // 每个语言单独打包，服务端渲染时输出当前语言包，客户端不需要再加载
+   resources: {
+ <% for (const { lang, path } of it.languages) { -%>
+@@ -31,9 +40,14 @@
+   currentLanguage: lang,
+ });
+ 
+-setI18n(i18n);
++setI18n(instance, prefixDefaultLanguage, usesLocalePrefix);
++export const i18n: I18n<typeof <%= id(it.defaultLanguage) %>> = instance;
+ 
+-/** 切换语言的路径，需要使用 `<a>` 跳转使页面重新加载 */
++/** 返回目标语言的链接，当前页面可用 i18n.setLanguage 切换语言。 */
+ export const localizePath = (lang: string, path = history.getParams().path) =>
++<% if (it.patterns) { -%>
++  usesLocalePrefix(path) ? localize(lang, path, defaultLanguage, prefixDefaultLanguage) : path;
++<% } else { -%>
+   localize(lang, path, defaultLanguage, prefixDefaultLanguage);
+ <% } -%>
++<% } -%>
+diff --git a/node_modules/@mantou/gemkit/src/cache.ts b/node_modules/@mantou/gemkit/src/cache.ts
+--- a/node_modules/@mantou/gemkit/src/cache.ts
++++ b/node_modules/@mantou/gemkit/src/cache.ts
+@@ -1,8 +1,8 @@
+ // 客户端获取和缓存服务端的数据：服务端渲染的数据、预取的请求、历史记录的缓存和数据文件
+ 
+-import { history } from '@mantou/gem';
++import { getUrlBarPath, history } from '@mantou/gem';
+ 
+-import { DATA_SCRIPT_ID, getDataPath } from './constants';
++import { DATA_SCRIPT_ID, getDataPath, trimTrailingSlash } from './constants';
+ import { notFound, Redirect } from './error';
+ import type { ssrData } from './request';
+ import type { DataFile, RouteData, RouteDataFile } from './types';
+@@ -113,7 +113,7 @@
+ 
+ /** 页面路径（不包含语言前缀）对应的数据文件 URL */
+ export const getFileUrl = (path: string, search: string, file?: string) =>
+-  history.basePath + getDataPath(path, file) + search;
++  getDataPath(trimTrailingSlash(getUrlBarPath(path)), file) + search;
+ 
+ /** 获取页面的数据文件，静态托管时没有预渲染的页面没有数据文件，和没有匹配的路由一样是 404 */
+ export async function fetchData(url: string, path: string): Promise<RouteDataFile> {
+diff --git a/node_modules/@mantou/gemkit/src/elements.ts b/node_modules/@mantou/gemkit/src/elements.ts
+--- a/node_modules/@mantou/gemkit/src/elements.ts
++++ b/node_modules/@mantou/gemkit/src/elements.ts
+@@ -95,7 +95,7 @@
+   // 前进后退时使用离开时的 HTML
+   const cached = getHistoryEntry(historyKey)?.elements[key];
+   if (cached !== undefined) return cached;
+-  const pageUrl = history.basePath + history.getParams().path + location.search;
++  const pageUrl = location.pathname + location.search;
+   let html: string;
+   try {
+     html = (await loadPageElements())[key] ?? (await renderElement(pageUrl, { tag, attrs, props }));
+diff --git a/node_modules/@mantou/gemkit/src/error.ts b/node_modules/@mantou/gemkit/src/error.ts
+--- a/node_modules/@mantou/gemkit/src/error.ts
++++ b/node_modules/@mantou/gemkit/src/error.ts
+@@ -1,6 +1,6 @@
+ // 跳转和错误，`load`、`actions`、`handle` 和 API 路由中使用
+ 
+-import { history } from '@mantou/gem';
++import { getUrlBarPath } from '@mantou/gem';
+ 
+ import type { SchemaIssue } from './types';
+ 
+@@ -12,13 +12,14 @@
+ }
+ 
+ /**
+- * `/` 开头的应用路径加上当前语言的前缀（`basePath`），和 `history.push` 一样，其他地址（例如完整的 URL）不变；
++ * `/` 开头的应用路径按目标路由添加前缀，和 `history.push` 一样，其他地址（例如完整的 URL）不变；
+  * API 路由没有语言，`$gemkit/api` 在客户端加上当前页面的前缀
+  */
+ export function localizeLocation(location: string) {
+-  const { basePath } = history;
+-  if (!basePath || !location.startsWith('/') || location.startsWith('//')) return location;
+-  return location === '/' ? basePath : basePath + location;
++  if (!location.startsWith('/') || location.startsWith('//')) return location;
++  const [path] = location.split(/[?#]/, 1);
++  const target = getUrlBarPath(path);
++  return (path === '/' && target !== '/' ? target.replace(/\/$/, '') : target) + location.slice(path.length);
+ }
+ 
+ /**
+diff --git a/node_modules/@mantou/gemkit/src/i18n.ts b/node_modules/@mantou/gemkit/src/i18n.ts
+--- a/node_modules/@mantou/gemkit/src/i18n.ts
++++ b/node_modules/@mantou/gemkit/src/i18n.ts
+@@ -12,24 +12,26 @@
+   return { lang: defaultLanguage, path: pathname };
+ }
+ 
+-export function getBasePath(lang: string, defaultLanguage: string, prefixDefault = false) {
+-  return lang === defaultLanguage && !prefixDefault ? '' : `/${lang}`;
++export function localizePath(lang: string, path: string, defaultLanguage: string, prefixDefault = false) {
++  if (lang === defaultLanguage && !prefixDefault) return path;
++  return path === '/' ? `/${lang}` : `/${lang}${path}`;
+ }
+ 
+-export function localizePath(lang: string, path: string, defaultLanguage: string, prefixDefault = false) {
+-  const basePath = getBasePath(lang, defaultLanguage, prefixDefault);
+-  return basePath && path === '/' ? basePath : basePath + path;
++/** 用户上次使用的语言 */
++export const LANGUAGE_COOKIE = 'gemkit-lang';
++
++/** 不带语言前缀的应用在客户端沿用网站语言。 */
++export function getPreferredLanguage(languages: string[], fallback: string) {
++  if (isServer) return fallback;
++  const cookie = document.cookie.split(/;\s*/).find((part) => part.startsWith(`${LANGUAGE_COOKIE}=`));
++  return matchLanguage([cookie?.split('=')[1], ...navigator.languages], languages) || fallback;
+ }
+
+-/** 用户上次使用的语言，所有语言都有前缀时，没有前缀的路径优先跳转到这个语言 */
+-export const LANGUAGE_COOKIE = 'gemkit-lang';
+-
+-/** 客户端记住用户使用的语言，只在所有语言都有前缀并且路径有前缀时 */
+-export function saveLanguage(lang: string, prefixDefault: boolean) {
+-  if (isServer || !prefixDefault || location.pathname.split('/')[1] !== lang) return;
++export function saveLanguage(lang: string) {
++  if (isServer) return;
+   // 默认是 `strict`，从其他网站进入时服务端读取不到
+   const expires = Date.now() + 365 * 24 * 3600 * 1000;
+-  cookieStore.set({ name: LANGUAGE_COOKIE, value: lang, path: '/', expires, sameSite: 'lax' });
++  return cookieStore.set({ name: LANGUAGE_COOKIE, value: lang, path: '/', expires, sameSite: 'lax' });
+ }
+ 
+ /** `Accept-Language` 中的语言，按权重排序，例如 `zh-CN,zh;q=0.9,en;q=0.8` */
+diff --git a/node_modules/@mantou/gemkit/src/internal.ts b/node_modules/@mantou/gemkit/src/internal.ts
+--- a/node_modules/@mantou/gemkit/src/internal.ts
++++ b/node_modules/@mantou/gemkit/src/internal.ts
+@@ -1,8 +1,8 @@
+ // 供 `.gemkit` 中生成的代码使用，不属于公开 API
+ 
+ export { createApi, type EndpointMethods } from './api';
+-export { getBasePath, localizePath, saveLanguage, splitLanguage } from './i18n';
+-export { setI18n } from './navigation';
++export { getPreferredLanguage, localizePath, saveLanguage, splitLanguage } from './i18n';
++export { RouteI18n, setI18n } from './navigation';
+ export { setOutlets } from './outlet';
+ export { errorRoute, layoutRoute, pageRoute, type RouteInfo } from './route';
+ export type { MergeActions } from './types';
+diff --git a/node_modules/@mantou/gemkit/src/meta.ts b/node_modules/@mantou/gemkit/src/meta.ts
+--- a/node_modules/@mantou/gemkit/src/meta.ts
++++ b/node_modules/@mantou/gemkit/src/meta.ts
+@@ -14,20 +14,64 @@
+     .map(([key, value]) => `<meta ${getAttrName(key)}="${escapeHtml(key)}" content="${escapeHtml(value)}">`)
+     .join('');
+
+-// 上次设置的 key，导航后需要移除新页面没有的
+-let currentKeys: string[] = [];
++let currentMeta: Meta = {};
+
+-/** 客户端导航后更新 `<head>`，同名的 `<meta>` 先移除，包括服务端输出的 */
++/** 首次接管服务端输出的标签，之后只更新内容变化的项。 */
+ export function updateMeta(meta: Meta) {
+-  const list = entries(meta);
+-  for (const key of new Set([...currentKeys, ...list.map(([key]) => key)])) {
+-    document.head.querySelectorAll(`meta[${getAttrName(key)}="${CSS.escape(key)}"]`).forEach((e) => e.remove());
+-  }
+-  for (const [key, value] of list) {
++  for (const key of Object.keys({ ...currentMeta, ...meta })) {
++    const value = meta[key];
++    if (value === currentMeta[key]) continue;
++    const attr = getAttrName(key);
++    document.head.querySelectorAll(`meta[${attr}="${CSS.escape(key)}"]`).forEach((e) => e.remove());
++    if (value === undefined) continue;
+     const element = document.createElement('meta');
+-    element.setAttribute(getAttrName(key), key);
++    element.setAttribute(attr, key);
+     element.content = value;
+     document.head.append(element);
+   }
+-  currentKeys = list.map(([key]) => key);
++  currentMeta = meta;
+ }
++
++/** 服务端和客户端共用规范地址和语言版本。只有当前路径可用的语言才生成链接。 */
++export function getSeoLinks(
++  site: string,
++  path: string,
++  languages: string[],
++  fallback: string,
++  pathFor: (lang: string) => string,
++) {
++  const links = [{ rel: 'canonical', href: new URL(path, site).href, hreflang: '' }];
++  if (languages.length > 1) {
++    for (const lang of languages) {
++      links.push({ rel: 'alternate', hreflang: lang, href: new URL(pathFor(lang), site).href });
++    }
++    if (languages.includes(fallback)) {
++      links.push({ rel: 'alternate', hreflang: 'x-default', href: new URL(pathFor(fallback), site).href });
++    }
++  }
++  return links;
++}
++
++type SeoLinks = ReturnType<typeof getSeoLinks>;
++
++export function formatSeoLinks(links: SeoLinks) {
++  return links
++    .map(({ rel, href, hreflang }) => {
++      const attr = hreflang ? ` hreflang="${escapeHtml(hreflang)}"` : '';
++      return `<link rel="${rel}"${attr} href="${escapeHtml(href)}">`;
++    })
++    .join('');
++}
++
++export function updateSeoLinks(links: SeoLinks) {
++  document.head
++    .querySelectorAll('link[rel="canonical"],link[rel="alternate"][hreflang]')
++    .forEach((link) => link.remove());
++  for (const { rel, href, hreflang } of links) {
++    const link = document.createElement('link');
++    link.rel = rel;
++    link.href = href;
++    if (hreflang) link.hreflang = hreflang;
++    document.head.append(link);
++  }
++}
+diff --git a/node_modules/@mantou/gemkit/src/navigation.ts b/node_modules/@mantou/gemkit/src/navigation.ts
+--- a/node_modules/@mantou/gemkit/src/navigation.ts
++++ b/node_modules/@mantou/gemkit/src/navigation.ts
+@@ -1,4 +1,14 @@
+-import { connect, createStore, history, QueryString, titleStore } from '@mantou/gem';
++import {
++  connect,
++  createStore,
++  getInternalPath,
++  getUrlBarPath,
++  history,
++  QueryString,
++  setPathTransform,
++  titleStore,
++} from '@mantou/gem';
++import { I18n } from '@mantou/gem/helper/i18n';
+ import { isolate, isServer } from '@mantou/gem/lib/server';
+ import { waitServerElements } from '@mantou/gem-ssr/decorators';
+ 
+@@ -15,7 +25,8 @@
+ import { getActionName } from './constants';
+ import { loadPageElements } from './elements';
+ import { type ActionFailure, type ErrorData, HttpError, Redirect, type RouteError } from './error';
+-import { type Meta, updateMeta } from './meta';
++import { localizePath, saveLanguage, splitLanguage } from './i18n';
++import { getSeoLinks, type Meta, updateMeta, updateSeoLinks } from './meta';
+ import { getPageOptions, type Params } from './page';
+ import { requestState, runServerLoad, setSSRData, setSSRError, setSSRReady, toRouteError } from './request';
+ import { errorPage, hasServerLoad, type MatchedRoute, matchRoutes, type RouteInfo } from './route';
+@@ -86,6 +97,7 @@
+   data: unknown;
+   title?: string;
+   meta: Meta;
++  headRevision: number;
+ }
+
+ // 已提交（正在显示）的路由，`path` 是提交时的页面路径；不使用 store，避免被当作需要同步的 store 输出
+@@ -124,12 +136,74 @@
+ 
+ type ElementModule = { default: CustomElementConstructor };
+ 
+-// 应用的 i18n，加载模块后等待模块中创建的子模块加载语言包
+-let i18n: { ready: Promise<unknown> } | undefined;
+-
+-/** 设置应用的 i18n，加载 layout 和页面模块后等待语言包加载完成再渲染 */
+-export function setI18n(value: typeof i18n) {
++let i18n: RouteI18n<any> | undefined;
++const siteUrl = process.env.GEMKIT_SITE;
++let localizedPath: (lang: string, path: string) => string;
++let split: (pathname: string) => { path: string; lang: string };
++
++export function setI18n(value: RouteI18n<any>, prefixDefault: boolean, usesPrefix?: (path: string) => boolean) {
+   i18n = value;
++  if (usesPrefix) value.usesLocalePrefix = usesPrefix;
++  if (isServer) return;
++  connect(value.store, () => {
++    headRevision++;
++    if (!navigationStore.pending && !pendingLanguageUpdate && !refreshing) {
++      refreshing = refreshHead().finally(() => {
++        refreshing = undefined;
++      });
++    }
++  });
++  const languages = Object.keys(value.resources);
++  split = (pathname) => splitLanguage(pathname, languages, value.fallbackLanguage, prefixDefault);
++  localizedPath = (lang, path) =>
++    value.usesLocalePrefix(path) ? localizePath(lang, path, value.fallbackLanguage, prefixDefault) : path;
++  setPathTransform({
++    encode: (path) => localizedPath(value.currentLanguage, path),
++    decode: (pathname) => split(pathname).path,
++  });
++  // Gem 在语言模块之前初始化，重新解析首条记录，不改写浏览器地址。
++  const path = getInternalPath(location.pathname);
++  history.updateParams({ path });
++  routeStore({ path });
++}
++
++// 语言路径需要重新加载数据。在同一轮提交中更新现有元素，避免新翻译配上旧数据。
++let pendingLanguageUpdate: (() => void) | undefined;
++
++function flushLanguageUpdate() {
++  const update = pendingLanguageUpdate;
++  pendingLanguageUpdate = undefined;
++  update?.();
++}
++
++export class RouteI18n<T> extends I18n<T> {
++  usesLocalePrefix: (path: string) => boolean = () => true;
++
++  protected override scheduleLanguageUpdate(update: () => void) {
++    if (!isServer && this === i18n && this.usesLocalePrefix(history.getParams().path)) {
++      pendingLanguageUpdate = update;
++    } else {
++      super.scheduleLanguageUpdate(update);
++    }
++  }
++
++  override async setLanguage(lang: string, fromHistory = false) {
++    const previous = this.currentLanguage;
++    const result = await super.setLanguage(lang);
++    if (isServer || this !== i18n || previous === lang || this.currentLanguage !== lang) return result;
++    const { path, query } = history.getParams();
++    const saving = saveLanguage(lang);
++    // 前进后退时地址已经改变，不再创建历史记录。
++    if (fromHistory) {
++      await saving;
++    } else if (this.usesLocalePrefix(path)) {
++      history.push({ path, query, hash: location.hash });
++      await Promise.all([saving, startNavigation({ invalidate: true, keepScroll: true })]);
++    } else {
++      await Promise.all([saving, refreshing]);
++    }
++    return result;
++  }
+ }
+ 
+ // 服务端渲染时加载的 layout 和页面（包括错误页面），以及由客户端渲染的路由，水合时客户端会加载它们的模块
+@@ -173,6 +247,7 @@
+   key: string;
+   /** 不复用 layout 的数据，提交表单或者 `invalidate()` 后 */
+   invalidate?: boolean;
++  keepScroll?: boolean;
+   /** 加载前就确定出错的路由，例如 `handle`、action 的错误，在它的位置渲染错误页面 */
+   error?: RouteError;
+   /** 服务端数据，layout 和页面共用一个请求 */
+@@ -223,16 +298,45 @@
+   const cls = await loadModule(info);
+   const reused = info.layout && !nav.invalidate && getReusableLayout(info.tag, params);
+   const data = error || (reused ? reused.data : await loadData(nav, cls, info, params));
+-  const ctx = { params, data };
+-  const { title, meta } = getPageOptions(cls);
++  return withHead({ info, cls, params, data });
++}
++
++let headRevision = 0;
++let refreshing: Promise<void> | undefined;
++
++async function withHead(route: Pick<RouteResult, 'info' | 'cls' | 'params' | 'data'>): Promise<RouteResult> {
++  const { title, meta } = getPageOptions(route.cls);
++  const ctx = { params: route.params, data: route.data };
+   return {
+-    info,
+-    cls,
+-    params,
+-    data,
++    ...route,
++    headRevision,
+     title: typeof title === 'function' ? await title(ctx) : title,
+     meta: (typeof meta === 'function' ? await meta(ctx) : meta) || {},
+   };
++}
++
++// 各层路由并行加载。等待后备翻译时，其他层也可能已经计算过标题，提交前统一检查。
++async function settleHeads(routes: RouteResult[]) {
++  if (!i18n || isServer) return routes;
++  await i18n.ready;
++  while (routes.some((route) => route.headRevision !== headRevision)) {
++    routes = await Promise.all(routes.map((route) => (route.headRevision === headRevision ? route : withHead(route))));
++    await i18n.ready;
++  }
++  return routes;
++}
++
++// 翻译更新时复用当前路由的数据，不重新执行 load。
++async function refreshHead() {
++  const { routes, path } = committed;
++  if (path === undefined) return;
++  const updated = await settleHeads(routes);
++  if (routes !== committed.routes) return;
++  const previousTitle = getCommittedTitle();
++  committed.routes = updated;
++  const title = getCommittedTitle();
++  if (title !== previousTitle) titleStore({ title });
++  updateMeta(getRouteMeta(path));
+ }
+ 
+ /**
+@@ -300,7 +404,26 @@
+   committed.path = path;
+   committed.routes = routes;
+   for (const outlet of outlets) outlet.update();
+-  if (!isServer) updateMeta(getRouteMeta(path));
++  if (!isServer) {
++    flushLanguageUpdate();
++    updateMeta(getRouteMeta(path));
++    // 水合时保留服务端精确的语言列表。动态参数对应的语言由服务端 paths 决定，客户端不猜测。
++    if (siteUrl && navigated) {
++      const languages =
++        i18n?.usesLocalePrefix(path) && page && !Object.keys(page.params).length ? Object.keys(i18n.resources) : [];
++      updateSeoLinks(
++        !page || page.info === errorPage
++          ? []
++          : getSeoLinks(
++              siteUrl,
++              getUrlBarPath(path),
++              languages,
++              i18n?.fallbackLanguage || '',
++              (lang) => history.basePath + localizedPath(lang, path),
++            ),
++      );
++    }
++  }
+   // 水合时定义元素后立即升级，在更新 `routeStore` 之后
+   for (const { info, cls } of routes) defineElement(info.tag, cls);
+   setSSRReady();
+@@ -386,12 +509,13 @@
+ async function run(nav: Navigation) {
+   const isCurrent = () => navigation.current === nav;
+   try {
+-    const routes = await loadRoutes(nav);
++    const routes = await settleHeads(await loadRoutes(nav));
+     if (!isCurrent()) return;
+     await render(nav, routes);
+     if (!isCurrent()) return;
+     if (!isServer) {
+-      restoreScrollPosition(nav);
++      if (nav.keepScroll) scrolledKey = nav.key;
++      else restoreScrollPosition(nav);
+       navigationStore({ pending: false });
+     }
+     nav.done.resolve();
+@@ -399,13 +523,16 @@
+     if (!isCurrent()) return;
+     // 替换当前导航
+     if (!isServer && err instanceof Redirect) return navigate(err.location, { replace: true });
+-    if (!isServer) navigationStore({ pending: false });
++    if (!isServer) {
++      flushLanguageUpdate();
++      navigationStore({ pending: false });
++    }
+     nav.done.reject(err);
+   }
+ }
+ 
+ /** 开始导航到当前地址，取代进行中的导航 */
+-function startNavigation(options: Pick<Navigation, 'invalidate' | 'error'> = {}) {
++function startNavigation(options: Pick<Navigation, 'invalidate' | 'error' | 'keepScroll'> = {}) {
+   const { path, query } = history.getParams();
+   // 已经知道出错的路由时，不再加载更内层的路由
+   const matched = matchRoutes(path);
+@@ -448,8 +575,17 @@
+ /** 客户端开始路由：水合服务端渲染的页面，路径或者查询参数改变时导航，记录和恢复页面的滚动位置 */
+ export function startRouter() {
+   history.addEventListener('beforechange', rememberScrollPosition);
+-  connect(history.store, () => {
++  connect(history.store, async () => {
+     const { path, query } = history.getParams();
++    if (i18n?.usesLocalePrefix(path)) {
++      const { lang } = split(location.pathname.slice(history.basePath.length));
++      if (lang !== i18n.currentLanguage) {
++        const key = history.currentKey;
++        await i18n.setLanguage(lang, true);
++        if (key === history.currentKey) startNavigation({ invalidate: true });
++        return;
++      }
++    }
+     const { current } = navigation;
+     // 只有 hash 或者历史记录的状态改变
+     if (current && path === current.path && String(query) === String(current.query)) return;
+@@ -459,7 +595,7 @@
+ }
+ 
+ /**
+- * 客户端跳转到 `href`，语言（`basePath`）不同时重新加载页面，和当前地址相同时重新加载路由，
++ * 客户端跳转到 `href`，跨站或显式跳转到另一种语言的完整 URL 时重新加载页面，和当前地址相同时重新加载路由，
+  * 页面渲染后 resolve；`invalidate` 时不使用缓存，`error` 是需要渲染错误页面的路由
+  */
+ export function navigate(
+@@ -473,7 +609,11 @@
+     location.assign(href);
+     return new Promise<void>(() => {});
+   }
+-  const path = pathname.slice(basePath.length) || '/';
++  const path = getInternalPath(pathname);
++  if (i18n?.usesLocalePrefix(path) && pathname !== getUrlBarPath(path)) {
++    location.assign(href);
++    return new Promise<void>(() => {});
++  }
+   const current = history.getParams();
+   // `QueryString` 的字符串包含 `?`，统一成 `URLSearchParams` 再比较
+   if (path !== current.path || String(new URLSearchParams(search)) !== String(new URLSearchParams(current.query))) {
+diff --git a/node_modules/@mantou/gemkit/src/plugin/codegen.ts b/node_modules/@mantou/gemkit/src/plugin/codegen.ts
+--- a/node_modules/@mantou/gemkit/src/plugin/codegen.ts
++++ b/node_modules/@mantou/gemkit/src/plugin/codegen.ts
+@@ -15,6 +15,8 @@
+   srcDir?: string;
+   /** 默认语言，默认没有路径前缀，默认为 `en` 或者 `locales` 中的第一个语言 */
+   defaultLanguage?: string;
++  /** 按语言分目录时的主语言包文件名，例如 basic.json */
++  localeFile?: string;
+   /** 默认语言也使用路径前缀，例如 `/en/about`，没有前缀的路径跳转到默认语言 */
+   prefixDefaultLanguage?: boolean;
+   /**
+@@ -27,7 +29,7 @@
+ /**
+  * 可以通过 `$gemkit/*` 导入的生成模块，其他生成文件是入口或内部模块，导入会产生副作用
+  */
+-const PUBLIC_MODULES = ['i18n', 'api'];
++const PUBLIC_MODULES = ['i18n', 'api', 'links'];
+ 
+ /** `$gemkit/*` 到生成文件的映射，供 alias 和 tsconfig `paths` 使用 */
+ export const getPublicModules = (genDir: string) =>
+@@ -47,6 +49,7 @@
+   server?: string;
+   /** 服务端是否渲染，上层 layout 为 `false` 时也为 `false` */
+   ssr: boolean;
++  localePrefix: boolean;
+   /** `*.server.ts` 可能导出了 `load` */
+   load: boolean;
+ }
+@@ -91,20 +94,26 @@
+   fs.readdirSync(dir).find((file) => isModule(file) && file.replace(MODULE_EXT, '') === name);
+ 
+ // 构建时就要确定，所以只能是字面量
++const NO_LOCALE_PREFIX = /^export\s+const\s+localePrefix\s*=\s*false\b/m;
+ const SSR_FALSE = /^export\s+const\s+ssr\s*=\s*false\b/m;
+ 
+ // 不能确定时（例如 `export *`）认为导出了 `load`
+ const LOAD_EXPORT =
+   /^export\s+(?:(?:const|let|var)\s+load\b|(?:async\s+)?function\s*\*?\s*load\b|\*)|^export\s*\{[^}]*\bload\b/m;
+ 
+-/** 页面或 layout 同名的 `*.server.ts` 和其中的配置，`ssr` 是上层 layout 的 */
+-const readServerInfo = (file: string, ssr: boolean): ServerInfo => {
++/** 页面或 layout 同名的 `*.server.ts` 和其中的配置，继承上层 layout 的配置 */
++const readServerInfo = (file: string, { ssr, localePrefix }: Pick<ServerInfo, 'ssr' | 'localePrefix'>): ServerInfo => {
+   const dir = path.dirname(file);
+   const serverFile = findModule(dir, `${path.basename(file).replace(MODULE_EXT, '')}.server`);
+-  if (!serverFile) return { ssr, load: false };
++  if (!serverFile) return { ssr, localePrefix, load: false };
+   const server = path.join(dir, serverFile);
+   const code = fs.readFileSync(server, 'utf8');
+-  return { server, ssr: ssr && !SSR_FALSE.test(code), load: LOAD_EXPORT.test(code) };
++  return {
++    server,
++    localePrefix: localePrefix && !NO_LOCALE_PREFIX.test(code),
++    ssr: ssr && !SSR_FALSE.test(code),
++    load: LOAD_EXPORT.test(code),
++  };
+ };
+ 
+ const REST_NAME = /^\[\.\.\.(.+)\]$/;
+@@ -184,7 +193,7 @@
+         tag: addTag(toTag('layout', relPath), file),
+         file,
+         params: toParams(subNames),
+-        ...readServerInfo(file, layout.ssr),
++        ...readServerInfo(file, layout),
+         pages: [],
+         layouts: [],
+       };
+@@ -199,7 +208,7 @@
+         ...toRoute(name === 'index' ? names : [...names, name]),
+         file: fullPath,
+         tag: addTag(toTag('page', relPath.replace(MODULE_EXT, '')), fullPath),
+-        ...readServerInfo(fullPath, layout.ssr),
++        ...readServerInfo(fullPath, layout),
+       });
+     } else if (isModule(entry.name)) {
+       const name = entry.name.replace(MODULE_EXT, '').replace(/\.server$/, '');
+@@ -242,7 +251,9 @@
+     tag: rootLayout ? toTag('layout', '') : '',
+     file: rootFile,
+     params: [],
+-    ...(rootFile ? readServerInfo(rootFile, true) : { ssr: true, load: false }),
++    ...(rootFile
++      ? readServerInfo(rootFile, { ssr: true, localePrefix: true })
++      : { ssr: true, localePrefix: true, load: false }),
+     pages: [],
+     layouts: [],
+   };
+@@ -308,6 +319,7 @@
+   const serverRoutes: { tag: string; server: string }[] = [];
+   const addServerRoute = ({ tag, server }: { tag: string; server?: string }) =>
+     server && serverRoutes.push({ tag, server });
++  const pages: PageNode[] = [];
+   const outlets: { tag: string; routes: object[]; error: boolean }[] = [];
+   // 根 layout 也通过路由加载，这样可以和其他 layout 一样加载数据
+   if (root.file) {
+@@ -316,6 +328,7 @@
+     addServerRoute(root);
+   }
+   const collect = (layout: LayoutNode) => {
++    pages.push(...layout.pages);
+     layout.pages.forEach(addServerRoute);
+     layout.layouts.forEach(({ layout: sub }) => addServerRoute(sub));
+     const routes = [
+@@ -340,7 +353,7 @@
+     !layout.ssr ||
+     layout.pages.some(({ ssr }) => !ssr) ||
+     layout.layouts.some(({ layout: sub }) => hasClientRoutes(sub));
+-  return { serverRoutes, endpoints, spa: !root.ssr, clientRoutes: hasClientRoutes(root) };
++  return { serverRoutes, endpoints, pages, spa: !root.ssr, clientRoutes: hasClientRoutes(root) };
+ }
+ 
+ interface ApiNode {
+@@ -469,26 +482,31 @@
+   removeStale(typesDir, written);
+ }
+ 
+-function generateI18n(genDir: string, localesDir: string, config: GemkitConfig) {
++function generateI18n(genDir: string, localesDir: string, config: GemkitConfig, pages: PageNode[]) {
++  const { localeFile } = config;
++  const file = (lang: string) => path.join(localesDir, localeFile ? path.join(lang, localeFile) : `${lang}.json`);
+   const languages = fs.existsSync(localesDir)
+     ? fs
+         .readdirSync(localesDir)
+-        .filter((file) => file.endsWith('.json'))
+-        .map((file) => file.replace(/\.json$/, ''))
++        .filter((entry) => (localeFile ? fs.existsSync(file(entry)) : entry.endsWith('.json')))
++        .map((entry) => (localeFile ? entry : entry.replace(/\.json$/, '')))
+         .sort()
+     : [];
+   const defaultLanguage = config.defaultLanguage || (languages.includes('en') ? 'en' : languages[0]);
+   if (languages.length && !languages.includes(defaultLanguage))
+-    throw new Error(
+-      `gemkit: not found \`${path.relative(path.dirname(genDir), path.join(localesDir, defaultLanguage))}.json\``,
+-    );
++    throw new Error(`gemkit: not found \`${path.relative(path.dirname(genDir), file(defaultLanguage))}\``);
+   render(genDir, 'i18n.ts', 'i18n', {
+     languages: languages.map((lang) => ({
+       lang,
+-      path: JSON.stringify(path.relative(genDir, path.join(localesDir, `${lang}.json`))),
++      path: JSON.stringify(path.relative(genDir, file(lang))),
+     })),
+     defaultLanguage,
+     prefixDefaultLanguage: !!config.prefixDefaultLanguage,
++    patterns: pages.some((page) => !page.localePrefix)
++      ? pages
++          .sort((a, b) => comparePattern(a.pattern, b.pattern))
++          .map(({ pattern, localePrefix }) => [pattern, localePrefix])
++      : undefined,
+   });
+ }
+ 
+@@ -586,7 +604,7 @@
+   // 生成的入口依赖副作用导入，避免宿主包的 sideEffects 配置将它们 tree-shake
+   writeIfChanged(path.join(genDir, 'package.json'), '{ "type": "module", "sideEffects": true }\n');
+   const routes = generateRoutes(genDir, srcDir);
+-  generateI18n(genDir, path.join(srcDir, 'locales'), config);
++  generateI18n(genDir, path.join(srcDir, 'locales'), config, routes.pages);
+   generateEntries(genDir, srcDir, config, routes);
+   const warnings = generateApi(genDir, routes.endpoints);
+   return { spa: routes.spa, clientRoutes: routes.clientRoutes, warnings };
+diff --git a/node_modules/@mantou/gemkit/src/plugin/index.ts b/node_modules/@mantou/gemkit/src/plugin/index.ts
+--- a/node_modules/@mantou/gemkit/src/plugin/index.ts
++++ b/node_modules/@mantou/gemkit/src/plugin/index.ts
+@@ -306,7 +306,7 @@
+         return mergeRsbuildConfig(userConfig, {
+           source: {
+             // 没有预渲染时不会输出 `__elements.json`，客户端直接请求服务端渲染元素
+-            define: { 'process.env.GEMKIT_PRERENDER': JSON.stringify(String(prerender && !isDev)) },
++            define: { 'process.env.GEMKIT_PRERENDER': JSON.stringify(String(prerender && !isDev)), 'process.env.GEMKIT_SITE': JSON.stringify(config.site || '') },
+           },
+           html: {
+             template: fs.existsSync(userTemplate) ? userTemplate : path.join(packageDir, 'template.html'),
+diff --git a/node_modules/@mantou/gemkit/src/plugin/templates/i18n.eta b/node_modules/@mantou/gemkit/src/plugin/templates/i18n.eta
+--- a/node_modules/@mantou/gemkit/src/plugin/templates/i18n.eta
++++ b/node_modules/@mantou/gemkit/src/plugin/templates/i18n.eta
+@@ -7,20 +7,29 @@
+ export const prefixDefaultLanguage = false;
+ <% } else { -%>
+ <% const id = (lang) => `lang_${lang.replace(/\W/g, '_')}` -%>
+-import { history } from '@mantou/gem';
+-import { I18n } from '@mantou/gem/helper/i18n';
+-import { getBasePath, localizePath as localize, saveLanguage, setI18n, splitLanguage } from '@mantou/gemkit/internal';
++import type { I18n } from '@mantou/gem/helper/i18n';
++import { history<% if (it.patterns) { %>, matchPath<% } %> } from '@mantou/gem';
++import { <% if (it.patterns) { %>getPreferredLanguage, <% } %>localizePath as localize, RouteI18n, saveLanguage, setI18n, splitLanguage } from '@mantou/gemkit/internal';
+ import type <%= id(it.defaultLanguage) %> from <%= it.languages.find(({ lang }) => lang === it.defaultLanguage).path %>;
+ 
+ export const languages = <%= JSON.stringify(it.languages.map(({ lang }) => lang)) %>;
+ export const defaultLanguage = '<%= it.defaultLanguage %>';
+ export const prefixDefaultLanguage = <%= it.prefixDefaultLanguage %>;
+ 
++<% if (it.patterns) { -%>
++const patterns: [string, boolean][] = <%= JSON.stringify(it.patterns) %>;
++const usesLocalePrefix = (path: string) => patterns.find(([pattern]) => matchPath(pattern, path))?.[1] ?? true;
++const route = splitLanguage(location.pathname, languages, defaultLanguage, prefixDefaultLanguage);
++const localized = usesLocalePrefix(route.path);
++const lang = localized ? route.lang : getPreferredLanguage(languages, defaultLanguage);
++<% } else { -%>
++const usesLocalePrefix = undefined;
++const localized = true;
+ const { lang } = splitLanguage(location.pathname, languages, defaultLanguage, prefixDefaultLanguage);
+-history.basePath = getBasePath(lang, defaultLanguage, prefixDefaultLanguage);
+-saveLanguage(lang, prefixDefaultLanguage);
++<% } -%>
++if (localized && prefixDefaultLanguage && location.pathname.split('/')[1] === lang) void saveLanguage(lang);
+ 
+-export const i18n = new I18n<typeof <%= id(it.defaultLanguage) %>>({
++const instance = new RouteI18n<typeof <%= id(it.defaultLanguage) %>>({
+   // 每个语言单独打包，服务端渲染时输出当前语言包，客户端不需要再加载
+   resources: {
+ <% for (const { lang, path } of it.languages) { -%>
+@@ -31,9 +40,14 @@
+   currentLanguage: lang,
+ });
+ 
+-setI18n(i18n);
++setI18n(instance, prefixDefaultLanguage, usesLocalePrefix);
++export const i18n: I18n<typeof <%= id(it.defaultLanguage) %>> = instance;
+ 
+-/** 切换语言的路径，需要使用 `<a>` 跳转使页面重新加载 */
++/** 返回目标语言的链接，当前页面可用 i18n.setLanguage 切换语言。 */
+ export const localizePath = (lang: string, path = history.getParams().path) =>
++<% if (it.patterns) { -%>
++  usesLocalePrefix(path) ? localize(lang, path, defaultLanguage, prefixDefaultLanguage) : path;
++<% } else { -%>
+   localize(lang, path, defaultLanguage, prefixDefaultLanguage);
+ <% } -%>
++<% } -%>
+diff --git a/node_modules/@mantou/gemkit/src/server.ts b/node_modules/@mantou/gemkit/src/server.ts
+--- a/node_modules/@mantou/gemkit/src/server.ts
++++ b/node_modules/@mantou/gemkit/src/server.ts
+@@ -3,7 +3,7 @@
+ // 必须在 Gem 之前执行，用来模拟 DOM 环境
+ import '@mantou/gem-ssr';
+ 
+-import { history, matchPath, type TemplateResult, titleStore } from '@mantou/gem';
++import { matchPath, setPathTransform, type TemplateResult, titleStore } from '@mantou/gem';
+ import type { I18n } from '@mantou/gem/helper/i18n';
+ import { type RenderOptions, render, renderServerElement, runInRequest } from '@mantou/gem-ssr';
+ 
+@@ -20,9 +20,9 @@
+ } from './constants';
+ import { createCookies } from './cookies';
+ import { ActionFailure, HttpError, Redirect, type RouteError } from './error';
+-import { getBasePath, LANGUAGE_COOKIE, localizePath, matchLanguage, parseAcceptLanguage, splitLanguage } from './i18n';
+-import { formatMeta } from './meta';
+-import { actionStore, getRouteMeta, getSSRRoutes } from './navigation';
++import { LANGUAGE_COOKIE, localizePath, matchLanguage, parseAcceptLanguage, splitLanguage } from './i18n';
++import { formatMeta, formatSeoLinks, getSeoLinks } from './meta';
++import { actionStore, getRouteMeta, getSSRRoutes, RouteI18n } from './navigation';
+ import { getPageOptions, type Params } from './page';
+ import {
+   createServerContext,
+@@ -71,6 +71,7 @@
+   defaultLanguage?: string;
+   /** 默认语言也使用路径前缀，没有前缀的路径跳转到默认语言 */
+   prefixDefaultLanguage?: boolean;
++  usesLocalePrefix?: (path: string) => boolean;
+   /** 网站的完整地址，例如 `https://example.com`，配置后在 `<head>` 输出 `canonical` 和多语言 `hreflang` */
+   site?: string;
+   /** 客户端构建中 layout 和页面的标签名对应的 chunk 文件，渲染页面时预加载 */
+@@ -154,6 +155,7 @@
+   languages = [],
+   defaultLanguage = '',
+   prefixDefaultLanguage = false,
++  usesLocalePrefix = i18n instanceof RouteI18n ? i18n.usesLocalePrefix : () => true,
+   site,
+   routeChunks = {},
+   version,
+@@ -183,26 +185,8 @@
+   };
+ 
+   const split = (pathname: string) => splitLanguage(pathname, languages, defaultLanguage, prefixDefaultLanguage);
+-  const localize = (lang: string, path: string) => localizePath(lang, path, defaultLanguage, prefixDefaultLanguage);
+-
+-  /** 配置了 `site` 时输出规范地址和多语言 `hreflang`（仅在 200 页面输出） */
+-  const formatSeoLinks = (lang: string, path: string) => {
+-    if (!site) return '';
+-    const toUrl = (p: string) => new URL(p, site).href;
+-    const links = [`<link rel="canonical" href="${escapeHtml(toUrl(localize(lang, path)))}">`];
+-    const langs = pathLanguages.get(path) || languages;
+-    if (langs.length > 1) {
+-      for (const l of langs) {
+-        links.push(`<link rel="alternate" hreflang="${escapeHtml(l)}" href="${escapeHtml(toUrl(localize(l, path)))}">`);
+-      }
+-      if (langs.includes(defaultLanguage)) {
+-        links.push(
+-          `<link rel="alternate" hreflang="x-default" href="${escapeHtml(toUrl(localize(defaultLanguage, path)))}">`,
+-        );
+-      }
+-    }
+-    return links.join('');
+-  };
++  const localize = (lang: string, path: string) =>
++    usesLocalePrefix(path) ? localizePath(lang, path, defaultLanguage, prefixDefaultLanguage) : path;
+ 
+   /** 预渲染的路径（不包含语言前缀）存在的语言，没有前缀的路径的跳转页面只跳转到这些语言 */
+   const pathLanguages = new Map<string, string[]>();
+@@ -235,7 +219,8 @@
+ 
+   const setLanguage = async (pathname: string) => {
+     const { lang, path } = split(trimTrailingSlash(pathname));
+-    history.basePath = getBasePath(lang, defaultLanguage, prefixDefaultLanguage);
++    if (languages.length)
++      setPathTransform({ encode: (target) => localize(lang, target), decode: (url) => split(url).path });
+     await i18n?.setLanguage(lang);
+     return { lang, path };
+   };
+@@ -333,7 +318,18 @@
+       ? `<script type="application/json" id="${DATA_SCRIPT_ID}">${JSON.stringify(ssrData.current).replaceAll('<', '\\u003c')}</script>`
+       : '';
+     const status = requestState.error?.status ?? (matchPage(path) ? 200 : 404);
+-    const seoLinks = status === 200 ? formatSeoLinks(lang, path) : '';
++    const seoLinks =
++      site && status === 200
++        ? formatSeoLinks(
++            getSeoLinks(
++              site,
++              localize(lang, path),
++              usesLocalePrefix(path) ? pathLanguages.get(path) || languages : [],
++              defaultLanguage,
++              (target) => localize(target, path),
++            ),
++          )
++        : '';
+     let html = template
+       .replace(
+         /<title>[\s\S]*?<\/title>/,
+@@ -377,7 +373,11 @@
+       if (typeof input === 'string' && !(await isPrerenderable(path))) throw new NotPrerenderable();
+       return runHandle(url, path, async (err) => {
+         // 所有语言都有前缀时，没有前缀的路径跳转到用户的语言
+-        if (localize(lang, path) !== trimTrailingSlash(url.pathname)) return redirectToLanguage(path, url.search);
++        if (localize(lang, path) !== trimTrailingSlash(url.pathname)) {
++          if (!usesLocalePrefix(path))
++            return new Response(null, { status: 302, headers: { location: path + url.search } });
++          return redirectToLanguage(path, url.search);
++        }
+         if (err instanceof Redirect) return redirectResponse(err);
+         // 在对应路由的位置渲染错误页面
+         const error = err === undefined ? undefined : toRouteError(getErrorTarget(path), err);
+@@ -607,6 +607,7 @@
+     for (const lang of languages.length ? languages : [defaultLanguage]) {
+       const paths: string[] = [];
+       for (const { pattern, info } of getPageRoutes()) {
++        if (lang !== defaultLanguage && !usesLocalePrefix(pattern)) continue;
+         if (!/[:*]/.test(pattern)) {
+           paths.push(pattern);
+           continue;
+@@ -617,7 +618,7 @@
+       for (const path of paths) pathLanguages.set(path, [...(pathLanguages.get(path) || []), lang]);
+       localized.push(...(languages.length ? paths.map((path) => localize(lang, path)) : paths));
+       // 没有前缀的路径输出跳转页面，静态托管时也能跳转到默认语言
+-      if (prefixDefaultLanguage && lang === defaultLanguage) localized.push(...paths);
++      if (prefixDefaultLanguage && lang === defaultLanguage) localized.push(...paths.filter(usesLocalePrefix));
+     }
+     return localized;
+   };
+diff --git a/node_modules/@mantou/gemkit/src/types.ts b/node_modules/@mantou/gemkit/src/types.ts
+--- a/node_modules/@mantou/gemkit/src/types.ts
++++ b/node_modules/@mantou/gemkit/src/types.ts
+@@ -1,6 +1,6 @@
+ // 请求、部署平台、服务端模块和数据文件的类型
+ 
+-import type { ErrorData, RouteError } from './error';
++import type { RouteError } from './error';
+ import type { Params } from './page';
+ 
+ export interface CookieOptions {
+@@ -170,6 +170,8 @@
+    * 构建时读取，只能写成 `export const ssr = false`
+    */
+   ssr?: false;
++  /** 不生成语言前缀，继承到子页面，构建时读取。 */
++  localePrefix?: false;
+   /**
+    * 增量静态再生成（ISR）的秒数：`gemkit start` 第一次请求时渲染并缓存，过期后先返回旧内容，在后台重新渲染，
+    * 构建时预渲染的结果也写到缓存中；layout 和页面都设置时使用最小的，和预渲染的条件一样

@@ -1,4 +1,3 @@
-import { adoptedStyle, connectStore, customElement, GemElement, html } from '@mantou/gem';
 import { fpsStyle } from 'src/elements/fps';
 import { pingStore } from 'src/netplay/client';
 

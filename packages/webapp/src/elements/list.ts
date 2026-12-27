@@ -1,9 +1,6 @@
-import { adoptedStyle, css, customElement, GemElement, html, property } from '@mantou/gem';
 import { commonHandle } from 'duoyun-ui/lib/hotkeys';
 import { focusStyle } from 'duoyun-ui/lib/styles';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/tag';
 
 const style = css`
   ul {

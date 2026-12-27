@@ -1,32 +1,17 @@
-import {
-  adoptedStyle,
-  connectStore,
-  createState,
-  css,
-  customElement,
-  GemElement,
-  history,
-  html,
-  mounted,
-  styleMap,
-} from '@mantou/gem';
+import { history } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { createPath } from 'duoyun-ui/elements/route';
 import { type HexColor, hslToRgb, parseHexColor, rgbToHexColor, rgbToHsl } from 'duoyun-ui/lib/color';
 import { isNotNullish } from 'duoyun-ui/lib/types';
 import { marked } from 'marked';
-import { paramKeys, pixelFont, viewTransitionName } from 'src/constants';
+import { paramKeys, viewTransitionName } from 'src/constants';
 import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
 import { createRoom } from 'src/services/api';
 import { store } from 'src/store';
 import { theme, themeStore } from 'src/theme';
-import { fontLoading, getCDNSrc, setViewTransitionName } from 'src/utils/common';
-
-import 'duoyun-ui/elements/carousel';
-import 'duoyun-ui/elements/link';
-import 'duoyun-ui/elements/paragraph';
-import 'src/modules/game-list';
+import { setViewTransitionName } from 'src/utils/common';
+import { getCDNSrc } from 'src/utils/url';
 
 const domParser = new DOMParser();
 
@@ -125,8 +110,8 @@ export class PGamesElement extends GemElement {
   }
 
   #getBackgroundImageUrl = async (text: string) => {
-    await fontLoading(pixelFont);
-    const font = `bold 10px ${pixelFont.family}, sans-serif`;
+    const font = "bold 10px 'Common Pixel', sans-serif";
+    await document.fonts.load(font);
     const ctx = this.#canvas.getContext('2d')!;
     const paddingInline = 16;
     const paddingBlock = 8;

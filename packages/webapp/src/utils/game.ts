@@ -132,10 +132,8 @@ export async function createGame(filename: string, romBuffer: ArrayBuffer, sampl
       return game;
     }
     case 'swf': {
-      const { default: wasmUrl } = await import('@mantou/ruffle-core/dist/ruffle_web_bg.wasm?url');
       const { default: init, Flash } = await import('@mantou/ruffle-core/dist/ruffle_web');
-      console.log(wasmUrl);
-      await init(wasmUrl);
+      await init();
       const game = Flash.new(sampleRate);
       game.load_rom(new Uint8Array(romBuffer));
       return game;

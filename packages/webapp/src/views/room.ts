@@ -1,15 +1,4 @@
-import {
-  adoptedStyle,
-  connectStore,
-  createRef,
-  css,
-  customElement,
-  effect,
-  history,
-  html,
-  mounted,
-  QueryString,
-} from '@mantou/gem';
+import { history, QueryString } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { DuoyunWakeLockBaseElement } from 'duoyun-ui/elements/base/wake-lock';
 import { ContextMenu } from 'duoyun-ui/elements/contextmenu';
@@ -36,19 +25,6 @@ import { routes } from 'src/routes';
 import { createInvite, updateRoomScreenshot } from 'src/services/api';
 import { friendStore, store } from 'src/store';
 import { theme } from 'src/theme';
-
-import 'duoyun-ui/elements/coach-mark';
-import 'duoyun-ui/elements/space';
-import 'duoyun-ui/elements/status-light';
-import 'src/modules/stage';
-import 'src/modules/room-recorder';
-import 'src/modules/room-voice';
-import 'src/modules/ads';
-import 'src/modules/cheat-settings';
-import 'src/modules/combo-settings';
-import 'src/elements/list';
-import 'src/elements/fps';
-import 'src/elements/ping';
 
 const style = css`
   .stage {
