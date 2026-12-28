@@ -1,0 +1,82 @@
+diff --git a/node_modules/@mantou/tap-ui/elements/list.js b/node_modules/@mantou/tap-ui/elements/list.js
+--- a/node_modules/@mantou/tap-ui/elements/list.js
++++ b/node_modules/@mantou/tap-ui/elements/list.js
+@@ -33,7 +33,7 @@
+     return useValue ? value : void 0;
+ };
+ import { logger } from '@mantou/gem/helper/logger';
+-import { adoptedStyle, aria, boolattribute, customElement, effect, emitter, light, memo, mounted, part, property, shadow, slot, state, willMount, } from '@mantou/gem/lib/decorators';
++import { adoptedStyle, aria, boolattribute, customElement, effect, emitter, light, memo, mounted, part, property, shadow, slot, state, } from '@mantou/gem/lib/decorators';
+ import { createRef, createState, css, GemElement, html } from '@mantou/gem/lib/element';
+ import { addListener, LinkedList, styleMap } from '@mantou/gem/lib/utils';
+ import { findScrollContainer } from '../lib/element';
+@@ -132,9 +132,6 @@
+     let _itemshow_decorators;
+     let _itemshow_initializers = [];
+     let _itemshow_extraInitializers = [];
+-    let _private_updateState_decorators;
+-    let _private_updateState_initializers = [];
+-    let _private_updateState_extraInitializers = [];
+     let _private_initMap_decorators;
+     let _private_initMap_initializers = [];
+     let _private_initMap_extraInitializers = [];
+@@ -174,7 +171,6 @@
+             _scrollContainer_decorators = [property];
+             _forward_decorators = [emitter];
+             _itemshow_decorators = [emitter];
+-            _private_updateState_decorators = [willMount()];
+             _private_initMap_decorators = [memo((i) => [i.#items, i.infinite])];
+             _private_updateItem_decorators = [memo((i) => [i.#items])];
+             _private_preLayout_decorators = [memo((i) => [i.infinite])];
+@@ -198,7 +194,6 @@
+             __esDecorate(null, null, _scrollContainer_decorators, { kind: "field", name: "scrollContainer", static: false, private: false, access: { has: obj => "scrollContainer" in obj, get: obj => obj.scrollContainer, set: (obj, value) => { obj.scrollContainer = value; } }, metadata: _metadata }, _scrollContainer_initializers, _scrollContainer_extraInitializers);
+             __esDecorate(null, null, _forward_decorators, { kind: "field", name: "forward", static: false, private: false, access: { has: obj => "forward" in obj, get: obj => obj.forward, set: (obj, value) => { obj.forward = value; } }, metadata: _metadata }, _forward_initializers, _forward_extraInitializers);
+             __esDecorate(null, null, _itemshow_decorators, { kind: "field", name: "itemshow", static: false, private: false, access: { has: obj => "itemshow" in obj, get: obj => obj.itemshow, set: (obj, value) => { obj.itemshow = value; } }, metadata: _metadata }, _itemshow_initializers, _itemshow_extraInitializers);
+-            __esDecorate(null, null, _private_updateState_decorators, { kind: "field", name: "#updateState", static: false, private: true, access: { has: obj => #updateState in obj, get: obj => obj.#updateState, set: (obj, value) => { obj.#updateState = value; } }, metadata: _metadata }, _private_updateState_initializers, _private_updateState_extraInitializers);
+             __esDecorate(null, null, _private_initMap_decorators, { kind: "field", name: "#initMap", static: false, private: true, access: { has: obj => #initMap in obj, get: obj => obj.#initMap, set: (obj, value) => { obj.#initMap = value; } }, metadata: _metadata }, _private_initMap_initializers, _private_initMap_extraInitializers);
+             __esDecorate(null, null, _private_updateItem_decorators, { kind: "field", name: "#updateItem", static: false, private: true, access: { has: obj => #updateItem in obj, get: obj => obj.#updateItem, set: (obj, value) => { obj.#updateItem = value; } }, metadata: _metadata }, _private_updateItem_initializers, _private_updateItem_extraInitializers);
+             __esDecorate(null, null, _private_preLayout_decorators, { kind: "field", name: "#preLayout", static: false, private: true, access: { has: obj => #preLayout in obj, get: obj => obj.#preLayout, set: (obj, value) => { obj.#preLayout = value; } }, metadata: _metadata }, _private_preLayout_initializers, _private_preLayout_extraInitializers);
+@@ -257,11 +252,18 @@
+         #prevItemLinked = new LinkedList();
+         #keyItemMap = new Map();
+         #initState;
+-        #updateState = __runInitializers(this, _private_updateState_initializers, () => {
+-            if (this.infinite)
+-                this.#setState({ ...this.#initState });
+-        });
+-        #initMap = (__runInitializers(this, _private_updateState_extraInitializers), __runInitializers(this, _private_initMap_initializers, () => {
++        #canRestoreWindow(keys) {
++            if (!keys.length)
++                return false;
++            let node = this.#itemLinked.find(keys[0]);
++            for (const key of keys) {
++                if (node?.value !== key)
++                    return false;
++                node = node.next;
++            }
++            return true;
++        }
++        #initMap = __runInitializers(this, _private_initMap_initializers, () => {
+             if (!this.infinite)
+                 return;
+             this.#prevItemLinked = this.#itemLinked;
+@@ -272,10 +274,18 @@
+                 this.#keyItemMap.set(key, item);
+                 this.#itemLinked.add(key);
+             });
+-        }));
++        });
+         #updateItem = (__runInitializers(this, _private_initMap_extraInitializers), __runInitializers(this, _private_updateItem_initializers, ([items], oldDeps) => {
+             if (!this.infinite)
+                 return;
++            // Restore after the key map is ready, before the initial layout resets the spacers.
++            if (!oldDeps && this.#initState) {
++                if (this.#canRestoreWindow(this.#initState.renderList)) {
++                    this.#setState(this.#initState);
++                    return;
++                }
++                this.#initState = undefined;
++            }
+             if (oldDeps && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
+                 // 同序追加
+                 this.#appendItems(items, oldDeps.at(0));

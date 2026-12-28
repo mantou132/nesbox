@@ -50,13 +50,15 @@ const style = css`
 `;
 
 // 只缓存 all 列表，不然串数据
-let persistentState: PersistentState | undefined;
+let savedList: { key: string; state: PersistentState } | undefined;
+
+const listKey = () => JSON.stringify([i18n.currentLanguage, routeStore.path, String(routeStore.query)]);
 
 @customElement('m-game-list')
 @adoptedStyle(style)
 @connectStore(store)
 @connectStore(routeStore)
-@connectStore(history.store)
+@connectStore(navigationStore)
 export class MGameListElement extends GemElement {
   @boolattribute favorite: boolean;
   @boolattribute recent: boolean;
@@ -146,10 +148,22 @@ export class MGameListElement extends GemElement {
     }
   };
 
-  @effect(() => [history.getParams().path])
-  #updatePersistentState = () => {
-    if (this.all) {
-      persistentState = this.#listRef.value?.persistentState;
+  get #initialState() {
+    return this.all && savedList?.key === listKey() ? savedList.state : undefined;
+  }
+
+  @effect(() => [navigationStore.pending])
+  #rememberPosition = () => {
+    const list = this.#listRef.value;
+    if (!this.all || !list?.isConnected) return;
+
+    if (navigationStore.pending) {
+      if (routeStore.path !== history.getParams().path) {
+        savedList = { key: listKey(), state: list.persistentState };
+      }
+    } else if (this.#initialState && !list.scrollContainer.scrollTop) {
+      // 应用内返回会创建新的历史记录，Gemkit 在列表挂载后将它滚到顶部。
+      list.scrollContainer.scrollTop = this.#initialState.scrollTop;
     }
   };
 
@@ -243,7 +257,7 @@ export class MGameListElement extends GemElement {
         .infinite=${this.all}
         .getKey=${this.#getKey}
         .renderItem=${this.#renderItem}
-        .persistentState=${this.all ? persistentState : undefined}
+        .persistentState=${this.#initialState}
       ></dy-list>
     `;
   };
