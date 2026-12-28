@@ -1,3 +1,4 @@
+import { state } from '@mantou/gem';
 import { Button, type Nes, Player } from '@mantou/nes';
 import { changeLoading, waitLoading } from 'duoyun-ui/elements/wait';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';

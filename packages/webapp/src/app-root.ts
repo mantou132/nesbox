@@ -1,5 +1,5 @@
 import { addListener, history, QueryString } from '@mantou/gem';
-import { createPath } from '@mantou/gem/elements/route';
+import { createPath, matchPath } from '@mantou/gem/elements/route';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
 import {
@@ -101,14 +101,26 @@ export class AppRootElement extends GemElement {
   #enterRoom = () => {
     const rid = configure.user?.playing?.id;
     if (rid) {
-      history.replace({
-        path: createPath(routes.room, { params: { [paramKeys.ROOM_ID]: String(rid) } }),
-        query: new QueryString({ [queryKeys.ROOM_FROM]: history.getParams().path }),
-      });
+      const path = createPath(routes.room, { params: { [paramKeys.ROOM_ID]: String(rid) } });
+      const from = history.getParams().path;
+      if (from !== path) {
+        history.replace({ path, query: new QueryString({ [queryKeys.ROOM_FROM]: from }) });
+      }
 
       this.addEventListener('dragover', this.#stopPropagation);
       return () => this.removeEventListener('dragover', this.#stopPropagation);
     }
+  };
+
+  // 房间模块加载失败时也能在离开房间后返回来源页。
+  @effect(() => [configure.user?.id, configure.user?.playing?.id, history.getParams().path])
+  #exitRoom = () => {
+    const { path, query } = history.getParams();
+    if (!configure.user || configure.user.playing || !matchPath(routes.room.pattern, path)) return;
+
+    const from = query.get(queryKeys.ROOM_FROM) || '';
+    const canReturn = [routes.favorites, routes.rooms, routes.game].some((route) => matchPath(route.pattern, from));
+    history.replace({ path: canReturn ? from : createPath(routes.games) });
   };
 
   @mounted()

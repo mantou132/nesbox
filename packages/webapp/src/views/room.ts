@@ -1,10 +1,10 @@
-import { history, QueryString } from '@mantou/gem';
+import { QueryString } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { DuoyunWakeLockBaseElement } from 'duoyun-ui/elements/base/wake-lock';
 import { ContextMenu } from 'duoyun-ui/elements/contextmenu';
 import type { DuoyunInputElement } from 'duoyun-ui/elements/input';
 import { Modal } from 'duoyun-ui/elements/modal';
-import { createPath, matchPath } from 'duoyun-ui/elements/route';
+import { createPath } from 'duoyun-ui/elements/route';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { hash } from 'duoyun-ui/lib/encode';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
@@ -351,15 +351,10 @@ export class PRoomElement extends DuoyunWakeLockBaseElement {
   });
 
   @effect((i) => [i.#playing])
-  #updatePath = () => {
+  #onPlayingChange = () => {
     if (configure.user && !this.#playing) {
       this.#autoSave();
       ContextMenu.close();
-      const roomFrom = history.getParams().query.get(queryKeys.ROOM_FROM) || '';
-      const returnPath = [routes.favorites, routes.rooms, routes.game].some((route) =>
-        matchPath(route.pattern, roomFrom),
-      );
-      history.replace({ path: returnPath ? roomFrom : createPath(routes.games) });
     } else {
       if (!mediaQuery.isPhone) this.#openTours();
       const timer = window.setInterval(this.#uploadScreenshot, 10000);
