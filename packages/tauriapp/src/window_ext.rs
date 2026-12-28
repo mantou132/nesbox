@@ -81,7 +81,7 @@ impl WindowExt for Window {
     }
 
     fn set_transparent_titlebar(&self) {
-        use cocoa::appkit::{NSWindow, NSWindowTitleVisibility};
+        use cocoa::appkit::{NSWindow, NSWindowTitleVisibility, NSWindowToolbarStyle};
 
         unsafe {
             let id = self.ns_window().unwrap() as cocoa::base::id;
@@ -97,6 +97,15 @@ impl WindowExt for Window {
                 }
                 ToolbarThickness::Medium => {
                     id.setTitleVisibility_(NSWindowTitleVisibility::NSWindowTitleHidden);
+                    // Keep the traffic lights close to the corner of our 38px title bar.
+                    // Toolbar styles are available starting with macOS 11.
+                    let supports_style: cocoa::base::BOOL =
+                        msg_send![id, respondsToSelector: sel!(setToolbarStyle:)];
+                    if supports_style == cocoa::base::YES {
+                        id.setToolbarStyle_(
+                            NSWindowToolbarStyle::NSWindowToolbarStyleUnifiedCompact,
+                        );
+                    }
                     id.setToolbar_(msg_send![class!(NSToolbar), new]);
                 }
                 ToolbarThickness::Thin => {
