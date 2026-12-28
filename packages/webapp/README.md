@@ -33,7 +33,7 @@ Serve `dist/web` as the static site. Gemkit prerenders the website under
 `gemkit-lang` cookie and browser preferences. Use `dy-link` with the route pattern
 to navigate between the site and the app without reloading.
 Routes under `src/pages/(app)` render in the browser. Rewrite direct visits to
-`/game/:gid` and `/room/:rid` to `/200.html` as shown in the root `vercel.json`.
+`/game/:gid` and `/room/:rid` to `/200.html` as shown in `packages/webapp/vercel.json`.
 
 ## env
 
