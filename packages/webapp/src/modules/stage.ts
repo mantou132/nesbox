@@ -277,11 +277,12 @@ export class MStageElement extends GemElement {
   #loadRom = async () => {
     this.#gameInstance = undefined;
     this.hostRomBuffer = undefined;
-    this.#abortController = new AbortController();
+    const controller = new AbortController();
+    this.#abortController = controller;
 
     try {
       const url = new URL(this.#rom!);
-      let romBuffer = (await progressFetch(getCDNSrc(this.#rom!), { signal: this.#abortController.signal })).buffer;
+      let romBuffer = (await progressFetch(getCDNSrc(this.#rom!), { signal: controller.signal })).buffer;
       let filename = url.pathname.split('/').pop()!;
 
       // 街机模拟器依赖 zip 档文件名，所以不能修改文件名
@@ -310,7 +311,7 @@ export class MStageElement extends GemElement {
         this.hostRomBuffer = romBuffer;
       }
     } catch (err) {
-      if (err?.name === 'AbortError') throw err;
+      if (controller.signal.aborted && err?.name === 'AbortError') return;
       logger.error(err);
       throw new Error(typeof err === 'string' ? err : 'ROM load fail');
     }

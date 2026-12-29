@@ -252,6 +252,7 @@ export class MNavElement extends GemElement {
         class="icon"
         tabindex="0"
         @keydown=${commonHandle}
+        data-cy="search"
         .element=${icons.search}
         @click=${toggleSearchState}
       ></dy-use>

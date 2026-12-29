@@ -2,7 +2,8 @@
   "name": "e2e",
   "version": "0.0.1",
   "scripts": {
-    "test": "cypress open"
+    "test": "cypress run",
+    "open": "cypress open"
   },
   "devDependencies": {
     "@nesbox/config": "^0.0.1",
