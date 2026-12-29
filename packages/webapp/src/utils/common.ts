@@ -6,10 +6,8 @@ import { formatTraffic } from 'duoyun-ui/lib/number';
 import { Time } from 'duoyun-ui/lib/time';
 import type { ValueOf } from 'duoyun-ui/lib/types';
 import { configure } from 'src/configure';
-import { githubIssue, type queryKeys } from 'src/constants';
+import type { queryKeys } from 'src/constants';
 import { logger } from 'src/logger';
-
-import { getCorSrc } from './url';
 
 export const setViewTransitionName = (ele: HTMLElement | null, name: string) => {
   if (ele instanceof HTMLElement) {
@@ -22,14 +20,6 @@ export const isValidGameFile = (filename: string) => /\.(js|nes|wasm|zip|swf)$/i
 export const getAvatar = (username?: string) => {
   if (!username) return '';
   return `https://api.dicebear.com/5.x/pixel-art/svg?seed=${encodeURIComponent(username)}&backgroundColor=c0aede`;
-};
-
-export const getGithubGames = async (s: string) => {
-  const search = `${githubIssue}?q=is%3Aissue+label%3Agame+${encodeURIComponent(s.replaceAll(' ', '+'))}`;
-  const text = await (await fetch(getCorSrc(search))).text();
-  const domParse = new DOMParser();
-  const doc = domParse.parseFromString(text, 'text/html');
-  return [...doc.querySelectorAll('[aria-label=Issues] a[id^=issue]')] as HTMLAnchorElement[];
 };
 
 export const getTempText = (html: TemplateResult) => {

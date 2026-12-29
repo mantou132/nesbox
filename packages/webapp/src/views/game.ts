@@ -1,15 +1,22 @@
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
-import { waitLoading } from 'duoyun-ui/elements/wait';
+import { isMtApp } from '@nesbox/mtapp';
 import { formatDuration, Time } from 'duoyun-ui/lib/time';
 import { configure } from 'src/configure';
-import { githubIssue } from 'src/constants';
+import { githubIssue, githubRepo } from 'src/constants';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { getRecord } from 'src/services/api';
 import { getComments } from 'src/services/guest-api';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
-import { getGithubGames } from 'src/utils/common';
+
+async function findGameIssue(name: string, query: string) {
+  const params = new URLSearchParams({ q: `repo:${githubRepo} ${query}` });
+  const res = await fetch(`https://api.github.com/search/issues?${params}`, { signal: AbortSignal.timeout(5000) });
+  if (!res.ok) return;
+  const { items }: { items: { title: string; html_url: string }[] } = await res.json();
+  return items.find((issue) => issue.title === name)?.html_url;
+}
 
 const style = css`
   :scope {
@@ -64,15 +71,17 @@ export class PGameElement extends GemElement {
   }
 
   #edit = async () => {
-    if (this.#game) {
-      const { name } = this.#game;
-      const links = await waitLoading(getGithubGames(name));
-      const link = links.find((e) => e.textContent === name);
-      if (link) {
-        open(new URL(githubIssue).origin + new URL(link.href).pathname);
-      } else {
-        open(githubIssue);
-      }
+    if (!this.#game) return;
+    const { name } = this.#game;
+    const q = `is:issue label:game in:title "${name}"`;
+    const fallback = `${githubIssue}?${new URLSearchParams({ q })}`;
+    // Browsers require user activation to open a tab. Native shells open URLs directly.
+    const tab = window.__TAURI__ || isMtApp ? null : open();
+    const url = await findGameIssue(name, q).catch(() => undefined);
+    if (tab) {
+      tab.location.replace(url || fallback);
+    } else {
+      open(url || fallback);
     }
   };
 

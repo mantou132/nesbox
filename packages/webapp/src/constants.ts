@@ -12,7 +12,8 @@ export const isTauriWinApp = navigator.appName === 'nesbox-windows';
 export const isApp = window.__TAURI__ || mediaQuery.isPWA || isMtApp;
 export const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
-export const githubUrl = 'https://github.com/mantou132/nesbox';
+export const githubRepo = 'mantou132/nesbox';
+export const githubUrl = `https://github.com/${githubRepo}`;
 export const githubIssue = `${githubUrl}/issues`;
 export const githubRelease = `${githubUrl}/releases`;
 
