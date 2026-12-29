@@ -147,6 +147,22 @@ test('invites a second player from favorites and synchronizes the room', async (
   await expectFrame(guest, 0, 255);
   await guest.keyboard.up('k');
   await expectFrame(host, 0, 0);
+  await guest.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', {
+      value: async (report: string) => sessionStorage.setItem('diagnostics', report),
+    });
+  });
+  await guest.locator('nesbox-ping button').click();
+  const report = await guest.evaluate(() => JSON.parse(sessionStorage.getItem('diagnostics')!));
+  expect(report.samples).toContainEqual(
+    expect.objectContaining({
+      path: 'direct',
+      pingMs: expect.any(Number),
+      hostQueueBytes: expect.any(Number),
+      clientQueueBytes: expect.any(Number),
+    }),
+  );
+  expect(report.samples.at(-1).connection).toBeGreaterThan(1);
   await guest.getByTestId('back').click();
   await expect(guest).toHaveURL('/games');
   await expect(host.locator('m-room-player-list')).not.toContainText(recipient.username);

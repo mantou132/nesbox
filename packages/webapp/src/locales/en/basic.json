@@ -101,6 +101,7 @@
   "page.notFound.detail": "The page you visited was not found,$1<Click> to return to the homepage",
   "page.notFound.title": "No Found",
   "page.privacy.title": "Privacy Policy",
+  "page.room.copyDiagnostics": "Copy network diagnostics",
   "page.room.emptyRole": "None",
   "page.room.enterRoomMsg": "$1 enter the room",
   "page.room.kickOutRole": "Remove",

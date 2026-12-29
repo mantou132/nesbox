@@ -114,6 +114,7 @@ export class RoleAnswer extends ChannelMessageBase {
 export class Ping extends ChannelMessageBase {
   type = ChannelMessageType.PING;
 
+  hostQueueBytes?: number;
   prevPing?: number;
   constructor(prevPing?: number) {
     super();

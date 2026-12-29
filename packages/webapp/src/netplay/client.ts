@@ -11,11 +11,13 @@ import {
   RTCBasic,
   TextMsg,
 } from 'src/netplay/common';
+import { NetplayDiagnostics } from 'src/netplay/diagnostics';
 import { sendSignal } from 'src/services/api';
 
-export const pingStore = createState<{ ping?: number }>({});
+export const pingStore = createStore<{ ping?: number; diagnostics?: NetplayDiagnostics }>({});
 
 export class RTCClient extends RTCBasic {
+  #diagnostics = new NetplayDiagnostics();
   #host = 0;
   #restartTimer = 0;
   #pingTimer = 0;
@@ -64,15 +66,20 @@ export class RTCClient extends RTCBasic {
       const textMsg = new TextMsg(['page.room.enterRoomMsg', configure.user!.nickname]).toSystemRole();
       this.send(textMsg);
 
+      this.#diagnostics.connected();
+      pingStore({ diagnostics: this.#diagnostics });
       this.#sendPing();
     };
     channel.onmessage = ({ data }: MessageEvent<string | ArrayBuffer>) => {
       if (typeof data === 'string') {
         const msg = JSON.parse(data) as ChannelMessage;
         switch (msg.type) {
-          case ChannelMessageType.PING:
-            pingStore({ ping: Date.now() - msg.timestamp });
+          case ChannelMessageType.PING: {
+            const ping = Date.now() - msg.timestamp;
+            this.#diagnostics.reply(ping, (msg as Ping).hostQueueBytes);
+            pingStore({ ping });
             break;
+          }
           case ChannelMessageType.ROLE_ANSWER:
             this.roles = (msg as RoleAnswer).roles;
             this.emitMessage(msg);
@@ -82,7 +89,7 @@ export class RTCClient extends RTCBasic {
             break;
         }
       } else {
-        // compressed frame
+        this.#diagnostics.frame(data.byteLength);
         this.emitMessage(data);
       }
     };
@@ -118,6 +125,7 @@ export class RTCClient extends RTCBasic {
   };
 
   #sendPing = () => {
+    this.channelMap.forEach((channel, conn) => this.#diagnostics.sample(conn, channel));
     this.send(new Ping(pingStore.ping), false);
     this.#pingTimer = window.setTimeout(this.#sendPing, 1000);
   };
@@ -149,6 +157,6 @@ export class RTCClient extends RTCBasic {
 
     clearTimeout(this.#restartTimer);
     clearTimeout(this.#pingTimer);
-    pingStore({ ping: undefined });
+    pingStore({ ping: undefined, diagnostics: undefined });
   };
 }
