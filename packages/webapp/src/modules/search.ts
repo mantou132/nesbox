@@ -351,9 +351,11 @@ export class MSearchElement extends GemElement {
 
   @mounted()
   #init = () => {
-    import('src/i18n/help').then(({ helpI18n }) => {
+    import('src/i18n/help').then(async ({ helpI18n }) => {
+      await helpI18n.ready;
       const resources = helpI18n.resources[helpI18n.currentLanguage] || {};
       this.#helpMessages = Object.values(resources);
+      if (configure.searchCommand === SearchCommand.HELP) this.#state({ result: this.#genOptions() });
     });
 
     if (i18n.currentLanguage.startsWith('zh-')) {

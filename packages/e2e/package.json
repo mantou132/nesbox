@@ -1,14 +1,14 @@
 {
   "name": "e2e",
   "version": "0.0.1",
+  "private": true,
   "scripts": {
-    "test": "cypress open"
+    "test": "playwright test",
+    "open": "playwright test --ui"
   },
   "devDependencies": {
     "@nesbox/config": "^0.0.1",
-    "@types/cypress-dotenv": "3.0.0",
-    "cypress": "^15.12.0",
-    "cypress-dotenv": "^3.0.0",
-    "cypress-wait-until": "^3.0.2"
+    "@playwright/test": "1.66.1",
+    "jszip": "^3.10.0"
   }
 }
