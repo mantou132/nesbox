@@ -60,13 +60,13 @@ pub fn set_badge(count: i32) -> Result<(), String> {
         };
 
         let xml = XmlDocument::new().unwrap();
-        xml.LoadXml(format!(r#"<badge value="{}"/>"#, count))
+        xml.LoadXml(&format!(r#"<badge value="{count}"/>"#).into())
             .unwrap();
 
-        let badge = BadgeNotification::CreateBadgeNotification(xml).unwrap();
+        let badge = BadgeNotification::CreateBadgeNotification(&xml).unwrap();
 
         BadgeUpdateManager::CreateBadgeUpdaterForApplication()
-            .map(|badge_updater| badge_updater.Update(badge).unwrap())
+            .map(|badge_updater| badge_updater.Update(&badge).unwrap())
             .map_err(|err| err.message().to_string())?;
     }
     Ok(())
