@@ -1,53 +1,65 @@
-name: Publish
+name: Build desktop release
 
 on:
   push:
-    branches:
-      - release
+    branches: [release]
+
+permissions:
+  contents: read
 
 jobs:
-  publish-tauri:
-    permissions: write-all
-
+  build:
     strategy:
       fail-fast: false
       matrix:
-        platform: [macos-latest, ubuntu-latest, windows-latest]
-
+        # Tauri 1 needs WebKitGTK 4.0 on Linux.
+        platform: [macos-15, ubuntu-22.04, windows-2022]
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
+          persist-credentials: false
 
-      - name: setup node
-        uses: actions/setup-node@v1
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22.x
+          node-version: 22
 
-      - name: install Rust stable
-        uses: actions-rs/toolchain@v1
-        with:
-          toolchain: stable
-
-      - uses: Swatinem/rust-cache@v1
-
-      - name: install dependencies (ubuntu only)
-        if: matrix.platform == 'ubuntu-latest'
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev webkit2gtk-4.0 libappindicator3-dev librsvg2-dev patchelf libasound2-dev
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libfuse2
 
-      - uses: mantou132/tauri-action@cors-anywhere
+      - name: Install macOS targets
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Tauri 1 CLI
+        run: npm install -g @tauri-apps/cli@1.6.3
+
+      - name: Build and sign updater bundles
+        working-directory: packages/tauriapp
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
           TAURI_KEY_PASSWORD: ""
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: tauri build ${{ runner.os == 'macOS' && '--target universal-apple-darwin' || '' }}
+
+      # Keep the current release live until all three platforms have been verified.
+      - uses: actions/upload-artifact@v4
         with:
-          projectPath: "./packages/tauriapp"
-          tagName: v__VERSION__
-          releaseName: v__VERSION__
-          releaseBody: ""
-          corsAnywhere: "https://files.xianqiao.wang"
-          releaseDraft: false
-          prerelease: false
+          name: NESBox-${{ runner.os }}
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            target/**/release/bundle/**/*.dmg
+            target/**/release/bundle/**/*.deb
+            target/**/release/bundle/**/*.AppImage
+            target/**/release/bundle/**/*.msi
+            target/**/release/bundle/**/*-setup.exe
+            target/**/release/bundle/**/*.tar.gz
+            target/**/release/bundle/**/*.zip
+            target/**/release/bundle/**/*.sig
