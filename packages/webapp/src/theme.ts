@@ -5,33 +5,31 @@ import { darkTheme, theme as duoyunTheme } from 'duoyun-ui/lib/theme';
 import { i18n } from 'src/i18n/basic';
 
 export const themeNames = {
-  get default() {
-    return i18n.get('enum.theme.default');
+  get retro() {
+    return i18n.get('enum.theme.retro');
   },
   get punk() {
     return i18n.get('enum.theme.punk');
   },
-  get retro() {
-    return i18n.get('enum.theme.retro');
-  },
 };
 
 export type ThemeName = keyof typeof themeNames;
+export const defaultTheme: ThemeName = 'retro';
 
-const defaultTheme = {
+const retroTheme = {
   ...darkTheme,
-  primaryColor: '#4adf67',
-  highlightColor: '#ffffff',
-  textColor: '#f5f7ff',
-  describeColor: '#aab6d5',
-  backgroundColor: '#101528',
-  lightBackgroundColor: '#18213a',
-  hoverBackgroundColor: '#253252',
-  borderColor: '#303958',
-  disabledColor: '#39425c',
-  titleBarColor: '#0b1020',
-  imageFilter: 'none',
-  maskAlpha: '0.4',
+  primaryColor: '#ef9017',
+  highlightColor: '#f4e6d9',
+  textColor: '#f4e6d9',
+  describeColor: '#817971',
+  backgroundColor: '#141310',
+  lightBackgroundColor: '#1e1e1a',
+  hoverBackgroundColor: '#2f2f2a',
+  borderColor: '#515151',
+  disabledColor: '#333',
+  titleBarColor: '#000',
+  imageFilter: 'grayscale(0.1) contrast(90%) saturate(90%)',
+  maskAlpha: '0.5',
   // same of light/dark
   // https://spectrum.adobe.com/page/color/#Semantic-colors
   informativeColor: '#2680eb',
@@ -49,6 +47,7 @@ const defaultTheme = {
 };
 
 const punkTheme = {
+  ...retroTheme,
   primaryColor: '#d4580e',
   highlightColor: '#fdfefe',
   textColor: '#ffe31d',
@@ -63,37 +62,13 @@ const punkTheme = {
   maskAlpha: '0.6',
 };
 
-const retroTheme = {
-  primaryColor: '#ef9017',
-  highlightColor: '#f4e6d9',
-  textColor: '#f4e6d9',
-  describeColor: '#817971',
-  backgroundColor: '#141310',
-  lightBackgroundColor: '#1e1e1a',
-  hoverBackgroundColor: '#2f2f2a',
-  borderColor: '#515151',
-  disabledColor: '#333',
-  titleBarColor: '#000',
-  imageFilter: 'grayscale(0.1) contrast(90%) saturate(90%)',
-  maskAlpha: '0.5',
-};
+const themes = { retro: retroTheme, punk: punkTheme };
 
-export const theme = createTheme({ ...defaultTheme });
-
+export const theme = createTheme({ ...themes[defaultTheme] });
 export const themeStore = getThemeStore(theme);
 
 export function applyTheme(name: ThemeName) {
-  switch (name) {
-    case 'punk':
-      theme(punkTheme);
-      break;
-    case 'retro':
-      theme(retroTheme);
-      break;
-    case 'default':
-      theme(defaultTheme);
-      break;
-  }
+  theme(themes[name]);
   duoyunTheme(themeStore);
 }
 

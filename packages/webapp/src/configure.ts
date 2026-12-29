@@ -12,7 +12,7 @@ import {
 } from 'src/constants';
 import type { GetAccountQuery } from 'src/generated/graphql';
 import type { LoginMutation } from 'src/generated/guestgraphql';
-import { applyTheme, type ThemeName } from 'src/theme';
+import { applyTheme, defaultTheme, type ThemeName, themeNames } from 'src/theme';
 
 export const defaultKeybinding = {
   Reset: 'r',
@@ -185,7 +185,7 @@ export const { store: configure, saveStore: saveConfigure } = createCacheStore<C
   localStorageKeys.CONFIGURE_LOCAL_STORAGE_KEY,
   {
     windowHasFocus: document.hasFocus(),
-    theme: 'default',
+    theme: defaultTheme,
   },
   { cacheExcludeKeys: ['openNesFile'] },
 );
@@ -238,6 +238,8 @@ export const navStore = createStore({
   room: false,
 });
 
+// Older installations may still have the removed "default" theme in local storage.
+if (!Object.hasOwn(themeNames, configure.theme)) configure({ theme: defaultTheme });
 applyTheme(configure.theme);
 
 export function changeTheme(theme: ThemeName) {

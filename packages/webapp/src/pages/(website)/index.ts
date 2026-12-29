@@ -12,6 +12,7 @@ const style = css`
     background:
       url("/website/sky.svg") center bottom / auto 100% repeat-x,
       linear-gradient(${theme.backgroundColor} 32%, ${theme.lightBackgroundColor} 100%);
+    background-blend-mode: luminosity;
   }
   .hero {
     display: grid;
@@ -34,7 +35,8 @@ const style = css`
     content: "";
     position: absolute;
     inset: -10% -5%;
-    background: radial-gradient(#2d627c, transparent 70%);
+    opacity: 0.35;
+    background: radial-gradient(${theme.primaryColor}, transparent 70%);
     z-index: -1;
   }
   .screen img {
@@ -44,8 +46,8 @@ const style = css`
     border: 0.55rem solid ${theme.borderColor};
     border-radius: ${theme.normalRound};
     box-shadow:
-      0 6px #080b18,
-      0 0 0 2px #55607d;
+      0 6px ${theme.titleBarColor},
+      0 0 0 2px ${theme.describeColor};
   }
   section {
     border-top: 1px solid ${theme.borderColor};

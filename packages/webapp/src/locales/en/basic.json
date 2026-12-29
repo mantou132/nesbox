@@ -35,7 +35,6 @@
   "enum.gameSeries.streetFighter": "Street Fighter",
   "enum.gameSeries.tank": "Tank",
   "enum.gameSeries.tmnt": "TMNT",
-  "enum.theme.default": "Default",
   "enum.theme.punk": "Punk",
   "enum.theme.retro": "Retro",
   "enum.videoFilter.default": "Default",
