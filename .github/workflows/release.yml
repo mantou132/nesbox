@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         # Tauri 1 needs WebKitGTK 4.0 on Linux.
-        platform: [macos-15, ubuntu-22.04, windows-2022]
+        platform: [macos-latest, ubuntu-22.04, windows-2022]
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v5
