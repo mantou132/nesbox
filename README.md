@@ -38,7 +38,7 @@ NESBox is an open-source platform for playing retro games online with friends.
 
 ## Publishing games
 
-See [the game submission guide](./PUBLISH_GAME.md) (Chinese).
+[Submit a game](https://github.com/mantou132/nesbox/issues/new?template=add_game.md) with a cover image, screenshots, a game description and a playable ZIP. See the [submission guide](./PUBLISH_GAME.md) (Chinese) for an example and packaging instructions.
 
 ## Contributing
 
