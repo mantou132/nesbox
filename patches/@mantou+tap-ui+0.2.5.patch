@@ -80,3 +80,38 @@ diff --git a/node_modules/@mantou/tap-ui/elements/list.js b/node_modules/@mantou
              if (oldDeps && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
                  // 同序追加
                  this.#appendItems(items, oldDeps.at(0));
+diff --git a/node_modules/@mantou/tap-ui/elements/dialog.js b/node_modules/@mantou/tap-ui/elements/dialog.js
+--- a/node_modules/@mantou/tap-ui/elements/dialog.js
++++ b/node_modules/@mantou/tap-ui/elements/dialog.js
+@@ -34,9 +34,10 @@
+ };
+ import { adoptedStyle, attribute, boolattribute, connectStore, customElement, effect, emitter, memo, part, property, shadow, slot, state, } from '@mantou/gem/lib/decorators';
+ import { createRef, css, GemElement, html, TemplateResult } from '@mantou/gem/lib/element';
+-import { styled } from '@mantou/gem/lib/utils';
++import { addListener, styled } from '@mantou/gem/lib/utils';
+ import { commonAnimationOptions, fadeIn, fadeOut, slideInUp } from '../lib/animations';
+ import { setBodyInert } from '../lib/element';
++import { hotkeys } from '../lib/hotkeys';
+ import { locale } from '../lib/locale';
+ import { theme } from '../lib/theme';
+ import { DyPromise, ignoredPromiseReasonSet } from '../lib/utils';
+@@ -417,11 +418,15 @@
+                 this.closing = !this.open;
+         });
+         #closeWatcher = (__runInitializers(this, _private_updateState_extraInitializers), __runInitializers(this, _private_closeWatcher_initializers, () => {
+-            if (!this.open || typeof CloseWatcher === 'undefined')
++            if (!this.open)
+                 return;
+-            const watcher = new CloseWatcher();
+-            watcher.addEventListener('close', this.#close);
+-            return () => watcher.destroy();
++            const removeKeydown = addListener(this, 'keydown', hotkeys({ esc: this.#close }, { stopPropagation: true }));
++            const watcher = typeof CloseWatcher === 'undefined' ? undefined : new CloseWatcher();
++            watcher?.addEventListener('close', this.#close);
++            return () => {
++                removeKeydown();
++                watcher?.destroy();
++            };
+         }));
+         #animation = (__runInitializers(this, _private_closeWatcher_extraInitializers), __runInitializers(this, _private_animation_initializers, async () => {
+             if (this.open) {
