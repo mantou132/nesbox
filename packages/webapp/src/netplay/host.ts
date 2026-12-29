@@ -160,7 +160,7 @@ export class RTCHost extends RTCBasic {
     if (!frame.length) return;
     this.channelMap.forEach((channel) => {
       // Wait for client to send ping
-      if (!channel.clientPrevPing) return;
+      if (channel.clientPrevPing === undefined) return;
 
       if (configure.user?.settings.video.rtcImprove === RTCTransportType.CLIP) {
         channel.send(frame);

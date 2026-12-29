@@ -8,7 +8,7 @@
     "build:dev": "rsbuild build --mode development",
     "typecheck": "gemkit sync && tsc --noEmit",
     "preview": "gemkit start --port 3003",
-    "test": "cypress open",
+    "test": "yarn --cwd ../e2e open",
     "start": "rsbuild dev",
     "start:mt": "rsbuild dev --env-mode mt",
     "cf:deploy": "wrangler deploy",
