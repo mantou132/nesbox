@@ -1,27 +1,21 @@
-import { routes } from 'src/routes';
+import { githubIssue } from 'src/constants';
+import { i18n } from 'src/i18n/basic';
 
-const style = css`
-  :scope {
-    display: flex;
-    flex-direction: column;
-    height: 80vh;
-    align-items: center;
-    width: min(90vw, 45em);
-    margin: auto;
-    text-align: center;
-  }
-`;
-@page({ title: routes.privacy.pageTitle })
-@adoptedStyle(style)
+import { pageInfo, t } from './_shared';
+import { siteStyle } from './_styles';
+
+@page(pageInfo('/privacy', 'privacy', 'privacyDesc'))
+@adoptedStyle(siteStyle)
 export default class PrivacyPage extends GemElement {
-  render = () => {
-    return html`
-      <dy-heading lang="en">Privacy Policy</dy-heading>
-      <dy-paragraph lang="en">
-        NESBox's server will save your registered account and your favorite game list, and NESBox guarantees that it
-        will not review and disclose these information. Apart from this, NESBox will not collect and request any other
-        personal data from you.
-      </dy-paragraph>
-    `;
-  };
+  @template()
+  #content = () => html`
+    <article>
+      <h1>${t('privacy')}</h1>
+      <p>${t('updated')} <time>2026-12-28</time></p>
+      <p>${t('data')}</p>
+      <p>${t('social')}</p>
+      <p>${t('storage')}</p>
+      <dy-link href=${githubIssue}>${i18n.get('menu.link.feedback')} · GitHub</dy-link>
+    </article>
+  `;
 }

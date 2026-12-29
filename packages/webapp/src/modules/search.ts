@@ -11,6 +11,7 @@ import { isIncludesString } from 'duoyun-ui/lib/utils';
 import { configure, getShortcut, SearchCommand, setSearchCommand, toggleSearchState } from 'src/configure';
 import { paramKeys } from 'src/constants';
 import { i18n } from 'src/i18n/basic';
+import { getHelpTopics, helpI18n } from 'src/i18n/help';
 import { icons } from 'src/icons';
 import { routes } from 'src/routes';
 import { AI_BASE } from 'src/services';
@@ -19,6 +20,8 @@ import { friendStore, type Game, store, toggleFriendChatState } from 'src/store'
 import { theme } from 'src/theme';
 import { getTempText, matchRoute } from 'src/utils/common';
 import { getCDNSrc } from 'src/utils/url';
+
+import { localizePath } from '$gemkit/i18n';
 
 const style = css`
   :scope {
@@ -88,8 +91,6 @@ export class MSearchElement extends GemElement {
   get _favoriteIds() {
     return new Set(store.favoriteIds);
   }
-
-  #helpMessages: string[] = [];
 
   #onChange = ({ detail }: CustomEvent<string>) => {
     const command = [SearchCommand.SELECT_GAME, SearchCommand.HELP].find((command) => detail === command);
@@ -205,11 +206,11 @@ export class MSearchElement extends GemElement {
   };
 
   #genHelpOptions = (): Option[] => {
-    const result = this.#helpMessages
-      .map((value) => {
-        if (!this.#matchSearch(value)) return;
-        const [title, desc] = value.split('\n');
+    const result = getHelpTopics()
+      .map(({ key, question, answer }) => {
+        if (!this.#matchSearch(`${question}\n${answer}`)) return;
         return {
+          onClick: () => window.open(`${localizePath(i18n.currentLanguage, '/docs')}#${key}`, '_blank', 'noopener'),
           label: html`
             <dy-alert
               style=${styleMap({
@@ -217,9 +218,9 @@ export class MSearchElement extends GemElement {
                 border: 'none',
                 padding: '0',
               })}
-              .header=${title}
+              .header=${question}
             >
-              ${desc}
+              ${answer}
             </dy-alert>
           `,
         };
@@ -351,10 +352,7 @@ export class MSearchElement extends GemElement {
 
   @mounted()
   #init = () => {
-    import('src/i18n/help').then(async ({ helpI18n }) => {
-      await helpI18n.ready;
-      const resources = helpI18n.resources[helpI18n.currentLanguage] || {};
-      this.#helpMessages = Object.values(resources);
+    helpI18n.ready.then(() => {
       if (configure.searchCommand === SearchCommand.HELP) this.#state({ result: this.#genOptions() });
     });
 

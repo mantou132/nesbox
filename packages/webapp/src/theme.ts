@@ -21,15 +21,15 @@ export type ThemeName = keyof typeof themeNames;
 const defaultTheme = {
   ...darkTheme,
   primaryColor: '#4adf67',
-  highlightColor: '#efefef',
-  textColor: '#eee',
-  describeColor: '#777',
-  backgroundColor: '#1a1a1a',
-  lightBackgroundColor: '#1e1e1e',
-  hoverBackgroundColor: '#2f2f2f',
-  borderColor: '#2d2e33',
-  disabledColor: '#333',
-  titleBarColor: '#000',
+  highlightColor: '#ffffff',
+  textColor: '#f5f7ff',
+  describeColor: '#aab6d5',
+  backgroundColor: '#101528',
+  lightBackgroundColor: '#18213a',
+  hoverBackgroundColor: '#253252',
+  borderColor: '#303958',
+  disabledColor: '#39425c',
+  titleBarColor: '#0b1020',
   imageFilter: 'none',
   maskAlpha: '0.4',
   // same of light/dark
@@ -40,23 +40,12 @@ const defaultTheme = {
   noticeColor: '#e68619',
   negativeColor: '#e34850',
   focusColor: '#2680eb',
-  normalRound: '4px',
-  smallRound: '2px',
-  gridGutter: '24px',
+  normalRound: '0',
+  smallRound: '0',
+  gridGutter: isMtApp || mediaQuery.isPhone ? '16px' : '24px',
   popupZIndex: '2147483644',
   timingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
   timingEasingFunction: 'cubic-bezier(0.16, 1, 0.29, 0.99)',
-  ...(isMtApp
-    ? {
-        normalRound: '0',
-        smallRound: '0',
-      }
-    : {}),
-  ...(isMtApp || mediaQuery.isPhone
-    ? {
-        gridGutter: '16px',
-      }
-    : {}),
 };
 
 const punkTheme = {
@@ -72,8 +61,6 @@ const punkTheme = {
   titleBarColor: '#0d0f1e',
   imageFilter: 'saturate(110%)',
   maskAlpha: '0.6',
-  normalRound: '0',
-  smallRound: '0',
 };
 
 const retroTheme = {
@@ -89,8 +76,6 @@ const retroTheme = {
   titleBarColor: '#000',
   imageFilter: 'grayscale(0.1) contrast(90%) saturate(90%)',
   maskAlpha: '0.5',
-  normalRound: '0',
-  smallRound: '0',
 };
 
 export const theme = createTheme({ ...defaultTheme });

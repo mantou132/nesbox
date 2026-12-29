@@ -1,24 +1,20 @@
-# NESBox for Android/iOS
+# NESBox for Android TV
 
-Similar to xBOX, Design [prototype](https://www.figma.com/file/XSQ8Pc5s1SBpbyqDUFzdZe/NESBox-Flutter?node-id=0%3A1)
+This directory contains the Flutter TV client for NESBox.
 
-## development
+[Design prototype](https://www.figma.com/file/XSQ8Pc5s1SBpbyqDUFzdZe/NESBox-Flutter?node-id=0%3A1)
 
-open emulator:
+## Development
+
+[Set up Flutter](https://docs.flutter.dev/get-started) and create an Android TV virtual device. List your devices and replace `your-tv-avd` with the TV device name.
 
 ```bash
-# android emulator
 $ANDROID_SDK/emulator/emulator -list-avds
-$ANDROID_SDK/emulator/emulator @avd-name
-
-# ios simulator
-/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app
+$ANDROID_SDK/emulator/emulator @your-tv-avd
 ```
 
-start:
+In another terminal, run the client from this directory.
 
 ```bash
 flutter run
 ```
-
-see [detail](https://docs.flutter.dev/get-started)

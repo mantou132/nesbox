@@ -1,35 +1,33 @@
 # NESBox
 
-[![Discord](https://img.shields.io/discord/982679663677698079?label=discord&style=flat-square)](https://discord.gg/pBkC7azY)
+[![Discord](https://img.shields.io/discord/982679663677698079?label=discord&style=flat-square)](https://discord.com/channels/982679663677698079)
 [![Twitter](https://img.shields.io/twitter/follow/nesbox_online?style=flat-square)](https://twitter.com/nesbox_online)<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
 [![All Contributors](https://img.shields.io/badge/all_contributors-2-orange.svg?style=flat-square)](#contributors-)
 
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
-**NESBox's vision is to become the preferred platform for people playing online multiplayer games, providing an excellent user experience for all its users.**
+NESBox is an open-source platform for playing retro games online with friends.
+
+[Website](https://nesbox.xianqiao.wang/) · [Play in the browser](https://nesbox.xianqiao.wang/games) · [Games and player counts](https://nesbox.xianqiao.wang/platforms) · [Player guide](https://nesbox.xianqiao.wang/docs)
 
 > if there is copyright infringement, please contact to delete
 
 ![](screenshots/homepage.png)
 
-## Feature
+## Project layout
 
-- Support multi-user connection
-- Support gamepad
-- Support pointer device(partial game)
-- Support game state restore
-- Support game cheat(partial game)
-- Support voice
-- Friend system, chat, invite
-- Internationalization
-- Run local game
+- [Web app and public site](packages/webapp/) — TypeScript, Gem and Duoyun UI. The [netplay code](packages/webapp/src/netplay/) handles multiplayer sessions over WebRTC.
+- [Server](packages/server/) — Rust, Actix, GraphQL and PostgreSQL. Manages accounts, rooms, friends, invitations and messages.
+- [Desktop client](packages/tauriapp/) — built with Tauri.
+- [TV client](packages/flutter_app/) — built with Flutter for Android TV.
+- [Example games](games/) — games built against the NESBox APIs.
 
 ## Download
 
-- [Desktop](https://nesbox.xianqiao.wang)
-- [TV/Mobile(Testing)](https://github.com/mantou132/nesbox/issues/154#issuecomment-4111284271)
+- [Desktop](https://nesbox.xianqiao.wang/download)
+- [Android TV (testing)](https://github.com/mantou132/nesbox/issues/154#issuecomment-4111284271)
 
-## Support platform
+## Supported runtimes
 
 - [NES(FC)](https://en.wikipedia.org/wiki/Nintendo_Entertainment_System)
 - [Arcade](https://en.wikipedia.org/wiki/Arcade_video_game)
@@ -38,13 +36,13 @@
 - Universal Wasm (implementing [NESBox API](https://github.com/mantou132/nesbox/blob/dev/packages/nes/utils_macro/src/lib.rs))
 - Universal JavaScript (implementing [NESBox Sandbox API](https://github.com/mantou132/nesbox/blob/dev/packages/sandbox/types.d.ts))
 
-## Publish game to NESBox
+## Publishing games
 
-See the guide([Chinese](./PUBLISH_GAME.md))
+See [the game submission guide](./PUBLISH_GAME.md) (Chinese).
 
 ## Contributing
 
-See the contributing guide([Chinese](./CONTRIBUTING.md))
+See [the contributing guide](./CONTRIBUTING.md) (Chinese).
 
 ## Contributors ✨
 

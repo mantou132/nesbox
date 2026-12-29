@@ -1,341 +1,261 @@
-import { mediaQuery } from '@mantou/gem/helper/mediaquery';
-import { Toast } from 'duoyun-ui/elements/toast';
-import { waitLoading } from 'duoyun-ui/elements/wait';
-import { isMac } from 'duoyun-ui/lib/hotkeys';
-import { githubRelease } from 'src/constants';
-import { i18n, langNames } from 'src/i18n/basic';
-import { homepageI18n } from 'src/i18n/homepage';
-import bottomSvg from 'src/images/homepage/bottom.svg';
-import feature1Svg from 'src/images/homepage/feature1.svg';
-import feature2Svg from 'src/images/homepage/feature2.svg';
-import feature3Svg from 'src/images/homepage/feature3.svg';
-import leftSvg from 'src/images/homepage/left.svg';
-import rightSvg from 'src/images/homepage/right.svg';
-import { routes } from 'src/routes';
+import { i18n } from 'src/i18n/basic';
 import { theme } from 'src/theme';
-import { getCDNSrc, getCorSrc } from 'src/utils/url';
 
-const downloadSvg = raw`
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M17.707 10.708L16.293 9.29398L13 12.587V2.00098H11V12.587L7.70697 9.29398L6.29297 10.708L12 16.415L17.707 10.708Z"></path><path d="M18 18.001V20.001H6V18.001H4V20.001C4 21.103 4.897 22.001 6 22.001H18C19.104 22.001 20 21.103 20 20.001V18.001H18Z"></path>
-  </svg>
-`;
+import { buttonLink, pageInfo, play, playerOptions, preview, t } from './_shared';
+import { siteStyle } from './_styles';
 
 const style = css`
-  :scope {
+  h1 {
+    white-space: pre-line;
+  }
+  .banner {
+    background:
+      url("/website/sky.svg") center bottom / auto 100% repeat-x,
+      linear-gradient(${theme.backgroundColor} 32%, ${theme.lightBackgroundColor} 100%);
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: 4fr 5fr;
+    align-items: center;
+    gap: 4%;
+    padding: clamp(3rem, 5.6vw, 6rem) 0;
+  }
+  .hero p {
+    font-size: 1.2rem;
+    max-width: 23em;
+    margin: 1.5rem 0 2rem;
+    text-wrap: pretty;
+  }
+  .screen {
+    position: relative;
+    isolation: isolate;
+  }
+  .screen::before {
+    content: "";
+    position: absolute;
+    inset: -10% -5%;
+    background: radial-gradient(#2d627c, transparent 70%);
+    z-index: -1;
+  }
+  .screen img {
     display: block;
-    height: 100vh;
-    height: 100dvh;
-    overflow: auto;
-    scrollbar-width: thin;
-  }
-  .content {
-    max-width: 70rem;
-    padding-inline: 1rem;
-    margin: auto;
-  }
-  dy-button {
-    border-radius: 100em;
-    line-height: 1.75;
-  }
-
-  header {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: ${theme.backgroundColor};
-    overflow: hidden;
-  }
-  .bg {
-    pointer-events: none;
-  }
-  .bg .light {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(at 50% 80%, ${theme.primaryColor} 0%, transparent 50%);
-    opacity: 0.2;
-  }
-  .bg img {
-    position: absolute;
-    bottom: 0;
-    filter: hue-rotate(-100deg) opacity(0.2);
-  }
-  .bg .left {
-    left: -10%;
-    width: 40%;
-  }
-  .bg .bottom {
-    left: 0;
-    opacity: 0.6;
-    height: 100%;
-  }
-  .bg .right {
-    right: 0;
-    width: 40%;
-  }
-  nav {
-    position: relative;
     width: 100%;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-block: 1em;
+    height: auto;
+    border: 0.55rem solid ${theme.borderColor};
+    border-radius: ${theme.normalRound};
+    box-shadow:
+      0 6px #080b18,
+      0 0 0 2px #55607d;
   }
-  nav dy-link {
+  section {
+    border-top: 1px solid ${theme.borderColor};
+    padding: 3.5rem 0;
+  }
+  section .actions {
+    margin-top: 1.5rem;
+  }
+  .answer {
+    max-width: 48rem;
+  }
+  .answer h3 {
+    margin-top: 2rem;
+  }
+  .guide {
     color: inherit;
     text-decoration: none;
   }
-  .links {
-    display: inline-flex;
+  .heading {
+    display: flex;
     align-items: center;
-    gap: 1em;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
   }
-  .links dy-select {
+  ol,
+  .more {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5%;
+    list-style: none;
     padding: 0;
-    display: none;
+    margin: 2.75rem 0 0;
   }
-  .logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5em;
-    font-family: 'Common Pixel', sans-serif;
-  }
-  .logo img {
-    height: 2.5em;
-  }
-  .logo span {
-    font-size: 1.25em;
-    font-weight: bold;
-    margin-block-start: -0.15em;
-  }
-  header .main {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5em;
-    max-width: 40em;
-    font-size: 1.25em;
-    align-items: flex-start;
-    text-align: left;
-    padding-block: 1em 6em;
-  }
-  header dy-heading {
-    font-size: clamp(1.5em, 5vw, 2.5em);
-  }
-  section {
-    background: white;
-    color: ${theme.backgroundColor};
-    padding-block: 2em;
-    font-size: 1.25em;
-    overflow: hidden;
-  }
-  section .content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  section img {
-    width: min(40em, 90vw);
-    height: auto;
-  }
-  section:not(.screenshot) img {
-    box-sizing: border-box;
-    padding-inline: 2em;
-  }
-  section dy-heading {
-    color: inherit;
-    font-size: clamp(1.5em, 5vw, 2.2em);
-  }
-  section:nth-of-type(2n) {
-    background: ${theme.textColor};
-  }
-  .screenshot .content {
-    gap: 3em;
-    padding-block: 2em;
-  }
-  .screenshot dy-heading {
+  li {
     position: relative;
   }
-  .screenshot dy-button {
-    width: 100%;
-  }
-  .screenshot svg {
-    pointer-events: none;
+  ol > li:not(:last-child)::after {
+    content: "›";
     position: absolute;
-    width: calc(100% + 5em);
-    height: auto;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -90%);
-    filter: hue-rotate(160deg);
+    right: -5%;
+    top: 0;
+    color: ${theme.describeColor};
+    font-size: 2rem;
   }
-  @media (min-width: 60em) {
-    .content {
-      padding-inline: 2rem;
+  li svg {
+    display: block;
+    width: 4.5rem;
+    margin-bottom: 1.25rem;
+  }
+  b {
+    color: ${theme.primaryColor};
+    font:
+      1rem "Common Pixel",
+      monospace;
+    margin-right: 0.75rem;
+  }
+  @media (max-width: 58em) {
+    .hero,
+    ol,
+    .more {
+      grid-template-columns: 1fr;
+      gap: 2rem;
     }
-    header .main {
-      padding-block: 4em 10em;
-      align-items: center;
-      text-align: center;
+    .hero {
+      max-width: 40rem;
+      padding: 2rem 0 3rem;
     }
-    .links {
-      gap: 1.5em;
+    .hero p {
+      font-size: 1.05rem;
+      margin: 1rem 0 1.5rem;
     }
-    .links dy-select {
-      display: flex;
+    section {
+      padding: 2rem 0;
     }
-    section:not(.screenshot) .content {
-      flex-direction: row;
-      gap: 1em;
+    h1 {
+      font-size: clamp(1.8rem, 9vw, 3rem);
     }
-    section:not(.screenshot) img {
-      width: 60%;
-      flex-shrink: 0;
-      padding: 4em;
+    ol > li:not(:last-child)::after {
+      display: none;
     }
-    section:not(.screenshot):nth-of-type(2n) img {
-      order: 2;
+    li svg {
+      float: left;
+      margin: 0 1rem 2rem 0;
+      width: 3.25rem;
     }
-    .screenshot dy-button {
-      width: auto;
+    .wrap li p,
+    .more p {
+      margin-bottom: 0;
+    }
+    .hero .actions {
+      gap: 0.7rem;
+    }
+    .button {
+      font-size: 0.94rem;
+      flex: auto;
     }
   }
 `;
 
-@page({ meta: () => ({ description: homepageI18n.get('desc') }) })
+const sprites = [
+  html`<svg viewBox="0 0 36 26" aria-hidden="true">
+    <path fill="#747fcd" d="M8 1h23v3h3v17H8z" />
+    <path fill="#acbaff" d="M3 5h24v2h2v18H1V7h2z" />
+    <path fill="#343c70" d="M5 6h19v12H5zM6 21h18v4H6z" />
+    <path fill="#ffcf63" d="M13 7h3v3h4v3h-3v3h-5v-3H9v-3h4z" />
+  </svg>`,
+  html`<svg viewBox="0 0 36 26" aria-hidden="true">
+    <path fill="#64e7bc" d="M2 1h32v20H2zM15 21h6v3h5v2H10v-2h5z" />
+    <path fill="#225063" d="M5 4h26v14H5z" />
+    <path fill="#ffdf74" d="M16 6h4v3h4v4h-4v3h-4v-3h-4V9h4z" />
+  </svg>`,
+  html`<svg viewBox="0 0 36 26" aria-hidden="true">
+    <path fill="#fc9a83" d="M2 5h32v19H2z" />
+    <path fill="#ffcf68" d="M2 5h32v3h-4v3h-4v3h-4v3h-8v-3h-4v-3H6V8H2z" />
+    <path fill="#fff3ce" d="M11 3h5v2h4V3h5v2h2v5h-3v3h-3v3h-6v-3h-3v-3H9V5h2z" />
+  </svg>`,
+];
+
+@page(pageInfo('/', 'homeTitle'))
+@adoptedStyle(siteStyle)
 @adoptedStyle(style)
 export default class HomepagePage extends GemElement {
-  #download = async () => {
-    if (navigator.userAgent.includes('Android')) {
-      open(getCorSrc('https://github.com/mantou132/nesbox/releases/download/v1.0.8/nesbox.apk'));
-      return;
-    }
-    if (mediaQuery.isPhone) {
-      Toast.open('warning', homepageI18n.get('tip.homepage.notSupport'));
-      return;
-    }
-    try {
-      const latest = await waitLoading(
-        fetch(getCorSrc(`${githubRelease}/latest/download/latest-version.json?t=${Date.now()}`)).then((res) =>
-          res.json(),
-        ),
-      );
-      const platforms = Object.entries(latest.platforms as Record<string, { url: string }>);
-      const url = platforms.find(([key]) => key.startsWith(isMac ? 'darwin' : 'windows'))![1].url;
-      open(url);
-    } catch {
-      open(`${githubRelease}/latest`);
-    }
-  };
-
-  #onLangChange = ({ detail }: CustomEvent<string>) => waitLoading(i18n.setLanguage(detail));
-
-  render = () => {
-    return html`
-      <header>
-        <div class="bg" aria-hidden="true">
-          <img class="bottom" src=${bottomSvg} loading="lazy" alt="" />
-          <img class="left" src=${leftSvg} loading="lazy" alt="" />
-          <img class="right" src=${rightSvg} loading="lazy" alt="" />
-          <div class="light"></div>
-        </div>
-        <nav class="content">
-          <dy-link class="logo" href="/">
-            <img draggable="false" class="icon" src="/logo-96.png" alt="Logo" />
-            <span>${i18n.get('global.title')}</span>
-          </dy-link>
-          <div class="links">
-            <dy-select
-              borderless
-              @change=${this.#onLangChange}
-              .value=${i18n.currentLanguage}
-              .options=${Object.keys(i18n.resources).map((code) => ({
-                label: langNames[code],
-                value: code,
-              }))}
-            ></dy-select>
-            <dy-link .route=${routes.login} data-cy="login">${i18n.get('menu.account.login')}</dy-link>
+  @template()
+  #content = () => html`
+    <div class="banner">
+      <div class="wrap hero" itemscope itemtype="https://schema.org/WebApplication">
+        <meta itemprop="name" content="NESBox" />
+        <meta itemprop="applicationCategory" content="GameApplication" />
+        <div>
+          <h1>${t('headline')}</h1>
+          <p itemprop="description">${i18n.get('global.description')}</p>
+          <div class="actions">
+            ${play()}
+            ${buttonLink(
+              '/download',
+              t('download'),
+              html`<svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4" /></svg>`,
+            )}
           </div>
-        </nav>
-        <div class="content main">
-          <dy-heading lv="1">${homepageI18n.get('page.homepage.header')}</dy-heading>
-          <dy-paragraph>${homepageI18n.get('desc')}</dy-paragraph>
-          <dy-space size="large">
-            <dy-button .icon=${downloadSvg} @click=${this.#download}>
-              ${homepageI18n.get('page.homepage.downloadBtn')}
-            </dy-button>
-            <dy-link .route=${routes.games}>
-              <dy-button color=${theme.textColor}>${homepageI18n.get('page.homepage.openBtn')}</dy-button>
-            </dy-link>
-          </dy-space>
         </div>
-      </header>
-      <main>
-        ${[
-          [feature1Svg, homepageI18n.get('feature1Title'), homepageI18n.get('feature1Desc')],
-          [feature2Svg, homepageI18n.get('feature2Title'), homepageI18n.get('feature2Desc')],
-          [feature3Svg, homepageI18n.get('feature3Title'), homepageI18n.get('feature3Desc')],
-        ].map(
-          ([img, title, desc]) => html`
-            <section>
-              <div class="content">
-                <img draggable="false" src=${img} alt="feature image" width="729" height="628" />
-                <div class="feature">
-                  <dy-heading lv="2">${title}</dy-heading>
-                  <dy-paragraph>${desc}</dy-paragraph>
-                </div>
+        <div class="screen">${preview()}</div>
+      </div>
+    </div>
+    <section>
+      <div class="wrap">
+        <div class="heading">
+          <h2>${t('choose')}</h2>
+          <dy-link href="/platforms">${t('platformTitle')}</dy-link>
+        </div>
+        <div class="more">
+          ${playerOptions.map(
+            ({ href, key }) => html`
+              <div>
+                <h3><dy-link href=${href}>${t(key)}</dy-link></h3>
+                <p>${t(`${key}Desc`)}</p>
               </div>
-            </section>
-          `,
-        )}
-        <section class="screenshot">
-          <div class="content">
-            <img
-              alt="NESBox Screenshot"
-              draggable="false"
-              width="800"
-              height="530"
-              srcset=${`${getCDNSrc(
-                'https://user-images.githubusercontent.com/3841872/188081531-c0dd68b6-3603-42ae-9df0-8dad7fb211f4.png',
-              )} 1024w, ${getCDNSrc(
-                'https://user-images.githubusercontent.com/3841872/188080988-c40cc38a-26e2-4466-833d-cffb9ebc7f7f.png',
-              )} 2272w`}
-              sizes="(max-width: 1024px) 480px, 1024px"
-              src=${getCDNSrc(
-                'https://user-images.githubusercontent.com/3841872/188081531-c0dd68b6-3603-42ae-9df0-8dad7fb211f4.png',
-              )}
-            />
-            <dy-heading lv="2">
-              ${homepageI18n.get('journey')}
-              <svg width="531" height="49" viewBox="0 0 531 49" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M527.098 15.0977L530.701 13.5155C530.789 13.4276 530.789 13.3397 530.701 13.3397L527.098 11.7576L525.428 8.06592C525.428 7.97803 525.34 7.97803 525.34 8.06592L523.67 11.6697L520.066 13.3397C519.978 13.3397 519.978 13.4276 520.066 13.5155L523.67 15.0977L525.34 18.7015H525.428L527.098 15.0977Z"
-                  fill="#6ADBC6"
-                />
-                <path
-                  opacity="0.5"
-                  d="M303.575 6.4L306.975 4.9V4.7L303.575 3.3L302.075 0H301.875L300.375 3.3L297.075 4.7C296.975 4.8 296.975 4.9 297.075 4.9L300.375 6.4L301.875 9.8H302.075L303.575 6.4Z"
-                  fill="#9691FF"
-                />
-                <path
-                  d="M505.875 43.8621L510.95 41.6367C510.982 41.6007 511 41.5541 511 41.5058C511 41.4575 510.982 41.4109 510.95 41.3749L505.875 39.1495L503.598 34.0443C503.585 34.0304 503.57 34.0192 503.554 34.0116C503.537 34.004 503.518 34 503.5 34C503.482 34 503.463 34.004 503.446 34.0116C503.43 34.0192 503.415 34.0304 503.402 34.0443L501.125 39.0841L496.05 41.3749C496.018 41.4109 496 41.4575 496 41.5058C496 41.5541 496.018 41.6007 496.05 41.6367L501.125 43.8621L503.402 48.9018C503.489 49.0327 503.554 49.0327 503.598 48.9018L505.875 43.8621Z"
-                  fill="#628BF7"
-                />
-                <path
-                  d="M15.2764 34.15L22.9764 30.75C23.0294 30.75 23.0803 30.7289 23.1178 30.6914C23.1553 30.6539 23.1764 30.603 23.1764 30.55C23.1764 30.497 23.1553 30.4461 23.1178 30.4086C23.0803 30.3711 23.0294 30.35 22.9764 30.35L15.2764 26.95C15.2499 26.95 15.2244 26.9395 15.2057 26.9207C15.1869 26.902 15.1764 26.8765 15.1764 26.85L11.6764 19.15C11.6764 18.95 11.4764 18.95 11.3764 19.15L7.97639 26.85H7.87639L0.0763931 30.35C0.0271976 30.405 0 30.4762 0 30.55C0 30.6238 0.0271976 30.695 0.0763931 30.75L7.87639 34.15H7.97639L11.3764 41.95C11.4764 42.15 11.6764 42.15 11.6764 41.95L15.1764 34.25C15.1764 34.2235 15.1869 34.198 15.2057 34.1793C15.2244 34.1605 15.2499 34.15 15.2764 34.15Z"
-                  fill="#FF7ABC"
-                />
-              </svg>
-            </dy-heading>
-            <dy-button .icon=${downloadSvg} @click=${this.#download}>
-              ${homepageI18n.get('page.homepage.downloadBtn')}
-            </dy-button>
-          </div>
-        </section>
-      </main>
-      <nesbox-footer></nesbox-footer>
-    `;
-  };
+            `,
+          )}
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <div class="heading">
+          <h2><dy-link class="guide" href="/docs">${t('first')}</dy-link></h2>
+          <dy-link href="/docs#join">${t('join')}</dy-link>
+        </div>
+        <ol>
+          ${(['pick', 'host', 'invite'] as const).map(
+            (key, i) =>
+              html`<li>
+                ${sprites[i]}
+                <h3><b>0${i + 1}</b>${t(key)}</h3>
+                    <p>${t(`${key}Desc`)}</p>
+              </li>`,
+          )}
+        </ol>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <h2>${t('controls')}</h2>
+        <div class="actions">
+          ${(['pad', 'local', 'save'] as const).map((key) => html`<dy-link href=${`/docs#${key}`}>${t(key)}</dy-link>`)}
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="wrap">
+        <div class="heading">
+          <h2>${t('faq')}</h2>
+          <dy-link href="/docs#faq">${t('guide')}</dy-link>
+        </div>
+        <div class="answer">
+          <h3>${t('noInstall')}</h3>
+          <p>${t('noInstallDesc')}</p>
+          <h3>${t('localQuestion')}</h3>
+          <p>${t('localAnswer')}</p>
+        </div>
+      </div>
+    </section>
+  `;
 }

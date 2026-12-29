@@ -13,7 +13,6 @@ export default defineConfig(({ command, envMode }) => ({
       prefixDefaultLanguage: true,
       localeFile: 'basic.json',
       site: canonicalOrigin,
-      sitemap: false,
       // 部署为静态文件，`wrangler.jsonc` 是 AI 搜索 Worker 的配置
       adapter: false,
       gem: {

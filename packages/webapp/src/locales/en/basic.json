@@ -50,6 +50,7 @@
   "global.slogan": "NESBox",
   "global.sloganDesc": "I recall when I was young OH\nI will play and always having fun\nWith the neighbour next to me\nAnd we'll play until the setting sun\nTry to be The best among the others\nIn a game call the \"Spider battle\"\n......",
   "global.title": "NESBox",
+  "global.description": "NESBox is a retro multiplayer gaming platform. Play arcade, NES, Flash and indie games in your browser. Pick a multiplayer game, sign in and invite friends to your room. No app required.",
   "global.unknown": "Unknown",
   "menu.account.login": "Login",
   "menu.account.logout": "Logout \"$1\"",

@@ -16,7 +16,7 @@ The multiplayer test uses two browser contexts, real signaling and a WebRTC data
 
 ## Redesigned website
 
-The website project targets the localized guide and installer picker. Those pages are being developed separately. Set `E2E_WEBSITE_URL` to the checkout serving those pages to include the seven website cases. Release API responses are fixtures.
+The website project checks game links, localized guides and the installer picker. Set `E2E_WEBSITE_URL` to a running site. Release API responses are fixtures.
 
 ```sh
 E2E_WEBSITE_URL=http://localhost:3013 yarn --cwd packages/e2e test --project=website

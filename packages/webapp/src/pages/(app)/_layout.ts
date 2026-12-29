@@ -1,9 +1,8 @@
 import { contentsContainer } from 'duoyun-ui/lib/styles';
 import { isTauriMacApp, isTauriWinApp } from 'src/constants';
-import { i18n } from 'src/i18n/basic';
 import { theme } from 'src/theme';
 
-@layout({ meta: () => ({ description: i18n.get('global.sloganDesc') }) })
+@layout()
 @adoptedStyle(contentsContainer)
 export default class AppLayout extends GemElement {
   @template()

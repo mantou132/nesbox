@@ -1,6 +1,7 @@
 import { COMMAND } from 'src/constants';
 import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
+import { themeStore } from 'src/theme';
 
 export function genWebManifest() {
   return {
@@ -8,11 +9,11 @@ export function genWebManifest() {
     name: i18n.get('global.title') + (COMMAND === 'serve' ? '(DEV)' : ''),
     short_name: i18n.get('global.title'),
     categories: ['entertainment', 'games'],
-    description: i18n.get('global.sloganDesc').replaceAll('\n', ','),
+    description: i18n.get('global.description'),
     scope: '/',
     start_url: `${routes.games.pattern}?utm_source=web_app_manifest`,
-    background_color: 'black',
-    theme_color: 'black',
+    background_color: themeStore.backgroundColor,
+    theme_color: themeStore.titleBarColor,
     display: 'standalone',
     orientation: 'landscape',
     file_handlers: [

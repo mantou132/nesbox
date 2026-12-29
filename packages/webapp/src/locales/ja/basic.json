@@ -50,6 +50,7 @@
   "global.slogan": "NESBox",
   "global.sloganDesc": "女の子の隣のクラス\nなぜ私の窓をまだ通過していないのですか？\n口の中のスナックの漫画\n私の心の子供時代\n......",
   "global.title": "NESBox",
+  "global.description": "NESBox はレトロゲームをオンラインで遊べるサービスです。アーケード、ファミコン、Flash、インディーゲームがブラウザで動きます。アプリ不要で、ログインして部屋に友達を招待できます。",
   "global.unknown": "わからない",
   "menu.account.login": "ログイン",
   "menu.account.logout": "サインアウト “$1”",

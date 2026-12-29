@@ -30,7 +30,7 @@ const style = css`
     flex-direction: column;
     width: 80vw;
     background: ${theme.backgroundColor};
-    border-radius: 0.5em;
+    border-radius: ${theme.normalRound};
     box-sizing: border-box;
     padding: 1em;
   }

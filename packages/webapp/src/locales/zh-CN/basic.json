@@ -50,6 +50,7 @@
   "global.slogan": "NESBox",
   "global.sloganDesc": "隔壁班的那个女孩\n怎么还没经过我的窗前\n嘴里的零食手里的漫画\n心中初恋的童年\n......",
   "global.title": "NESBox",
+  "global.description": "NESBox 是复古游戏联机平台。用浏览器就能玩街机、红白机（FC）、Flash 和独立游戏，无需下载客户端。选一款多人游戏，登录开房，邀请好友一起玩。",
   "global.unknown": "未知",
   "menu.account.login": "登录",
   "menu.account.logout": "登出 “$1”",

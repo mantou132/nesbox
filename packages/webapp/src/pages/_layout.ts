@@ -1,6 +1,8 @@
+import { history } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { DuoyunDropAreaElement } from 'duoyun-ui/elements/drop-area';
 import { theme as duoyunTheme } from 'duoyun-ui/lib/theme';
+import { i18n } from 'src/i18n/basic';
 import { theme } from 'src/theme';
 
 const style = css`
@@ -30,7 +32,17 @@ const style = css`
   }
 `;
 
-@layout()
+// Gemkit prerenders only the root layout for client-only app routes.
+@layout({
+  meta: () => ({
+    description: i18n.get('global.description'),
+    robots: ['/login', '/register', '/favorites', '/ramviewer', '/emulator', '/rooms'].includes(
+      history.getParams().path,
+    )
+      ? 'noindex'
+      : undefined,
+  }),
+})
 @adoptedStyle(duoyunTheme)
 @adoptedStyle(theme)
 @adoptedStyle(style)
