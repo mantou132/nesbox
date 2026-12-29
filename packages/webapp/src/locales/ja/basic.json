@@ -99,6 +99,7 @@
   "page.login.title": "ログイン",
   "page.notFound.detail": "あなたが訪れたページは見つかりませんでした、$1<クリックしました>ホームページを返します",
   "page.notFound.title": "ページはありません",
+  "page.room.copyDiagnostics": "ネットワーク診断情報をコピー",
   "page.room.emptyRole": "なし",
   "page.room.enterRoomMsg": "$1部屋に入ります",
   "page.room.kickOutRole": "削除する",

@@ -99,6 +99,7 @@
   "page.login.title": "登錄",
   "page.notFound.detail": "您訪問的頁面沒有找到，$1<點擊>返回首頁",
   "page.notFound.title": "未找到頁面",
+  "page.room.copyDiagnostics": "複製網路診斷資訊",
   "page.room.emptyRole": "無",
   "page.room.enterRoomMsg": "$1進入房間",
   "page.room.kickOutRole": "移動到觀眾席",

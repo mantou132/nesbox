@@ -89,7 +89,7 @@ export class RTCHost extends RTCBasic {
           this.#emitAnswer();
           break;
         case ChannelMessageType.PING:
-          channel.send(data);
+          channel.send(JSON.stringify({ ...msg, hostQueueBytes: channel.bufferedAmount }));
           channel.clientPrevPing = (msg as Ping).prevPing;
           break;
       }

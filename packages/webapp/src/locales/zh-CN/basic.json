@@ -103,6 +103,7 @@
   "page.notFound.title": "未找到页面",
   "page.privacy.title": "隐私",
   "page.ram.title": "内存查看器",
+  "page.room.copyDiagnostics": "复制网络诊断信息",
   "page.room.emptyRole": "无",
   "page.room.enterRoomMsg": "$1进入房间",
   "page.room.kickOutRole": "移动到观众席",
