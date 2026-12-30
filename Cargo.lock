@@ -4673,7 +4673,7 @@ dependencies = [
 
 [[package]]
 name = "nesbox_utils"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
  "bevy",
  "bincode",
@@ -4685,7 +4685,7 @@ dependencies = [
 
 [[package]]
 name = "nesbox_utils_macro"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
  "quote",
  "syn 1.0.109",

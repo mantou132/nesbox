@@ -1,8 +1,9 @@
 [package]
 name = "nesbox_utils"
-version = "0.0.3"
+version = "0.0.4"
 edition = "2021"
-description = "Quickly develop NESBox games"
+description = "Build Bevy games for the NESBox WebAssembly runtime"
+repository = "https://github.com/mantou132/nesbox"
 license = "MIT"
 
 [lib]
@@ -11,7 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 bevy = { version = "0.10", default-features = false }
 bincode = "1.3.3"
-nesbox_utils_macro = { path = "../utils_macro", version = "0.0.3" }
+nesbox_utils_macro = { path = "../utils_macro", version = "0.0.4" }
 qoi = "0.4.0"
 rand = "0.8"
 wasm-bindgen = { version = "=0.2.100", optional = true }

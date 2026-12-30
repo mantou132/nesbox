@@ -1,8 +1,9 @@
 [package]
 name = "nesbox_utils_macro"
-version = "0.0.3"
+version = "0.0.4"
 edition = "2021"
-description = "macro provided for nesbox_utils"
+description = "Bevy game entry point for the NESBox WebAssembly runtime"
+repository = "https://github.com/mantou132/nesbox"
 license = "MIT"
 
 [lib]

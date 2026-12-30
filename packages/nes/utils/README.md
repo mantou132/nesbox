@@ -1,37 +1,45 @@
 # nesbox_utils
 
-A utils functional for developing games for the NESBox
+Build a Bevy game for NESBox as a single WebAssembly file. The SDK re-exports
+the `nesbox_bevy` macro, so only one direct dependency is needed.
 
-## Example
+## Quick start
+
+Add these sections to your game's `Cargo.toml`.
+
+```toml
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+nesbox_utils = "0.0.4"
+```
+
+Start with a blank 256 × 240 screen in `src/lib.rs`.
 
 ```rust
 use nesbox_utils::prelude::*;
 
-fn global_handle(input: Res<ButtonInput>, mut next: ResMut<NextState<AppState>>) {
-    if input.get_input(Player::One).just_pressed(Button::Reset) {
-      log!("pressed reset button!");
-    }
-}
-
 #[nesbox_bevy]
 fn create_app() -> App {
-    let mut app = create_bevy_app(256, 240, Color::default());
-
-    let mut assets_resource = app.world.get_resource_mut::<AssetsResource>().unwrap();
-    assets_resource.load_audio("select", decode_qoi_frame(include_bytes!("../assets/select-an-item.mp3.data")));
-
-    app.add_state::<AppState>().add_system(global_handle);
-
-    app
+    create_bevy_app(256, 240, Color::default())
 }
 ```
 
+```sh
+rustup target add wasm32-wasip1
+cargo build --release --target wasm32-wasip1
+```
+
+Drag the resulting `.wasm` from `target/wasm32-wasip1/release/` into the
+[NESBox emulator](https://nesbox.xianqiao.wang/emulator). When upgrading from
+0.0.3, replace the wasm-pack build step with the Cargo command above.
+
 ## NESBox ABI v1
 
-Build a `cdylib` with `cargo build --release --target wasm32-wasip1`. The
-`#[nesbox_bevy]` macro exports the initializer. See the [Gomoku build](../../../games/gomoku/README.md)
-and the [WebApp adapter](../../webapp/src/utils/wasm-game.ts).
-The macro only registers the Bevy app. The SDK's [ABI module](src/abi.rs)
+The `#[nesbox_bevy]` macro exports the initializer. See the [Gomoku build](https://github.com/mantou132/nesbox/blob/master/games/gomoku/README.md)
+and the [WebApp adapter](https://github.com/mantou132/nesbox/blob/master/packages/webapp/src/utils/wasm-game.ts).
+The macro only registers the Bevy app. The SDK's [ABI module](https://github.com/mantou132/nesbox/blob/master/packages/nes/utils/src/abi.rs)
 uses Rust method names matching the WebApp API and explicit `export_name`
 attributes to preserve the v1 binary names. The NES emulator enables the
 `wasm-bindgen` feature for its own bindings and legacy games. WASM-4 has
