@@ -38,7 +38,7 @@ if (isTauriWinApp || isTauriMacApp) {
 
 // PWA 从 manifest 直接启动 /games，独立窗口也可以访问官网。
 if ((isMtApp || window.__TAURI__) && matchRoute(routes.home)) {
-  history.replace({ path: createPath(routes.games) });
+  history.replace({ path: createPath(routes.games.pattern) });
 }
 
 checkLogin();

@@ -1246,26 +1246,26 @@
   resolved "https://registry.yarnpkg.com/@mantou/fceux/-/fceux-0.0.5.tgz#a974a886273e47bbb49bad047a9ed0f3bccccd63"
   integrity sha512-DuupPEP5I+eC6ZjtXQXbamyAnCeb+0NvJ+tFH4YQj7kJyz4pEPV7mEpzcWLQnGYsAdnvLiePlSISCZ9cFgBRxQ==
 
-"@mantou/gem-ssr@^0.1.5":
-  version "0.1.5"
-  resolved "https://registry.npmjs.org/@mantou/gem-ssr/-/gem-ssr-0.1.5.tgz#1bc269a767b8bbf458fa999ce93dfc18c42e935e"
-  integrity sha512-pM8xzEfW6zHdP289V6NbqXo+eQVp7XCxw80rNHRL2hLKMLYxaYdlcpk50H7X2ZKnr2doROU4Rl8/hqZh49KfNg==
+"@mantou/gem-ssr@^0.2.0":
+  version "0.2.0"
+  resolved "https://registry.yarnpkg.com/@mantou/gem-ssr/-/gem-ssr-0.2.0.tgz#f1ab5b1368e06c731e180548dc7bf81294b1a084"
+  integrity sha512-Zxvg4n4vlsmtxC5HZ5rlrKCSL91SG/WaCmRHtEkoJ8f2D5GOUeQXcQa12rLu94wI3LpAZDL3UhoMLeR8sKtfxg==
   dependencies:
-    "@mantou/gem" "^2.3.5"
+    "@mantou/gem" "^2.4.0"
 
-"@mantou/gem@^2.3.5":
-  version "2.3.5"
-  resolved "https://registry.npmjs.org/@mantou/gem/-/gem-2.3.5.tgz#84d532feb9a471a2e24a1730325b952604659cc6"
-  integrity sha512-uiV7s/lldhlPJgYlERj8pfzIeo/kyj/ZbG/BR2AdieibmKpWSwsWE513wmeeYxaismmh6U3mBQ1N3hYeDKNsGA==
+"@mantou/gem@^2.4.0":
+  version "2.4.0"
+  resolved "https://registry.yarnpkg.com/@mantou/gem/-/gem-2.4.0.tgz#b37966a668a5ed216d5b5471ecc8efb8eb8e34d0"
+  integrity sha512-P4D38mZGK0Q9egqLdlX/ae/dHM5+KGjWuuGHT9F13T4SnvGUqC3iI1EIiNH4+qLklfk7IQ3BXRFqWkaknCPfzw==
 
-"@mantou/gemkit@^0.2.5":
-  version "0.2.5"
-  resolved "https://registry.npmjs.org/@mantou/gemkit/-/gemkit-0.2.5.tgz#eb3ccb7b977d7bd40ab2bcb2bfa9770c79b5e828"
-  integrity sha512-A9aUjUO+dd063RXdEAwAkFb/Uz9ZqzUwpb387Yz/8Cjc5Zf3ZISQ2Sl8//gxNC5n5su+BOGPvBYTsFJUETr9kQ==
+"@mantou/gemkit@^0.3.0":
+  version "0.3.0"
+  resolved "https://registry.yarnpkg.com/@mantou/gemkit/-/gemkit-0.3.0.tgz#5f5d4aa584f24bbeb15461a524718d1ac0152297"
+  integrity sha512-3Pp+i0LECaStl71rpw68k42wSvCc268U4iFC6FUClcIUU2BiGXM1ifX4yRk8oxS1Aslv431tKrpeektxK/Zfug==
   dependencies:
     "@hono/node-server" "^1.13.8"
-    "@mantou/gem" "^2.3.5"
-    "@mantou/gem-ssr" "^0.1.5"
+    "@mantou/gem" "^2.4.0"
+    "@mantou/gem-ssr" "^0.2.0"
     commander "^14.0.3"
     eta "^4.6.0"
     hono "^4.7.4"
@@ -3815,10 +3815,10 @@ dunder-proto@^1.0.1:
     es-errors "^1.3.0"
     gopd "^1.2.0"
 
-duoyun-ui@^2.3.5:
-  version "2.3.5"
-  resolved "https://registry.npmjs.org/duoyun-ui/-/duoyun-ui-2.3.5.tgz#9ecf845ca9c3b529ade82e5e71ca8d16e5bc941d"
-  integrity sha512-YB8OPW0rbKBB1GwvLWVDa/rQE0s9F/EsuW/+1XlbhgmVWfPQSqFWl0d+4ur//Ffqo2XMOM/CraGCEOxHW9lHFw==
+duoyun-ui@^2.4.0:
+  version "2.4.0"
+  resolved "https://registry.yarnpkg.com/duoyun-ui/-/duoyun-ui-2.4.0.tgz#7583e8632e14470f0c3076de76976b0900a9d04b"
+  integrity sha512-bjoM5utVa0n6jC0mxd+FapkxiX7ICA2TKnstrt4lmH8lF0LxMHpAD5O3JzlAvdu7ACRznU5b+baP9qs6Q0atrg==
   dependencies:
     "@mantou/tap-ui" "^0.2.5"
     deep-query-selector "^1.0.1"

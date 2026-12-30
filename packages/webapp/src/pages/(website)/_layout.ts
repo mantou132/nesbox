@@ -46,9 +46,14 @@ const style = css`
     image-rendering: pixelated;
   }
   nav dy-link,
+  nav dy-active-link,
   footer dy-link {
     text-decoration: none;
     color: inherit;
+  }
+  nav dy-active-link:state(active) {
+    color: ${theme.primaryColor};
+    text-decoration: underline;
   }
   nav .button dy-button {
     height: 2.5rem;
@@ -141,9 +146,9 @@ export default class WebsiteLayout extends GemElement {
   @template()
   #content = () => {
     const links = html`<div class="links">
-      <dy-link href="/platforms">${t('platforms')}</dy-link>
-      <dy-link href="/download">${t('download')}</dy-link>
-      <dy-link href="/docs">${t('guide')}</dy-link>
+      <dy-active-link href="/platforms" pattern="/platforms">${t('platforms')}</dy-active-link>
+      <dy-active-link href="/download" pattern="/download">${t('download')}</dy-active-link>
+      <dy-active-link href="/docs" pattern="/docs">${t('guide')}</dy-active-link>
       <span data-cy="login">${buttonLink('/login', i18n.get('menu.account.login'))}</span>
     </div>`;
     return html`

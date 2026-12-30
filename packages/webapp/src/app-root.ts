@@ -101,7 +101,7 @@ export class AppRootElement extends GemElement {
   #enterRoom = () => {
     const rid = configure.user?.playing?.id;
     if (rid) {
-      const path = createPath(routes.room, { params: { [paramKeys.ROOM_ID]: String(rid) } });
+      const path = createPath(routes.room.pattern, { [paramKeys.ROOM_ID]: String(rid) });
       const from = history.getParams().path;
       if (from !== path) {
         history.replace({ path, query: new QueryString({ [queryKeys.ROOM_FROM]: from }) });
@@ -120,7 +120,7 @@ export class AppRootElement extends GemElement {
 
     const from = query.get(queryKeys.ROOM_FROM) || '';
     const canReturn = [routes.favorites, routes.rooms, routes.game].some((route) => matchPath(route.pattern, from));
-    history.replace({ path: canReturn ? from : createPath(routes.games) });
+    history.replace({ path: canReturn ? from : createPath(routes.games.pattern) });
   };
 
   @mounted()

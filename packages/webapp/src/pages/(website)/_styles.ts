@@ -12,7 +12,8 @@ export const siteStyle = css`
     width: min(90%, 75rem);
     margin: auto;
   }
-  dy-link {
+  dy-link,
+  dy-active-link {
     text-decoration: underline;
     color: ${theme.primaryColor};
     text-underline-offset: 0.28em;
@@ -22,7 +23,8 @@ export const siteStyle = css`
     text-decoration: none;
     color: inherit;
   }
-  dy-link:not(.button):hover {
+  dy-link:not(.button):hover,
+  dy-active-link:hover {
     color: #ffda74;
   }
   :focus-visible {

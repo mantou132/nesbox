@@ -129,9 +129,9 @@ export class PLoginElement extends GemElement {
 
   #goto = () => {
     if (this.register) {
-      history.replace({ path: createPath(routes.login) });
+      history.replace({ path: createPath(routes.login.pattern) });
     } else {
-      history.replace({ path: createPath(routes.register) });
+      history.replace({ path: createPath(routes.register.pattern) });
     }
   };
 

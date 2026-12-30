@@ -1,0 +1,49 @@
+diff --git a/node_modules/@mantou/gem/lib/reactive.js b/node_modules/@mantou/gem/lib/reactive.js
+--- a/node_modules/@mantou/gem/lib/reactive.js
++++ b/node_modules/@mantou/gem/lib/reactive.js
+@@ -25,6 +25,24 @@
+ const rootSheetsMap = new WeakMap();
+ class GemCSSStyleSheet extends CSSStyleSheet {
+     #ele;
++    #localStyles = new Set();
++    // WebKit 的显式 @scope 会漏掉 ::part() 以及 Shadow DOM 内的嵌套 shadow host。
++    // https://bugs.webkit.org/show_bug.cgi?id=296106
++    // 让 <style> 的父元素作为隐式作用域根，保留原有的 to (...) 边界。
++    #localText() {
++        return this.cssText.replace(/^@scope \([^)]+\)/, '@scope');
++    }
++    mountLocal(host) {
++        const style = document.createElement('style');
++        style.media = this.media.mediaText;
++        style.textContent = this.#localText();
++        this.#localStyles.add(style);
++        host.prepend(style);
++        return () => {
++            this.#localStyles.delete(style);
++            style.remove();
++        };
++    }
+     cssText = '';
+     get element() {
+         if (!this.#ele) {
+@@ -37,6 +55,8 @@
+         this.cssText = text;
+         if (this.#ele)
+             this.#ele.textContent = text;
++        for (const style of this.#localStyles)
++            style.textContent = this.#localText();
+         super.replaceSync(text);
+     }
+ }
+@@ -348,6 +368,11 @@
+         }
+         else {
+             this.prepend(...sheets.map((e) => e.element));
++            if (!isServer && clsSheets.length && CSS.supports('font:-apple-system-body') &&
++                (this.getRootNode() instanceof ShadowRoot || clsSheets.some(sheet => sheet.cssText.includes('::part(')))) {
++                const clear = clsSheets.toReversed().map(sheet => sheet.mountLocal(this));
++                return () => clear.forEach(remove => remove());
++            }
+             return adoptRootStyleSheets(this, clsSheets);
+         }
+     };
