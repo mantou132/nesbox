@@ -72,10 +72,8 @@ export class MGameItemElement extends GemElement {
     setViewTransitionName(this, viewTransitionName.PREVIEW);
     evt.stopPropagation();
     history.push({
-      path: createPath(routes.game, {
-        params: {
-          [paramKeys.GAME_ID]: String(this.game.id),
-        },
+      path: createPath(routes.game.pattern, {
+        [paramKeys.GAME_ID]: String(this.game.id),
       }),
     });
   };

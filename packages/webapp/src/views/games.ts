@@ -159,7 +159,7 @@ export class PGamesElement extends GemElement {
     const topData = store.topGameIds?.map((id) => ({
       onClick: (evt: PointerEvent) => {
         setViewTransitionName((evt.currentTarget as HTMLElement).querySelector('img'), viewTransitionName.PREVIEW);
-        history.push({ path: createPath(routes.game, { params: { [paramKeys.GAME_ID]: String(id) } }) });
+        history.push({ path: createPath(routes.game.pattern, { [paramKeys.GAME_ID]: String(id) }) });
       },
       description: domParser
         .parseFromString(marked.parse(store.games[id]?.description || ''), 'text/html')

@@ -225,7 +225,7 @@ export class MNavElement extends GemElement {
         @keydown=${commonHandle}
         .element=${icons.left}
         @click=${() => {
-          history.push({ path: createPath(routes.games) });
+          history.push({ path: createPath(routes.games.pattern) });
         }}
       ></dy-use>
       <div class="title">${store.games[gameId]?.name}</div>

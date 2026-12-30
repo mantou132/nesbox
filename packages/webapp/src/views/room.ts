@@ -115,7 +115,7 @@ export class PRoomElement extends DuoyunWakeLockBaseElement {
         {
           text: i18n.get('menu.game.share'),
           handle: () => {
-            const url = `${location.origin}${createPath(routes.games)}${new QueryString({
+            const url = `${location.origin}${createPath(routes.games.pattern)}${new QueryString({
               [queryKeys.JOIN_ROOM]: String(this.#playing!.id),
             })}`;
             navigator.share

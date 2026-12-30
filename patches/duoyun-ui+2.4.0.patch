@@ -1,0 +1,19 @@
+diff --git a/node_modules/duoyun-ui/elements/avatar.js b/node_modules/duoyun-ui/elements/avatar.js
+--- a/node_modules/duoyun-ui/elements/avatar.js
++++ b/node_modules/duoyun-ui/elements/avatar.js
+@@ -61,13 +61,13 @@
+   :host([size='large']) {
+     width: 3.8em;
+   }
+-  .slot:has-slotted {
++  .slot:where(:has-slotted) {
+     place-items: center;
+     place-content: center;
+     border-color: ${theme.textColor};
+   }
+   .img,
+-  .slot:has-slotted {
++  .slot:where(:has-slotted) {
+     display: flex;
+     width: 100%;
+     aspect-ratio: 1;

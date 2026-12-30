@@ -177,7 +177,7 @@ export class MSearchElement extends GemElement {
       tagIcon: icons.received,
       onClick: async () => {
         if (mediaQuery.isPhone) {
-          history.push({ path: createPath(routes.game, { params: { [paramKeys.GAME_ID]: String(game.id) } }) });
+          history.push({ path: createPath(routes.game.pattern, { [paramKeys.GAME_ID]: String(game.id) }) });
         } else if (this.#playing) {
           updateRoom({
             id: this.#playing.id,

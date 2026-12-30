@@ -47,7 +47,7 @@ export class MTAppRootElement extends GemElement {
     const rid = configure.user?.playing?.id;
     if (rid) {
       history.replace({
-        path: createPath(routes.room, { params: { [paramKeys.ROOM_ID]: String(rid) } }),
+        path: createPath(routes.room.pattern, { [paramKeys.ROOM_ID]: String(rid) }),
         query: new QueryString({ [queryKeys.ROOM_FROM]: history.getParams().path + history.getParams().query }),
       });
     }

@@ -84,7 +84,7 @@ export class PMtRoomElement extends DuoyunWakeLockBaseElement {
       const roomFrom = history.getParams().query.get(queryKeys.ROOM_FROM) || '';
       const { pathname, search } = new URL(roomFrom, location.origin);
       const returnPath = roomFrom && [routes.rooms, routes.games].some((route) => matchPath(route.pattern, pathname));
-      history.replace({ path: returnPath ? pathname : createPath(routes.games), query: search || undefined });
+      history.replace({ path: returnPath ? pathname : createPath(routes.games.pattern), query: search || undefined });
     } else {
       const timer = window.setInterval(this.#uploadScreenshot, 10000);
       return () => {

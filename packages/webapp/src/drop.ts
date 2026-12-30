@@ -15,7 +15,7 @@ window.launchQueue?.setConsumer(async (launchParams: any) => {
 
 export const dropHandler = (files: File[]) => {
   if (!matchRoute(routes.emulator)) {
-    history.replace({ path: createPath(routes.emulator) });
+    history.replace({ path: createPath(routes.emulator.pattern) });
   }
   setNesFile(files.find((e) => isValidGameFile(e.name)));
 };

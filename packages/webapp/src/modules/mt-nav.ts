@@ -65,13 +65,13 @@ export class MMtNavElement extends GemElement {
 
   get #links() {
     return [
-      { path: createPath(routes.games), text: i18n.get('page.favorites.title') },
+      { path: createPath(routes.games.pattern), text: i18n.get('page.favorites.title') },
       {
-        path: createPath(routes.games),
+        path: createPath(routes.games.pattern),
         query: new QueryString({ [queryKeys.RECENT_GAMES]: '1' }).toString(),
         text: i18n.get('page.games.recent'),
       },
-      { path: createPath(routes.rooms), text: i18n.get('page.rooms.title') },
+      { path: createPath(routes.rooms.pattern), text: i18n.get('page.rooms.title') },
     ];
   }
 

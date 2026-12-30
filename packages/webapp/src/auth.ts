@@ -11,13 +11,13 @@ export const gotoRedirectUri = () => {
     const { pathname, search } = new URL(String(url));
     history.replace({ path: pathname, query: search });
   } catch {
-    history.replace({ path: createPath(routes.games) });
+    history.replace({ path: createPath(routes.games.pattern) });
   }
 };
 
 export const gotoLogin = () => {
   history.push({
-    path: createPath(routes.login),
+    path: createPath(routes.login.pattern),
     query: new QueryString({ [queryKeys.REDIRECT_URI]: window.location.href }),
   });
 };
@@ -26,7 +26,7 @@ export const logout = () => {
   deleteUser();
   if (matchRoute(routes.login)) return;
   history.replace({
-    path: createPath(routes.login),
+    path: createPath(routes.login.pattern),
     query: new QueryString({ [queryKeys.REDIRECT_URI]: window.location.href }),
   });
 };
