@@ -39,6 +39,8 @@ async function installProbe(page: Page) {
         const red = nesbox.isPressed(nesbox.players.One) ? 255 : 0;
         const green = nesbox.isPressed(nesbox.players.Two) ? 255 : 0;
         for (let i = 0; i < frame.length; i += 4) frame.set([red, green, 80, 255], i);
+        // A striped border produces repeated QOI data large enough to compress.
+        for (let i = 0; i < 64 * 16; i++) frame[i * 4 + 2] = i % 2 ? 80 : 160;
         // Keep delta frames flowing even when no key changes during the handshake.
         frame[2] = tick++ % 2;
         frame[frame.length - 2] = frame[2];
@@ -116,7 +118,7 @@ test('invites a second player from favorites and synchronizes the room', async (
     await host.locator('m-stage').click({ button: 'right', force: true });
     await host
       .locator('dy-contextmenu [role=option]')
-      .filter({ hasText: /^\s*Invite\s*$/ })
+      .filter({ hasText: /^\s*(?:Invite|邀请|邀請|招待)\s*$/ })
       .click();
     await confirmUsername(host, recipient.username);
     await friends(guest).click();
@@ -152,17 +154,25 @@ test('invites a second player from favorites and synchronizes the room', async (
       value: async (report: string) => sessionStorage.setItem('diagnostics', report),
     });
   });
-  await guest.locator('nesbox-ping button').click();
-  const report = await guest.evaluate(() => JSON.parse(sessionStorage.getItem('diagnostics')!));
-  expect(report.samples).toContainEqual(
-    expect.objectContaining({
-      path: 'direct',
-      pingMs: expect.any(Number),
-      hostQueueBytes: expect.any(Number),
-      clientQueueBytes: expect.any(Number),
-    }),
-  );
-  expect(report.samples.at(-1).connection).toBeGreaterThan(1);
+  // Frames start after the Ping handshake. Wait for a complete sample after reconnect.
+  await expect(async () => {
+    await guest.locator('nesbox-ping button').click();
+    const report = await guest.evaluate(() => JSON.parse(sessionStorage.getItem('diagnostics')!));
+    expect(report.samples).toContainEqual(
+      expect.objectContaining({
+        path: 'direct',
+        pingMs: expect.any(Number),
+        hostQueueBytes: expect.any(Number),
+        clientQueueBytes: expect.any(Number),
+      }),
+    );
+    expect(
+      report.samples.some(
+        (sample: { connection: number; frameBytes: number; qoiBytes: number }) =>
+          sample.connection > 1 && sample.frameBytes < sample.qoiBytes,
+      ),
+    ).toBe(true);
+  }).toPass({ timeout: 8000, intervals: [1000] });
   await guest.getByTestId('back').click();
   await expect(guest).toHaveURL('/games');
   await expect(host.locator('m-room-player-list')).not.toContainText(recipient.username);

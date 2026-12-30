@@ -36,6 +36,7 @@ type Sample = ReturnType<typeof selectedPath> & {
   intervalMs: number;
   frames: number;
   frameBytes: number;
+  qoiBytes: number;
   maxFrameGapMs?: number;
   clientQueueBytes: number;
   pingMs?: number;
@@ -48,6 +49,7 @@ export class NetplayDiagnostics {
   #start = 0;
   #frames = 0;
   #bytes = 0;
+  #qoiBytes = 0;
   #lastFrame = 0;
   #maxGap = 0;
   #reply?: Pick<Sample, 'pingMs' | 'hostQueueBytes'>;
@@ -55,16 +57,17 @@ export class NetplayDiagnostics {
   connected() {
     this.#connection++;
     this.#start = performance.now();
-    this.#frames = this.#bytes = this.#lastFrame = this.#maxGap = 0;
+    this.#frames = this.#bytes = this.#qoiBytes = this.#lastFrame = this.#maxGap = 0;
     this.#reply = undefined;
   }
 
-  frame(bytes: number) {
+  frame(bytes: number, qoiBytes: number) {
     const now = performance.now();
     if (this.#lastFrame) this.#maxGap = Math.max(this.#maxGap, now - this.#lastFrame);
     this.#lastFrame = now;
     this.#frames++;
     this.#bytes += bytes;
+    this.#qoiBytes += qoiBytes;
   }
 
   reply(pingMs: number, hostQueueBytes?: number) {
@@ -80,12 +83,13 @@ export class NetplayDiagnostics {
       intervalMs: Math.round(now - this.#start),
       frames: this.#frames,
       frameBytes: this.#bytes,
+      qoiBytes: this.#qoiBytes,
       maxFrameGapMs: Math.round(this.#maxGap) || undefined,
       clientQueueBytes: channel.bufferedAmount,
       ...this.#reply,
     };
     this.#start = now;
-    this.#frames = this.#bytes = this.#maxGap = 0;
+    this.#frames = this.#bytes = this.#qoiBytes = this.#maxGap = 0;
     this.#reply = undefined;
     this.#samples.push(sample);
     if (this.#samples.length > 60) this.#samples.shift();

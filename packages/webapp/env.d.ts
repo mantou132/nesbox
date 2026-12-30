@@ -22,6 +22,7 @@ declare global {
   }
 
   interface RTCDataChannel {
+    acceptsDeflateV1?: boolean;
     clientPrevPing?: number;
   }
 

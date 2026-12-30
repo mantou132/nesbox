@@ -18,6 +18,7 @@ import {
   RTCBasic,
   TextMsg,
 } from 'src/netplay/common';
+import { packFrame } from 'src/netplay/frame';
 import { sendSignal } from 'src/services/api';
 
 export class RTCHost extends RTCBasic {
@@ -90,6 +91,7 @@ export class RTCHost extends RTCBasic {
           break;
         case ChannelMessageType.PING:
           channel.send(JSON.stringify({ ...msg, hostQueueBytes: channel.bufferedAmount }));
+          channel.acceptsDeflateV1 = (msg as Ping).acceptsDeflateV1 === true;
           channel.clientPrevPing = (msg as Ping).prevPing;
           break;
       }
@@ -158,16 +160,17 @@ export class RTCHost extends RTCBasic {
 
   sendFrame = (frame: Uint8Array, frameNum: number) => {
     if (!frame.length) return;
-    this.channelMap.forEach((channel) => {
-      // Wait for client to send ping
-      if (channel.clientPrevPing === undefined) return;
+    if (configure.user?.settings.video.rtcImprove !== RTCTransportType.CLIP && frameNum % 2 !== 0) return;
 
-      if (configure.user?.settings.video.rtcImprove === RTCTransportType.CLIP) {
-        channel.send(frame);
+    // Compress at most once per frame, even in rooms with several guests.
+    let packed: Uint8Array | undefined;
+    this.channelMap.forEach((channel) => {
+      if (channel.clientPrevPing === undefined) return;
+      if (channel.acceptsDeflateV1) {
+        packed ??= packFrame(frame);
+        channel.send(packed);
       } else {
-        if (frameNum % 2 === 0) {
-          channel.send(frame);
-        }
+        channel.send(frame);
       }
     });
   };

@@ -12,6 +12,7 @@ import {
   TextMsg,
 } from 'src/netplay/common';
 import { NetplayDiagnostics } from 'src/netplay/diagnostics';
+import { unpackFrame } from 'src/netplay/frame';
 import { sendSignal } from 'src/services/api';
 
 export const pingStore = createStore<{ ping?: number; diagnostics?: NetplayDiagnostics }>({});
@@ -89,8 +90,10 @@ export class RTCClient extends RTCBasic {
             break;
         }
       } else {
-        this.#diagnostics.frame(data.byteLength);
-        this.emitMessage(data);
+        const frame = unpackFrame(data);
+        if (!frame) return;
+        this.#diagnostics.frame(data.byteLength, frame.byteLength);
+        this.emitMessage(frame);
       }
     };
 
