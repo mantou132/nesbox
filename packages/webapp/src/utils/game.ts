@@ -145,7 +145,12 @@ export async function createGame(filename: string, romBuffer: ArrayBuffer, sampl
         await game.load_rom(new Uint8Array(romBuffer));
         return game;
       } else {
-        await initNes(new Response(romBuffer, { headers: { 'content-type': 'application/wasm' } }));
+        const module = await WebAssembly.compile(romBuffer);
+        if (WebAssembly.Module.exports(module).some(({ name }) => name === 'nesbox_abi_version')) {
+          const { loadWasmGame } = await import('./wasm-game');
+          return loadWasmGame(module);
+        }
+        await initNes({ module_or_path: module });
         const game = Nes.new(sampleRate);
         logger.info(`WASM memory ${game.mem().buffer.byteLength / 1024}KB`);
         return game;

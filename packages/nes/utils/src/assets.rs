@@ -24,29 +24,19 @@ impl Default for AssetsResource {
 
 impl AssetsResource {
     pub fn load_audio(&mut self, name: &str, bytes: Vec<u8>) {
-        let v = std::mem::ManuallyDrop::new(bytes);
-        let ptr = v.as_ptr();
-        unsafe {
-            self.audios.insert(
-                name.into(),
-                Vec::from_raw_parts(ptr as *mut f32, v.len() / 4, v.capacity() / 4),
-            );
-        }
+        let samples = bytes
+            .chunks_exact(4)
+            .map(|chunk| f32::from_le_bytes(chunk.try_into().unwrap()))
+            .collect();
+        self.audios.insert(name.into(), samples);
     }
 
     pub fn load_audio_from(&mut self, name: &str, from: &str, range: (f32, f32)) {
         let v = self.get_audio(from).unwrap();
         let total_len = v.len() as f32;
-        let ptr = v.as_ptr();
         let start = (range.0 * total_len) as usize;
         let end = (range.1 * total_len) as usize;
-        let len = end - start;
-        unsafe {
-            self.audios.insert(
-                name.into(),
-                Vec::from_raw_parts(ptr.add(start) as *mut f32, len, len),
-            );
-        }
+        self.audios.insert(name.into(), v[start..end].to_vec());
     }
 
     pub fn get_audio(&self, name: &str) -> Option<&Vec<f32>> {
@@ -61,15 +51,13 @@ impl AssetsResource {
         self.sprites.get(name)
     }
 
-    pub fn load_font(&mut self, name: &str, font_buf: Vec<u8>) {
-        let buf = std::mem::ManuallyDrop::new(font_buf);
-        let ptr = buf.as_ptr();
+    pub fn load_font(&mut self, name: &str, buf: Vec<u8>) {
         let mut hash = HashMap::new();
         // | fontSize | char = 4 bytes| width | data | ...
         let font_size = buf[0] as f32;
         let mut offset = 1;
         loop {
-            if buf.len() - offset < 4 {
+            if buf.len() - offset < 5 {
                 break;
             }
             let bytes = buf[offset..(offset + 4)].try_into().unwrap();
@@ -79,15 +67,7 @@ impl AssetsResource {
             let width = buf[offset];
             offset += 1;
             let len = font_size as usize * width as usize * 4;
-            unsafe {
-                hash.insert(
-                    c,
-                    (
-                        width as u32,
-                        Vec::from_raw_parts(ptr.add(offset) as *mut u8, len, len),
-                    ),
-                );
-            }
+            hash.insert(c, (width as u32, buf[offset..offset + len].to_vec()));
             offset += len;
         }
         self.fonts.insert(name.into(), (font_size, hash));

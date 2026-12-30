@@ -1,7 +1,6 @@
 use bevy::prelude::*;
-use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen]
+#[cfg_attr(feature = "wasm-bindgen", wasm_bindgen::prelude::wasm_bindgen)]
 #[derive(Copy, Hash, Clone, PartialEq, Eq, Debug, Default)]
 pub enum Player {
     #[default]
@@ -18,7 +17,7 @@ pub struct MouseEvent {
     pub position: Vec2,
 }
 
-#[wasm_bindgen]
+#[cfg_attr(feature = "wasm-bindgen", wasm_bindgen::prelude::wasm_bindgen)]
 #[derive(Copy, Hash, Clone, PartialEq, Eq, Debug)]
 pub enum Button {
     Poweroff,

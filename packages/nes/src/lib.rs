@@ -1,5 +1,7 @@
 // ref: https://github.com/lukexor/tetanes/blob/main/web/src/lib.rs
 
+#[cfg(target_arch = "wasm32")]
+use nesbox_utils::_log as console_log;
 use nesbox_utils::prelude::*;
 use tetanes::{
     audio::{AudioMixer, NesAudioCallback},
@@ -10,6 +12,15 @@ use tetanes::{
     ppu::Ppu,
     video::VideoFilter,
 };
+
+// Keep the Bevy imports required by legacy games in the emulator bindings.
+#[wasm_bindgen(start)]
+pub fn run() {
+    let mut app = create_bevy_app(1, 1, Color::default());
+    app.update();
+    #[cfg(target_arch = "wasm32")]
+    console_log("WASM import bevy deps");
+}
 
 #[wasm_bindgen]
 pub struct Nes {
@@ -25,7 +36,8 @@ pub struct Nes {
 #[wasm_bindgen]
 impl Nes {
     pub fn new(output_sample_rate: f32) -> Self {
-        log!("Create nes emulator...");
+        #[cfg(target_arch = "wasm32")]
+        console_log("Create nes emulator...");
         let mut control_deck = ControlDeck::new(RamState::default());
         control_deck.set_filter(VideoFilter::Pixellate);
         control_deck.set_four_player(FourPlayer::FourScore);
@@ -182,7 +194,8 @@ impl Nes {
     pub fn ram(&mut self) -> Vec<u8> {
         let wram = self.control_deck.wram();
         let sram = self.control_deck.sram();
-        log!("wram: {}, sram: {}", wram.len(), sram.len());
+        #[cfg(target_arch = "wasm32")]
+        console_log(&format!("wram: {}, sram: {}", wram.len(), sram.len()));
         let mut ram = vec![0; wram.len() + sram.len()];
         ram[..wram.len()].copy_from_slice(wram);
         ram[wram.len()..].copy_from_slice(sram);

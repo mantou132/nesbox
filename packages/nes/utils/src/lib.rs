@@ -12,8 +12,8 @@ pub mod prelude {
     pub use bevy::prelude::*;
     pub use nesbox_utils_macro::nesbox_bevy;
     pub use rand::prelude::random;
-    pub use wasm_bindgen;
-    pub use wasm_bindgen::prelude::*;
+    #[cfg(feature = "wasm-bindgen")]
+    pub use wasm_bindgen::{self, prelude::*};
 }
 
 use assets::AssetsPlugin;
@@ -24,8 +24,8 @@ use pixels::Color;
 use render::RenderPlugin;
 
 pub use bevy;
-pub use wasm_bindgen;
-pub use wasm_bindgen::prelude::*;
+#[cfg(target_os = "wasi")]
+pub mod abi;
 pub mod assets;
 pub mod audio;
 pub mod codes;
@@ -33,18 +33,14 @@ pub mod input;
 pub mod pixels;
 pub mod render;
 
-#[wasm_bindgen]
+pub use std::println as log;
+
+// Moving or renaming this import changes the symbol expected by legacy WASM games.
+#[cfg(feature = "wasm-bindgen")]
+#[wasm_bindgen::prelude::wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_namespace = console, js_name = log)]
     pub fn _log(s: &str);
-}
-
-#[macro_export]
-macro_rules! log {
-    ($($arg:tt)*) => {{
-        #[cfg(target_arch = "wasm32")]
-        $crate::_log(&format!($($arg)*));
-    }};
 }
 
 pub fn create_bevy_app(width: u32, height: u32, clear_color: Color) -> App {
@@ -53,7 +49,7 @@ pub fn create_bevy_app(width: u32, height: u32, clear_color: Color) -> App {
     }
     let mut app = App::new();
 
-    #[cfg(debug_assertions)]
+    #[cfg(all(debug_assertions, not(target_os = "wasi")))]
     app.add_plugin(bevy::log::LogPlugin::default());
 
     app.add_plugin(RenderPlugin {
@@ -73,11 +69,4 @@ pub fn create_bevy_app(width: u32, height: u32, clear_color: Color) -> App {
     .init_resource::<ButtonInput>();
 
     app
-}
-
-#[wasm_bindgen(start)]
-pub fn run() {
-    let mut app = create_bevy_app(1, 1, Color::default());
-    app.update();
-    log!("WASM import bevy deps");
 }
