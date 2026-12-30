@@ -88,6 +88,7 @@ export default class EmulatorPage extends GemElement {
       [defaultKeybinding.TurboA_2]: Button.JoypadTurboA,
       [defaultKeybinding.TurboB_2]: Button.JoypadTurboB,
       [defaultKeybinding.TurboC_2]: Button.JoypadTurboC,
+      [defaultKeybinding.Select_2]: Button.Select,
     };
     if (event instanceof PointerEvent) {
       const btn = mapPointerButton(event);

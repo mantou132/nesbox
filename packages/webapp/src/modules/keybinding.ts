@@ -102,6 +102,7 @@ export class MKeybindingElement extends GemElement {
               TurboA_2: defaultKeybinding.TurboA_2,
               TurboB_2: defaultKeybinding.TurboB_2,
               TurboC_2: defaultKeybinding.TurboC_2,
+              Select_2: defaultKeybinding.Select_2,
             });
           }}
           >${i18n.get('settings.keybinding.reset')}</dy-button
@@ -119,7 +120,7 @@ export class MKeybindingElement extends GemElement {
           TurboA: keybinding.TurboA_2,
           TurboB: keybinding.TurboB_2,
           TurboC: keybinding.TurboC_2,
-          Select: '',
+          Select: keybinding.Select_2,
           Start: '',
           Reset: '',
         }}
@@ -136,6 +137,7 @@ export class MKeybindingElement extends GemElement {
             TurboA_2: detail.TurboA,
             TurboB_2: detail.TurboB,
             TurboC_2: detail.TurboC,
+            Select_2: detail.Select,
           })}
       ></nesbox-gamepad>
     `;

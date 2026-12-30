@@ -411,6 +411,7 @@ export class MStageElement extends GemElement {
       [keybinding.TurboA_2]: Button.JoypadTurboA,
       [keybinding.TurboB_2]: Button.JoypadTurboB,
       [keybinding.TurboC_2]: Button.JoypadTurboC,
+      [keybinding.Select_2]: Button.Select,
     };
     if (event instanceof PointerEvent) {
       const btn = mapPointerButton(event);
