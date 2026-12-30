@@ -145,15 +145,10 @@ export default class WebsiteLayout extends GemElement {
 
   @template()
   #content = () => {
-    const navLink = (path: string, label: string) => html`
-      <dy-active-link href=${path} pattern=${path} aria-current=${routeStore.path === path ? 'page' : null}>
-        ${label}
-      </dy-active-link>
-    `;
     const links = html`<div class="links">
-      ${navLink('/platforms', t('platforms'))}
-      ${navLink('/download', t('download'))}
-      ${navLink('/docs', t('guide'))}
+      <dy-active-link href="/platforms" pattern="/platforms">${t('platforms')}</dy-active-link>
+      <dy-active-link href="/download" pattern="/download">${t('download')}</dy-active-link>
+      <dy-active-link href="/docs" pattern="/docs">${t('guide')}</dy-active-link>
       <span data-cy="login">${buttonLink('/login', i18n.get('menu.account.login'))}</span>
     </div>`;
     return html`
