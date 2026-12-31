@@ -43,6 +43,7 @@
   "enum.videoRefreshRate.sync": "同步显示器",
   "enum.videoRender.pixelated": "像素化",
   "enum.videoRender.smooth": "平滑",
+  "enum.videoTransport.clip": "差分传输",
   "global.close": "关闭",
   "global.noData": "暂无数据",
   "global.noLimit": "不限",

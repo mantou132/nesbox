@@ -6,7 +6,7 @@ import { playSound } from 'src/utils/common';
 
 export const gridStyleOverride = css`
   .grid {
-    grid-template-columns: 3fr 11fr;
+    grid-template-columns: minmax(max-content, 3fr) minmax(0, 11fr);
   }
 `;
 

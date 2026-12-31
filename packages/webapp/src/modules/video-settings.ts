@@ -64,7 +64,7 @@ export class MVideoSettingsElement extends GemElement {
         <dy-select
           .value=${configure.user.settings.video.rtcImprove}
           .options=${[
-            { label: 'Frame Clip', value: RTCTransportType.CLIP },
+            { label: i18n.get('enum.videoTransport.clip'), value: RTCTransportType.CLIP },
             { label: '30 FPS', value: RTCTransportType.REDUCE },
           ]}
           @change=${(evt: CustomEvent<VideoFilter>) => this.#updateVideoSetting('rtcImprove', evt.detail)}

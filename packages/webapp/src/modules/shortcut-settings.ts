@@ -16,13 +16,16 @@ export const gridStyle = css`
   }
   .grid {
     display: grid;
-    grid-template-columns: 5fr 11fr;
+    grid-template-columns: minmax(max-content, 5fr) minmax(0, 11fr);
     gap: 0.75em;
     width: 100%;
   }
   .grid div {
     display: flex;
     align-items: center;
+  }
+  .grid > :is(dy-select, dy-shortcut-record, dy-slider) {
+    max-inline-size: 100%;
   }
   .help {
     width: 1em;

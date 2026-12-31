@@ -43,6 +43,7 @@
   "enum.videoRefreshRate.sync": "Synchronous Display",
   "enum.videoRender.pixelated": "Pixelated",
   "enum.videoRender.smooth": "Smooth",
+  "enum.videoTransport.clip": "Frame Clip",
   "global.close": "Close",
   "global.noData": "No Data",
   "global.noLimit": "No Limit",

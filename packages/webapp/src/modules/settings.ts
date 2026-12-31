@@ -4,7 +4,8 @@ import { theme } from 'src/theme';
 const style = css`
   :scope {
     display: flex;
-    width: min(50vw, 50em);
+    width: clamp(34em, 50vw, 50em);
+    max-width: 100%;
     height: 50vh;
     -webkit-user-select: none;
     user-select: none;
@@ -13,7 +14,7 @@ const style = css`
     width: 100%;
   }
   .tabs::part(tabs) {
-    width: 10em;
+    width: min(10em, 25vw);
   }
   .tabs::part(tab) {
     padding: 0.5em;
