@@ -14,18 +14,11 @@ export const voiceStore = createStore<{ audioLevel: Record<number, number> }>({
 @customElement('m-room-voice')
 @connectStore(configure)
 export class MVoiceRoomElement extends GemElement {
-  #state = createState({
-    joined: false,
-    receiverTracks: [] as { trackId: string; userId: number }[],
-  });
+  #state = createState({ joined: false });
 
   toggleVoice = () => {
     this.#state({ joined: !this.#state.joined });
   };
-
-  #closeVoice = () => this.#state({ joined: false });
-
-  #audioEle = document.createElement('audio');
 
   @effect((i) => [configure.user?.playing?.id, i.#state.joined])
   #reset = () => {
@@ -36,15 +29,35 @@ export class MVoiceRoomElement extends GemElement {
       });
       logger.info('RTCPeerConnection', peerConnection);
 
-      let userMediaStream: null | MediaStream = null;
-      // https://github.com/tauri-apps/tauri/issues/5039
-      navigator.mediaDevices?.getUserMedia({ audio: { channelCount: 1, sampleRate: 11025 } }).then(async (stream) => {
-        userMediaStream = stream;
+      const players = new Map<MediaStreamTrack, HTMLAudioElement>();
+      const stopPlaying = (track: MediaStreamTrack) => {
+        const audio = players.get(track);
+        if (!audio) return;
+        audio.pause();
+        audio.srcObject = null;
+        players.delete(track);
+      };
+      const pendingIce: RTCIceCandidateInit[] = [];
+      let senderTrackIds: string[] = [];
+      let userMediaStream: MediaStream | undefined;
+      const closeVoice = (err?: unknown) => {
         if (peerConnection.signalingState === 'closed') return;
+        if (err) logger.error(err);
+        this.#state({ joined: false });
+      };
+
+      const join = async () => {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 11025 } });
+        if (peerConnection.signalingState === 'closed') {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        userMediaStream = stream;
         stream.getTracks().forEach((track) => peerConnection.addTrack(track, stream));
         await peerConnection.setLocalDescription(await peerConnection.createOffer());
-        sendVoiceMsg(ScVoiceMsgKind.Offer, peerConnection.localDescription!).catch(this.#closeVoice);
-      });
+        await sendVoiceMsg(ScVoiceMsgKind.Offer, peerConnection.localDescription!);
+      };
+      join().catch(closeVoice);
 
       peerConnection.addEventListener('iceconnectionstatechange', () => {
         logger.info(`voice iceConnectionState ${peerConnection.iceConnectionState}`);
@@ -53,89 +66,79 @@ export class MVoiceRoomElement extends GemElement {
           peerConnection.iceConnectionState === 'failed' ||
           peerConnection.iceConnectionState === 'closed'
         ) {
-          this.#closeVoice();
+          closeVoice();
         }
       });
 
-      peerConnection.addEventListener('track', ({ streams }) => {
-        logger.info(
-          `voice track`,
-          streams.flatMap((s) => s.getTracks()),
-        );
-        this.#audioEle.srcObject = streams[0];
-        this.#audioEle.play().catch(this.#closeVoice);
-        peerConnection.getReceivers().map(({ track }, i) => {
-          const receiverTrack = this.#state.receiverTracks[i];
-          if (receiverTrack) receiverTrack.trackId = track.id;
+      peerConnection.addEventListener('track', ({ track, streams }) => {
+        // A speaker can join after playback has started on the shared remote stream.
+        stopPlaying(track);
+        const audio = new Audio();
+        players.set(track, audio);
+        audio.srcObject = new MediaStream([track]);
+        audio.play().catch((err) => {
+          if (players.has(track)) closeVoice(err);
         });
-        streams[0].onremovetrack = ({ track }) => {
-          const userId = this.#state.receiverTracks.find((e) => e.trackId === track.id)?.userId;
-          voiceStore({ audioLevel: { ...voiceStore.audioLevel, [String(userId)]: undefined } });
-        };
+        if (streams[0]) streams[0].onremovetrack = (event) => stopPlaying(event.track);
       });
 
       peerConnection.addEventListener('icecandidate', ({ candidate }) => {
-        candidate &&
-          sendVoiceMsg(ScVoiceMsgKind.Ice, candidate).catch(() => {
-            //
-          });
+        if (candidate) sendVoiceMsg(ScVoiceMsgKind.Ice, candidate).catch(logger.error);
       });
 
       peerConnection.addEventListener('icecandidateerror', (event) => {
         logger.error(event);
       });
 
+      const addIce = (ice: RTCIceCandidateInit) => peerConnection.addIceCandidate(ice).catch(logger.error);
       const handleVoiceMsg = async ({ detail }: CustomEvent<VoiceSignalDetail>) => {
         if (roomId !== detail.roomId) return;
-        if ('candidate' in detail.signal) {
-          peerConnection.addIceCandidate(new RTCIceCandidate(detail.signal)).catch(logger.error);
-        }
-        if ('type' in detail.signal) {
-          this.#state({
-            // trackId init in `ontrack`
-            receiverTracks: detail.signal.senderTrackIds.map((userId) => ({ trackId: '', userId: Number(userId) })),
-          });
-          const sdp = new RTCSessionDescription(detail.signal);
-          await peerConnection.setRemoteDescription(sdp);
-          if (sdp.type === 'offer') {
-            const answer = await peerConnection.createAnswer();
-            await peerConnection.setLocalDescription(answer);
-            sendVoiceMsg(ScVoiceMsgKind.Answer, peerConnection.localDescription!).catch(this.#closeVoice);
+        const { signal } = detail;
+        if ('type' in signal) {
+          try {
+            await peerConnection.setRemoteDescription(signal);
+            senderTrackIds = signal.senderTrackIds;
+            pendingIce.splice(0).forEach(addIce);
+            if (signal.type === 'offer') {
+              await peerConnection.setLocalDescription(await peerConnection.createAnswer());
+              await sendVoiceMsg(ScVoiceMsgKind.Answer, peerConnection.localDescription!);
+            }
+          } catch (err) {
+            closeVoice(err);
           }
+        } else if (peerConnection.remoteDescription) {
+          addIce(signal);
+        } else {
+          pendingIce.push(signal);
         }
       };
 
       addEventListener(globalEvents.VOICE_SIGNAL, handleVoiceMsg);
 
       const intervalTimer = setInterval(async () => {
-        if (peerConnection.iceConnectionState !== 'connected') return;
-        peerConnection.getReceivers().map(async ({ track }, i) => {
-          const stats = [...(await peerConnection.getStats(track))];
-          // https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats
-          const inboundRtp = stats.find(([_, stat]) => stat.type === 'inbound-rtp')?.[1];
-          const userId = this.#state.receiverTracks[i]?.userId;
-          if (inboundRtp) {
-            voiceStore({
-              audioLevel: { ...voiceStore.audioLevel, [userId]: inboundRtp.audioLevel || 0 },
-            });
+        if (!['connected', 'completed'].includes(peerConnection.iceConnectionState)) return;
+        const stats = await peerConnection.getStats();
+        if (peerConnection.signalingState === 'closed') return;
+        const transceivers = peerConnection.getTransceivers();
+        const audioLevel: Record<number, number> = {};
+        for (const stat of stats.values()) {
+          if (stat.type === 'inbound-rtp') {
+            const index = transceivers.findIndex(
+              (t) => t.mid === stat.mid || t.receiver.track.id === stat.trackIdentifier,
+            );
+            const userId = senderTrackIds[index];
+            if (userId) audioLevel[Number(userId)] = stat.audioLevel || 0;
+          } else if (stat.type === 'media-source' && configure.user) {
+            audioLevel[configure.user.id] = stat.audioLevel || 0;
           }
-        });
-        peerConnection.getSenders().map(async ({ track }) => {
-          const stats = [...(await peerConnection.getStats(track))];
-          const mediaSource = stats.find(([_, stat]) => stat.type === 'media-source')?.[1];
-          if (mediaSource) {
-            // Safari not support
-            voiceStore({
-              audioLevel: { ...voiceStore.audioLevel, [configure.user!.id]: mediaSource.audioLevel || 0 },
-            });
-          }
-        });
+        }
+        voiceStore({ audioLevel });
       }, 60);
 
       return () => {
         voiceStore({ audioLevel: {} });
         clearInterval(intervalTimer);
-        this.#audioEle.pause();
+        players.forEach((_, track) => stopPlaying(track));
         userMediaStream?.getTracks().forEach((track) => track.stop());
         removeEventListener(globalEvents.VOICE_SIGNAL, handleVoiceMsg);
         peerConnection.close();

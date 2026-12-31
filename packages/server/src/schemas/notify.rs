@@ -101,7 +101,8 @@ pub fn get_receiver(user_id: i32) -> NoyifyReceiver {
             .entry(user_id)
             .or_insert_with(|| {
                 log::debug!("{} is online", user_id);
-                (broadcast::channel(5).0, Utc::now())
+                // Trickle ICE can produce several candidates per network interface at once.
+                (broadcast::channel(32).0, Utc::now())
             })
             .0
             .subscribe(),

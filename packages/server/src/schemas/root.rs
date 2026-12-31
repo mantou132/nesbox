@@ -18,6 +18,7 @@ use chrono::Utc;
 use futures::Stream;
 use juniper::{graphql_subscription, EmptySubscription, FieldError, FieldResult, RootNode};
 use std::pin::Pin;
+use tokio::sync::broadcast::error::RecvError;
 
 pub struct QueryRoot;
 
@@ -106,18 +107,15 @@ impl MutationRoot {
         let mut conn = DB_POOL.get().unwrap();
         let user_id = context.user_id;
         if let Some(room_id) = get_playing(&mut conn, user_id).map(|room| room.id) {
-            tokio::spawn(async move {
-                handle_msg(user_id, room_id, input, move |json| {
-                    notify(
-                        user_id,
-                        ScNotifyMessageBuilder::default()
-                            .voice_signal(ScVoiceSignal { json, room_id })
-                            .build()
-                            .unwrap(),
-                    );
-                })
-                .await;
-            });
+            handle_msg(user_id, room_id, input, move |json| {
+                notify(
+                    user_id,
+                    ScNotifyMessageBuilder::default()
+                        .voice_signal(ScVoiceSignal { json, room_id })
+                        .build()
+                        .unwrap(),
+                );
+            })?;
         }
         Ok("ok".into())
     }
@@ -397,8 +395,11 @@ impl Subscription {
         let mut rx = get_receiver(context.user_id);
         let stream = async_stream::stream! {
             loop {
-                let result = rx.0.recv().await.unwrap();
-                yield Ok(result)
+                match rx.0.recv().await {
+                    Ok(message) => yield Ok(message),
+                    Err(RecvError::Lagged(count)) => log::warn!("subscription missed {count} messages"),
+                    Err(RecvError::Closed) => break,
+                }
             }
         };
 
@@ -514,7 +515,9 @@ fn game_creation_is_not_a_graphql_mutation() {
     .unwrap();
     assert!(errors.is_empty());
     let data = serde_json::to_value(data).unwrap();
-    let fields = data["__schema"]["mutationType"]["fields"].as_array().unwrap();
+    let fields = data["__schema"]["mutationType"]["fields"]
+        .as_array()
+        .unwrap();
     assert!(fields.iter().any(|field| field["name"] == "createComment"));
     assert!(!fields.iter().any(|field| field["name"] == "createGame"));
 }

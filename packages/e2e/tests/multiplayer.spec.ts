@@ -78,6 +78,18 @@ async function skipTour(page: Page) {
   await expect(page.locator('dy-contextmenu')).toHaveCount(0);
 }
 
+async function inviteGuest(host: Page, guest: Page, username: string) {
+  await host.locator('m-stage').click({ button: 'right', force: true });
+  await host
+    .locator('dy-contextmenu [role=option]')
+    .filter({ hasText: /^\s*(?:Invite|邀请|邀請|招待)\s*$/ })
+    .click();
+  await confirmUsername(host, username);
+  await friends(guest).click();
+  await guest.locator('m-invite-item .action').first().click();
+  await expect.poll(() => new URL(guest.url()).pathname).toBe(new URL(host.url()).pathname);
+}
+
 test('invites a second player from favorites and synchronizes the room', async ({ page: host, browser }) => {
   const guest = await browser.newPage();
   test.setTimeout(60000);
@@ -114,18 +126,7 @@ test('invites a second player from favorites and synchronizes the room', async (
   await game.getByTestId('start').click();
   await expect(host).toHaveURL(/\/room\/\d+/);
   await skipTour(host);
-  async function inviteGuest() {
-    await host.locator('m-stage').click({ button: 'right', force: true });
-    await host
-      .locator('dy-contextmenu [role=option]')
-      .filter({ hasText: /^\s*(?:Invite|邀请|邀請|招待)\s*$/ })
-      .click();
-    await confirmUsername(host, recipient.username);
-    await friends(guest).click();
-    await guest.locator('m-invite-item .action').first().click();
-    await expect.poll(() => new URL(guest.url()).pathname).toBe(new URL(host.url()).pathname);
-  }
-  await inviteGuest();
+  await inviteGuest(host, guest, recipient.username);
   await skipTour(guest);
   await expect(host.locator('m-room-player-list')).toContainText(recipient.username);
   await expect(host.locator('nesbox-canvas')).toHaveAttribute('width', '64');
@@ -176,10 +177,75 @@ test('invites a second player from favorites and synchronizes the room', async (
   await guest.getByTestId('back').click();
   await expect(guest).toHaveURL('/games');
   await expect(host.locator('m-room-player-list')).not.toContainText(recipient.username);
-  await inviteGuest();
+  await inviteGuest(host, guest, recipient.username);
   await expect(host.locator('m-room-player-list')).toContainText(recipient.username);
   await host.getByTestId('back').click();
   await expect(host).toHaveURL('/favorites');
   await expect(guest).toHaveURL('/games');
   await guest.close();
+});
+
+test('forwards room voice to three players across a leave and rejoin', async ({ page: host, browser }) => {
+  test.setTimeout(60000);
+  const guest = await browser.newPage();
+  const third = await browser.newPage();
+  const pages = [host, guest, third];
+  const players = await Promise.all(
+    pages.map(async (page) => {
+      await installProbe(page);
+      // A continuous tone keeps the speaking indicators deterministic without a real microphone.
+      await page.addInitScript(() => {
+        navigator.mediaDevices.getUserMedia = async () => {
+          const audio = new AudioContext();
+          const mic = audio.createMediaStreamDestination();
+          const tone = audio.createOscillator();
+          tone.connect(mic);
+          tone.start();
+          return mic.stream;
+        };
+      });
+      return register(page);
+    }),
+  );
+  const game = host.locator('m-game-item:visible').first();
+  await game.hover();
+  await game.getByTestId('start').click();
+  await skipTour(host);
+  for (const i of [1, 2]) {
+    await inviteGuest(host, pages[i], players[i].username);
+    await skipTour(pages[i]);
+    await expect(host.locator('m-room-player-list')).toContainText(players[i].username);
+  }
+
+  const toggle = (page: Page) => page.locator('m-room-voice dy-use').click();
+  async function expectSpeakers(page: Page, speakers: Page[]) {
+    for (const [i, player] of players.entries()) {
+      const volume = page.locator('m-room-player-item').filter({ hasText: player.username }).locator('.volume');
+      await expect(volume).toHaveCSS('opacity', speakers.includes(pages[i]) ? '1' : '0');
+    }
+  }
+
+  // The offer and trickled ICE travel in independent HTTP requests. Force ICE to arrive first.
+  const voiceUrl = '**/graphql?operationName=sendVoiceMsg';
+  const firstIce = host.waitForResponse(
+    (res) =>
+      res.url().endsWith('operationName=sendVoiceMsg') && res.request().postDataJSON().variables.input.kind === 'ICE',
+  );
+  await host.route(voiceUrl, async (route) => {
+    if (route.request().postDataJSON().variables.input.kind === 'OFFER') await firstIce;
+    await route.continue();
+  });
+  await Promise.all(pages.map(toggle));
+  await Promise.all(pages.map((page) => expectSpeakers(page, pages)));
+  await toggle(guest);
+  await Promise.all([
+    expectSpeakers(host, [host, third]),
+    expectSpeakers(guest, []),
+    expectSpeakers(third, [host, third]),
+  ]);
+  await toggle(guest);
+  await Promise.all(pages.map((page) => expectSpeakers(page, pages)));
+  await host.getByTestId('back').click();
+  await Promise.all([expect(guest).toHaveURL('/games'), expect(third).toHaveURL('/games')]);
+  await Promise.all([guest.close(), third.close()]);
 });

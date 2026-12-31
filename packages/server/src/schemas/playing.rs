@@ -50,9 +50,13 @@ pub fn create_playing(conn: &mut PgConnection, uid: i32, rid: i32) -> FieldResul
 pub fn delete_playing(conn: &mut PgConnection, uid: i32) {
     use self::playing::dsl::*;
 
-    diesel::delete(playing.filter(user_id.eq(uid)))
-        .execute(conn)
+    let rooms = diesel::delete(playing.filter(user_id.eq(uid)))
+        .returning(room_id)
+        .get_results::<i32>(conn)
         .unwrap();
+    for rid in rooms {
+        crate::voice::leave_voice(rid, uid);
+    }
 }
 
 pub fn delete_playing_with_room(conn: &mut PgConnection, rid: i32) {
@@ -61,4 +65,5 @@ pub fn delete_playing_with_room(conn: &mut PgConnection, rid: i32) {
     diesel::delete(playing.filter(room_id.eq(rid)))
         .execute(conn)
         .unwrap();
+    crate::voice::close_voice_room(rid);
 }
