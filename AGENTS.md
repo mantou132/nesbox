@@ -11,6 +11,7 @@ Yarn Classic 工作区（`packages/*`、`games/*`）和 [Cargo workspace](Cargo.
   - 联机从 `views/room.ts`、`modules/stage.ts` 进入。游戏加载看 `utils/game.ts`，键盘看 `utils/game-keyboard.ts`。房间与信令走 `services/api.ts`，WebRTC 输入和画面走 `netplay/{client,host,common}.ts`。
 - **服务端**在 [packages/server/src](packages/server/src/)。Actix 路由看 `main.rs`、`handles.rs`，Juniper GraphQL 看 `schemas/`，Diesel 和 PostgreSQL 看 `db/`、`../migrations/`。
 - **客户端与游戏**分别看 `packages/tauriapp`、`packages/flutter_app`、`packages/mtapp` 和 `games/`。模拟器和运行时在 `packages/{nes,fceux,arcade,wasm4,sandbox}`。发布游戏见 [PUBLISH_GAME.md](PUBLISH_GAME.md)。
+- **《热血格斗传说》战斗锁定**用 [scripts/kakutou](scripts/kakutou/README.md) 离线生成和测试 ROM，仓库只保留源码。
 - **Rust 游戏**使用 [NESBox ABI v1](packages/nes/utils/README.md#nesbox-abi-v1)，宿主在 `packages/webapp/src/utils/wasm-game.ts`。安装 `wasm32-wasip1` 后运行 `games/gomoku/build.sh` 构建五子棋，兼容性测试见 [五子棋说明](games/gomoku/README.md)。
 
 ## 开发约定
