@@ -122,25 +122,29 @@ pub fn get_rooms(conn: &mut PgConnection) -> Vec<ScRoom> {
         .collect()
 }
 
-pub fn create_room(conn: &mut PgConnection, uid: i32, req: &ScNewRoom) -> FieldResult<ScRoomBasic> {
-    start_game(conn, uid, req.game_id);
+pub fn create_room(
+    conn: &mut PgConnection,
+    uid: i32,
+    req: &ScNewRoom,
+) -> FieldResult<(ScRoomBasic, Option<i32>)> {
+    conn.transaction(|conn| {
+        let new_room = NewRoom {
+            game_id: req.game_id,
+            private: req.private,
+            deleted_at: None,
+            created_at: Utc::now().naive_utc(),
+            updated_at: Utc::now().naive_utc(),
+            host: uid,
+        };
 
-    let new_room = NewRoom {
-        game_id: req.game_id,
-        private: req.private,
-        deleted_at: None,
-        created_at: Utc::now().naive_utc(),
-        updated_at: Utc::now().naive_utc(),
-        host: uid,
-    };
+        let room = diesel::insert_into(rooms::table)
+            .values(&new_room)
+            .get_result::<Room>(conn)?;
 
-    let room = diesel::insert_into(rooms::table)
-        .values(&new_room)
-        .get_result::<Room>(conn)?;
+        let closed_room = enter_room(conn, uid, room.id)?;
 
-    enter_room(conn, uid, room.id, false)?;
-
-    Ok(convert_to_sc_room_basic(&room))
+        Ok((convert_to_sc_room_basic(&room), closed_room))
+    })
 }
 
 pub fn update_room(conn: &mut PgConnection, uid: i32, req: &ScUpdateRoom) -> FieldResult<ScRoomBasic> {
@@ -213,12 +217,7 @@ pub fn delete_room(conn: &mut PgConnection, rid: i32) {
         .unwrap();
 }
 
-pub fn enter_room(
-    conn: &mut PgConnection,
-    uid: i32,
-    rid: i32,
-    close_previous_hosted_room: bool,
-) -> FieldResult<Option<i32>> {
+pub fn enter_room(conn: &mut PgConnection, uid: i32, rid: i32) -> FieldResult<Option<i32>> {
     use self::rooms::dsl::*;
 
     conn.transaction(|conn| {
@@ -237,16 +236,15 @@ pub fn enter_room(
             return Err(FieldError::new("Room is full", Error::room_full()));
         }
 
-        // Do not close the previous room until the destination has a free slot.
-        let closed_room = if close_previous_hosted_room {
-            get_playing(conn, uid)
-                .filter(|old| old.host == uid && old.id != rid)
-                .map(|old| old.id)
-        } else {
-            None
-        };
-        if let Some(old_id) = closed_room {
-            delete_room(conn, old_id);
+        // Only leave or close the previous room after admission succeeds.
+        let mut closed_room = None;
+        if let Some(old) = get_playing(conn, uid).filter(|old| old.id != rid) {
+            if old.host == uid {
+                delete_room(conn, old.id);
+                closed_room = Some(old.id);
+            } else {
+                end_game(conn, uid, old.game_id);
+            }
         }
 
         start_game(conn, uid, room.game_id);

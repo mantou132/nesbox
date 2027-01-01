@@ -66,7 +66,7 @@ test('room capacity is enforced for public joins and invitations', async ({ requ
 
     // A member re-entering a full room must not consume another place.
     expect((await join(guests[0], roomId)).errors).toBeUndefined();
-    const oldRoom = await createRoom(denied.guest, true);
+    const oldRoom = await createRoom(denied.guest, false);
     expectFull(await join(denied.guest, roomId));
     expect(await currentRoom(denied.guest)).toBe(oldRoom);
 
@@ -95,8 +95,22 @@ test('room capacity is enforced for public joins and invitations', async ({ requ
     expect((await leave(guests[0])).errors).toBeUndefined();
     expect((await accept()).errors).toBeUndefined();
     expect(await currentRoom(denied.guest)).toBe(roomId);
+    expect((await join(denied.guest, oldRoom)).errors).toBeDefined();
+    expect(await currentRoom(denied.guest)).toBe(roomId);
+
+    // Creating a new room and directly entering a public room both close a
+    // previous hosted room, just like accepting an invitation.
+    const firstHosted = await createRoom(guests[0], false);
+    const secondHosted = await createRoom(guests[0], false);
+    expect((await join(guests[0], firstHosted)).errors).toBeDefined();
+    expect(await currentRoom(guests[0])).toBe(secondHosted);
+
+    const destination = await createRoom(guests[1], false);
+    expect((await join(guests[0], destination)).errors).toBeUndefined();
+    expect((await join(guests[0], secondHosted)).errors).toBeDefined();
+    expect(await currentRoom(guests[0])).toBe(destination);
   } finally {
-    await Promise.allSettled(guests.map(leave));
+    for (const guest of guests) await leave(guest);
     await leave(host);
   }
 });
