@@ -12,8 +12,12 @@ const style = css`
   :scope {
     display: contents;
   }
+  .form,
+  .description {
+    width: 23em;
+    max-width: 100%;
+  }
   .form {
-    width: min(23em, 100%);
     display: flex;
     flex-direction: column;
     gap: 0.75em;
