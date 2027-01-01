@@ -101,6 +101,9 @@ test('a guest upgrades in a room without navigation or joining again', async ({ 
   await expect(page).toHaveURL(/\/room\/42(?:\?|$)/);
   const url = page.url();
   await openAuth(page, 'register');
+  const modal = page.getByTestId('auth-dialog');
+  await expect(modal.locator('.art')).toBeVisible();
+  await expect.poll(async () => (await modal.getByRole('dialog').boundingBox())?.width).toBeLessThan(page.viewportSize()!.width);
   expect(page.url()).toBe(url);
   await submitAuth(page);
   await expect(page).toHaveURL(url);
@@ -155,7 +158,10 @@ test('guest account dialog opens from the phone sidebar', async ({ page }) => {
       hasText: /Create account|创建账号|建立帳號|アカウントを作成/,
     })
     .click();
-  await expect(page.getByTestId('auth-dialog')).toBeVisible();
+  const modal = page.getByTestId('auth-dialog');
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('.art')).toBeHidden();
+  await expect.poll(async () => (await modal.getByRole('dialog').boundingBox())?.width).toBeLessThan(390);
   await expect(page.locator('m-side-nav')).not.toHaveAttribute('open');
 });
 
@@ -218,7 +224,7 @@ test('MT gamepad opens the full-screen account dialog and switches modes without
   await expect(modal).toHaveClass(/tv/);
   await expect.poll(async () => (await modal.getByRole('dialog').boundingBox())?.width).toBe(1280);
   await press(8); // Select
-  await expect(modal.getByRole('heading')).toHaveText(/^(Login|登录|登錄|登入|ログイン)$/);
+  await expect(modal.getByTestId('auth-title')).toHaveText(/^(Login|登录|登錄|登入|ログイン)$/);
   await press(0); // A focuses the first empty input
   await expect(page.locator('input[name=username]')).toBeFocused();
   await press(2); // B

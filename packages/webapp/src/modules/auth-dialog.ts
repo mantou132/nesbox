@@ -12,17 +12,79 @@ import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { login, register, upgradeGuest } from 'src/services/guest-api';
 import { theme } from 'src/theme';
+import { getCDNSrc } from 'src/utils/url';
+
+const bgUrl = getCDNSrc(
+  'https://cdn.dribbble.com/users/870476/screenshots/10244007/media/ba3b0d812068691f20b835e7381284b1.jpg',
+);
 
 const style = css`
   :scope {
     display: contents;
   }
-  .form,
-  .description {
-    width: 23em;
-    max-width: 100%;
+  dy-modal::part(dialog) {
+    width: min(52em, calc(100% - 2em));
+    max-height: calc(100% - 2em);
+    overflow: auto;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26em);
+    min-height: 24em;
+    color: ${theme.textColor};
+    background: ${theme.backgroundColor};
+    box-shadow: 0 5px 20px #0005;
+  }
+  .art {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 2em;
+    background: ${theme.hoverBackgroundColor} url(${bgUrl}) center / cover no-repeat;
+  }
+  .slogan {
+    margin: 0 0 0.25em;
+    padding-inline: 0.2em;
+    font-size: min(2.6em, 7vw);
+    color: ${theme.highlightColor};
+    background: ${theme.backgroundColor};
+  }
+  .line {
+    margin: 0 0 4px;
+    padding-inline: 0.2em;
+    font-style: italic;
+    line-height: 1.5;
+    color: ${theme.highlightColor};
+    background: ${theme.backgroundColor};
+  }
+  .credit {
+    position: absolute;
+    inset: auto auto 1em 1em;
+    padding-inline: 0.25em;
+    background: ${theme.backgroundColor};
+    font-size: 0.75em;
+  }
+  .content {
+    box-sizing: border-box;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 1.5em;
+  }
+  .header {
+    margin-block: 0 0.5em;
+    font-size: 1.25em;
+  }
+  .content dy-divider {
+    margin-block-end: 1em;
   }
   .form {
+    width: 100%;
     display: flex;
     flex-direction: column;
     gap: 0.75em;
@@ -40,39 +102,53 @@ const style = css`
     display: flex;
     justify-content: flex-end;
     gap: 0.75em;
+    margin-block-start: 1.5em;
+  }
+  @media (max-width: 45em) {
+    dy-modal::part(dialog) {
+      width: min(26em, calc(100% - 2em));
+    }
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+    .art {
+      display: none;
+    }
   }
   .tv::part(dialog) {
     width: 100%;
     height: 100%;
     max-width: 100%;
     max-height: 100%;
-    min-width: 0;
-    border-radius: 0;
-    justify-content: center;
+  }
+  .tv .panel {
+    min-height: 100%;
+    grid-template-columns: minmax(0, 1fr) min(45vw, 32em);
+  }
+  .tv .art {
+    display: flex;
+    padding: 4vw;
+  }
+  .tv .slogan {
+    font-size: min(3em, 8vh);
+  }
+  .tv .line {
+    font-size: min(1.25em, 4vh);
+  }
+  .tv .content {
     padding: 2em;
   }
-  .tv::part(header) {
+  .tv .header {
     font-size: min(2em, 6vh);
-    text-align: center;
-  }
-  .tv::part(body) {
-    flex: 0 1 auto;
-  }
-  .tv .form,
-  .tv .description {
-    width: min(27em, 100%);
-    margin-inline: auto;
-  }
-  .tv .actions {
-    justify-content: center;
   }
   .tv-hints {
     display: flex;
-    justify-content: center;
     flex-wrap: wrap;
     gap: 1em;
     color: ${theme.describeColor};
-    margin-top: 1em;
+    margin-block-start: 1em;
+    font-size: 0.875em;
   }
 `;
 
@@ -183,29 +259,43 @@ export class MAuthDialogElement extends GemElement {
       data-cy="auth-dialog"
       class=${classMap({ tv: isMtApp })}
       open
-      .header=${this.#title}
+      customize
       .maskClosable=${!this.#state.loading}
-      .disableDefaultOKBtn=${true}
-      .disableDefaultCancelBtn=${true}
       @close=${this.#close}
       @keydown=${this.#onModalKeyDown}
     >
-      <p v-if=${!!this.#isUpgrade} class="description">${i18n.get('page.login.guestDescription')}</p>
-      <dy-form ${this.#formRef} class="form" @change=${({ detail }: CustomEvent) => this.#state(detail)} @keydown=${this.#onKeyDown}>
-        <dy-form-item name="username" required .label=${i18n.get('placeholder.username')} .value=${this.#state.username}></dy-form-item>
-        <dy-form-item name="password" type="password" required .label=${i18n.get('placeholder.password')} .value=${this.#state.password}></dy-form-item>
-        <dy-action-text class="switch" data-cy="auth-switch" ?disabled=${this.#state.loading} @click=${this.#switch}>
-          ${i18n.get(this.#register ? 'page.login.goLogin' : 'page.login.goRegister')}
-        </dy-action-text>
-      </dy-form>
-      <div v-if=${isMtApp} class="tv-hints">
-        <span>A / Start · ${locale.ok}</span>
-        <span>Select · ${i18n.get(this.#register ? 'page.login.goLogin' : 'page.login.goRegister')}</span>
-        <span>B · ${i18n.get('global.close')}</span>
-      </div>
-      <div slot="footer" class="actions">
-        <dy-button color="cancel" data-cy="auth-close" ?disabled=${this.#state.loading} @click=${this.#close}>${i18n.get('global.close')}</dy-button>
-        <dy-button color="normal" data-cy="submit" ?disabled=${this.#state.loading} .icon=${this.#state.loading ? icons.loading : undefined} @click=${this.#submit}>${this.#title}</dy-button>
+      <div class="panel">
+        <div class="art">
+          <div class="slogan">${i18n.get('global.slogan')}</div>
+          ${i18n
+            .get('global.sloganDesc')
+            .split('\n')
+            .map((line) => html`<p class="line">${line}</p>`)}
+          <div class="credit">
+            <dy-link @click=${() => open('https://dribbble.com/shots/10244007-Old-tech-devices-2')}>@Tanner Wayment</dy-link>
+          </div>
+        </div>
+        <div class="content">
+          <dy-heading lv="1" data-cy="auth-title" class="header">${this.#title}</dy-heading>
+          <dy-divider></dy-divider>
+          <p v-if=${!!this.#isUpgrade} class="description">${i18n.get('page.login.guestDescription')}</p>
+          <dy-form ${this.#formRef} class="form" @change=${({ detail }: CustomEvent) => this.#state(detail)} @keydown=${this.#onKeyDown}>
+            <dy-form-item name="username" required .label=${i18n.get('placeholder.username')} .value=${this.#state.username}></dy-form-item>
+            <dy-form-item name="password" type="password" required .label=${i18n.get('placeholder.password')} .value=${this.#state.password}></dy-form-item>
+            <dy-action-text class="switch" data-cy="auth-switch" ?disabled=${this.#state.loading} @click=${this.#switch}>
+              ${i18n.get(this.#register ? 'page.login.goLogin' : 'page.login.goRegister')}
+            </dy-action-text>
+          </dy-form>
+          <div class="actions">
+            <dy-button color="cancel" data-cy="auth-close" ?disabled=${this.#state.loading} @click=${this.#close}>${i18n.get('global.close')}</dy-button>
+            <dy-button color="normal" data-cy="submit" ?disabled=${this.#state.loading} .icon=${this.#state.loading ? icons.loading : undefined} @click=${this.#submit}>${this.#title}</dy-button>
+          </div>
+          <div v-if=${isMtApp} class="tv-hints">
+            <span>A / Start · ${locale.ok}</span>
+            <span>Select · ${i18n.get(this.#register ? 'page.login.goLogin' : 'page.login.goRegister')}</span>
+            <span>B · ${i18n.get('global.close')}</span>
+          </div>
+        </div>
       </div>
     </dy-modal>
   `;
