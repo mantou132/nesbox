@@ -115,8 +115,11 @@ const formatTrafficString = (v: number) => {
 
 export const progressFetch = async (url: string, init?: RequestInit) => {
   const response = await fetch(url, init);
+  if (!response.ok || response.status === 206 || !response.body) {
+    throw new Error(`Download failed (${response.status})`);
+  }
 
-  const reader = response.body!.getReader();
+  const reader = response.body.getReader();
   const contentLength = Number(response.headers.get('Content-Length'));
 
   let receivedLength = 0;
