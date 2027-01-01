@@ -172,10 +172,4 @@ export class VM {
   evaluate(sourceText: string) {
     return this.#global.eval(sourceText);
   }
-
-  async importValue(specifier: string, bindingName: string) {
-    const res = await fetch(specifier);
-    const text = await res.text();
-    return this.evaluate(`${text.replaceAll('export ', '')}; ${bindingName}`);
-  }
 }

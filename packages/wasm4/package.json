@@ -9,7 +9,7 @@
   },
   "peerDependencies": {
     "@mantou/nes": "^1.0.15",
-    "@mantou/nes-sandbox": "^0.0.13"
+    "@mantou/nes-sandbox": "^0.0.14"
   },
   "devDependencies": {
     "@nesbox/config": "^0.0.1"
