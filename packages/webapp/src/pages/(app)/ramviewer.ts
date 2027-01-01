@@ -3,6 +3,7 @@ import { type BcMsgEvent, BcMsgType, type Ram } from 'src/constants';
 import { icons } from 'src/icons';
 import { routes } from 'src/routes';
 import { theme } from 'src/theme';
+import { createRamView, DataViewType, filterRamIndices } from 'src/utils/ram-view';
 
 const style = css`
   :scope {
@@ -43,19 +44,6 @@ const style = css`
   }
 `;
 
-type Row = {
-  addr: number;
-  prev: number;
-  now: number;
-};
-
-enum DataViewType {
-  U8 = 'u8',
-  U16 = 'u16',
-  U32 = 'u32',
-  F32 = 'f32',
-}
-
 @page({ title: routes.ramviewer.pageTitle })
 @adoptedStyle(style)
 export default class RamviewerPage extends GemElement {
@@ -66,13 +54,13 @@ export default class RamviewerPage extends GemElement {
     quickFilter: '' as ComparerType | '',
     valueFilter: '' as ComparerType | '',
     base: true,
-    dataViewType: DataViewType.U8,
+    dataViewType: DataViewType.U8 as DataViewType,
   });
 
   #bc = new BroadcastChannel('');
 
-  #fullData: Row[] = [];
-  #data: Row[] = [];
+  #view = createRamView(this.#state.ram, this.#state.prevRam, DataViewType.U8);
+  #data: number[] = [];
 
   #filterOptions = [
     {
@@ -120,15 +108,16 @@ export default class RamviewerPage extends GemElement {
     },
   ];
 
-  #renderRow = (item: Row) => {
+  #renderRow = (index: number) => {
+    const { data, prevData, addressAt } = this.#view;
     return html`
-      <div part="column">${this.#getHexAddr(item.addr)}</div>
-      <div part="column">${item.now}</div>
-      <div part="column">${item.prev}</div>
+      <div part="column">${this.#getHexAddr(addressAt(index))}</div>
+      <div part="column">${data[index]}</div>
+      <div part="column">${prevData[index]}</div>
     `;
   };
 
-  #getRowKey = (item: Row) => item.addr;
+  #getRowKey = (index: number) => this.#view.addressAt(index);
 
   #getRam = async () => {
     const req: BcMsgEvent = { id: performance.now().toString(), type: BcMsgType.RAM_REQ };
@@ -148,57 +137,46 @@ export default class RamviewerPage extends GemElement {
   #snapshot = async () => {
     const newRam = await this.#getRam();
     const { ram, base } = this.#state;
-    this.#state({
-      ram: newRam,
-      prevRam: ram,
-      currentAddr: base && this.#data.length ? new Set(this.#data.map((e) => e.addr)) : new Set(),
-    });
+    const currentAddr = new Set<number>();
+    if (base && this.#data.length < this.#view.data.length) {
+      for (const index of this.#data) currentAddr.add(this.#view.addressAt(index));
+    }
+    this.#state({ ram: newRam, prevRam: ram, currentAddr });
   };
 
   #getHexAddr = (v: number) => `0x${v.toString(16).toLowerCase().padStart(4, '0')}`;
 
-  #getData = (ram: Ram) => {
-    const { dataViewType } = this.#state;
-    switch (dataViewType) {
-      case DataViewType.U16:
-        return new Uint16Array(ram.bytes.buffer, ram.bytes.byteOffset);
-      case DataViewType.U32:
-        return new Uint32Array(ram.bytes.buffer, ram.bytes.byteOffset);
-      case DataViewType.F32:
-        return new Float32Array(ram.bytes.buffer, ram.bytes.byteOffset);
-      default:
-        return ram.bytes;
-    }
-  };
-
-  @memo((i) => [i.#state.ram])
+  @memo((i) => [
+    i.#state.ram,
+    i.#state.prevRam,
+    i.#state.dataViewType,
+    i.#state.quickFilter,
+    i.#state.valueFilter,
+    i.#state.base,
+    i.#state.currentAddr,
+  ])
   #setData = () => {
-    const { ram, prevRam } = this.#state;
-    const data = this.#getData(ram);
-    const prevData = this.#getData(prevRam);
-
-    let offsetIndex = 0;
-    let offset = ram.map[offsetIndex] || 0;
-    const getAddr = (index: number) => {
-      const byteIndex = index * data.BYTES_PER_ELEMENT;
-      const addr = byteIndex + offset;
-      if (addr > ram.map[offsetIndex + 1]) {
-        offsetIndex += 2;
-        const new_addr = ram.map[offsetIndex];
-        if (new_addr === undefined) {
-          throw new Error('ram map error');
-        }
-        offset = new_addr - byteIndex;
-        return new_addr;
-      } else {
-        return addr;
-      }
-    };
-    this.#fullData = [...data].map((v, i) => ({
-      addr: getAddr(i),
-      prev: prevData[i],
-      now: v,
-    }));
+    const { ram, prevRam, dataViewType, quickFilter, valueFilter, base, currentAddr } = this.#state;
+    const view = createRamView(ram, prevRam, dataViewType);
+    const restrictBase = base && currentAddr.size > 0;
+    const addressFilter = valueFilter.startsWith('0x');
+    const value = Number(valueFilter);
+    this.#view = view;
+    this.#data = filterRamIndices(
+      view.data.length,
+      quickFilter || valueFilter || restrictBase
+        ? (index) => {
+            if (valueFilter && !addressFilter && view.data[index] !== value) return false;
+            if (quickFilter && !comparer(view.data[index], quickFilter, view.prevData[index])) return false;
+            if (addressFilter || restrictBase) {
+              const addr = view.addressAt(index);
+              if (addressFilter && !this.#getHexAddr(addr).includes(valueFilter)) return false;
+              if (restrictBase && !currentAddr.has(addr)) return false;
+            }
+            return true;
+          }
+        : undefined,
+    );
   };
 
   @mounted()
@@ -208,18 +186,7 @@ export default class RamviewerPage extends GemElement {
   };
 
   render = () => {
-    const { quickFilter, valueFilter, base, currentAddr, dataViewType } = this.#state;
-
-    this.#data = this.#fullData
-      .filter(({ now, addr }) =>
-        valueFilter
-          ? valueFilter.startsWith('0x')
-            ? this.#getHexAddr(addr).includes(valueFilter)
-            : Number(valueFilter) === now
-          : true,
-      )
-      .filter(({ now, prev }) => (quickFilter ? comparer(now, quickFilter, prev) : true))
-      .filter(({ addr }) => (base && currentAddr.size ? currentAddr.has(addr) : true));
+    const { quickFilter, valueFilter, base, dataViewType } = this.#state;
 
     return html`
       <div class="header">
@@ -281,6 +248,7 @@ export default class RamviewerPage extends GemElement {
       <dy-list
         class="list"
         .items=${this.#data}
+        .key=${this.#view}
         .renderItem=${this.#renderRow}
         .getKey=${this.#getRowKey}
         .infinite=${true}
