@@ -2,62 +2,105 @@ import { Button } from '@mantou/nes';
 
 const style = css`
   :host {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    display: block;
     width: max-content;
-    padding: 0.375rem;
-    border-radius: 0.4rem;
-    background: #171a21e6;
-    color: #fff;
+    padding: 0.3rem;
+    border: 1px solid #b9b7ad;
+    border-radius: 0.55rem;
+    background: #d2d0c6;
+    box-shadow:
+      0 2px 5px #0008,
+      inset 0 -2px 0 #9c9a90;
     font:
-      600 0.6875rem / 1 system-ui,
+      700 0.625rem / 1 system-ui,
       sans-serif;
+    color: #f4f5f7;
     pointer-events: none;
     user-select: none;
   }
-  .directions,
-  .actions {
-    display: grid;
-    gap: 2px;
+  .faceplate {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem;
+    border-radius: 0.25rem;
+    background: #24272c;
+    box-shadow: inset 0 2px 2px #0006;
   }
   .directions {
-    grid-template: repeat(3, 1.125rem) / repeat(3, 1.125rem);
-  }
-  .actions {
-    grid-template: repeat(3, 1.125rem) / repeat(3, 1.55rem);
+    display: grid;
+    grid-template: repeat(3, 1rem) / repeat(3, 1rem);
+    filter: drop-shadow(0 1px 1px #0009);
   }
   .key,
   .center {
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    border-radius: 0.2rem;
-    background: #3d434e;
-    color: #f4f5f7;
+    background: #41464d;
   }
   .key[data-pressed] {
     background: #ffd466;
-    color: #171a21;
+    color: #211b10;
   }
   .center {
     grid-area: 2 / 2;
-    background: #272c35;
   }
   .up {
     grid-area: 1 / 2;
+    border-radius: 0.2rem 0.2rem 0 0;
   }
   .left {
     grid-area: 2 / 1;
+    border-radius: 0.2rem 0 0 0.2rem;
   }
   .right {
     grid-area: 2 / 3;
+    border-radius: 0 0.2rem 0.2rem 0;
   }
   .down {
     grid-area: 3 / 2;
+    border-radius: 0 0 0.2rem 0.2rem;
   }
   .system {
-    font-size: 0.5625rem;
+    display: grid;
+    gap: 0.2rem;
+    width: 1.5rem;
+    margin-top: 0.4rem;
+    padding-top: 0.3rem;
+    border-top: 2px solid #a34643;
+  }
+  .system .key {
+    height: 0.625rem;
+    border-radius: 1rem;
+    background: #777b81;
+    font-size: 0.45rem;
+  }
+  .actions {
+    display: grid;
+    grid-template: 0.875rem 1.25rem / repeat(3, 1.25rem);
+    align-items: center;
+    justify-items: center;
+    gap: 0.2rem 0.125rem;
+  }
+  .actions .key {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #ad413e;
+    box-shadow:
+      0 1px 1px #0008,
+      inset 0 -2px 0 #0004;
+  }
+  .actions .turbo {
+    width: 0.875rem;
+    background: #813837;
+    font-size: 0.45rem;
+  }
+  .system .key[data-pressed],
+  .actions .key[data-pressed] {
+    background: #ffd466;
+    color: #211b10;
   }
 `;
 
@@ -76,23 +119,27 @@ export class NesboxGamepadDisplayElement extends GemElement {
   `;
 
   render = () => html`
-    <div class="directions">
-      ${this.#key(Button.JoypadUp, '↑', 'up')}
-      ${this.#key(Button.JoypadLeft, '←', 'left')}
-      <span class="center"></span>
-      ${this.#key(Button.JoypadRight, '→', 'right')}
-      ${this.#key(Button.JoypadDown, '↓', 'down')}
-    </div>
-    <div class="actions">
-      ${this.#key(Button.JoypadTurboB, 'TB', 'turbo-b')}
-      ${this.#key(Button.JoypadTurboA, 'TA', 'turbo-a')}
-      ${this.#key(Button.JoypadTurboC, 'TC', 'turbo-c')}
-      ${this.#key(Button.JoypadB, 'B', 'b')}
-      ${this.#key(Button.JoypadA, 'A', 'a')}
-      ${this.#key(Button.JoypadC, 'C', 'c')}
-      ${this.#key(Button.Select, 'SEL', 'select', 'system')}
-      ${this.#key(Button.Start, 'ST', 'start', 'system')}
-      ${this.#key(Button.Reset, 'RST', 'reset', 'system')}
+    <div class="faceplate">
+      <div class="directions">
+        ${this.#key(Button.JoypadUp, '↑', 'up')}
+        ${this.#key(Button.JoypadLeft, '←', 'left')}
+        <span class="center"></span>
+        ${this.#key(Button.JoypadRight, '→', 'right')}
+        ${this.#key(Button.JoypadDown, '↓', 'down')}
+      </div>
+      <div class="system">
+        ${this.#key(Button.Select, 'SEL', 'select')}
+        ${this.#key(Button.Start, 'ST', 'start')}
+        ${this.#key(Button.Reset, 'RST', 'reset')}
+      </div>
+      <div class="actions">
+        ${this.#key(Button.JoypadTurboB, 'TB', 'turbo-b', 'turbo')}
+        ${this.#key(Button.JoypadTurboA, 'TA', 'turbo-a', 'turbo')}
+        ${this.#key(Button.JoypadTurboC, 'TC', 'turbo-c', 'turbo')}
+        ${this.#key(Button.JoypadB, 'B', 'b')}
+        ${this.#key(Button.JoypadA, 'A', 'a')}
+        ${this.#key(Button.JoypadC, 'C', 'c')}
+      </div>
     </div>
   `;
 }

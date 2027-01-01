@@ -56,7 +56,7 @@ test('shows live gamepad state only in game routes, then restores the keyboard s
   await page.keyboard.up('k');
   await expect(a).not.toHaveAttribute('data-pressed', '', { timeout: 1000 });
   await expect(up).toHaveAttribute('data-pressed', '');
-  await expect(a).toHaveCSS('background-color', 'rgb(61, 67, 78)');
+  await expect(a).toHaveCSS('background-color', 'rgb(173, 65, 62)');
   await page.keyboard.up('w');
   await page.keyboard.up('2');
   await expect(up).not.toHaveAttribute('data-pressed', '', { timeout: 1000 });
