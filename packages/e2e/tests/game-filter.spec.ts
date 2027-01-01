@@ -1,0 +1,143 @@
+import { expect, type Page, test } from '@playwright/test';
+
+const games = Array.from({ length: 80 }, (_, index) => ({
+  id: index + 1,
+  name: `Game ${index + 1}`,
+  description: 'Game catalog fixture',
+  preview: `game-${index + 1}.png`,
+  rom: '',
+  screenshots: [],
+  createdAt: 0,
+  updatedAt: 0,
+  platform: 'NES',
+  kind: index % 2 ? 'FTG' : 'ACT',
+  series: index % 3 ? 'CONTRA' : 'MARIO',
+  maxPlayer: index % 2 ? 1 : 2,
+}));
+
+async function mockCatalog(page: Page) {
+  await page.route('**/guestgraphql*', (route) =>
+    route.fulfill({
+      json: { data: { games, topGames: games.slice(0, 5).map(({ id }) => id) } },
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': '*',
+        'access-control-allow-methods': 'POST, OPTIONS',
+      },
+    }),
+  );
+  await page.route('https://files.xianqiao.wang/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="503" height="348"><rect width="100%" height="100%" fill="#444"/></svg>',
+    }),
+  );
+}
+
+test('keeps the game filter and filtered results in view', async ({ page }) => {
+  await mockCatalog(page);
+  await page.goto('/en/games', { waitUntil: 'domcontentloaded' });
+  const all = page.locator('m-game-list[all]');
+  const heading = all.locator('.heading');
+  const kind = heading.locator('dy-select').first();
+  await expect(all.locator('m-game-item').first()).toBeVisible();
+
+  // Start with the filter controls visible, but not at the page top.
+  await heading.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const top = () => heading.evaluate((el) => el.getBoundingClientRect().top);
+  const initialTop = await top();
+  const scroll = page.locator('app-root > .app > .content');
+  await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const expectFilterPosition = async () => {
+    // Let the route commit and the virtual list finish rendering before checking the scroll anchor.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    await expect.poll(async () => Math.abs(initialTop - (await top()))).toBeLessThan(3);
+  };
+
+  await kind.click();
+  await page.locator('dy-options').getByText('Action', { exact: true }).click();
+  await expect(page).toHaveURL(/game_kind=ACT/);
+  await expect(kind).toHaveJSProperty('value', ['ACT']);
+  await expectFilterPosition();
+  await expect(all.locator('m-game-item .title').first()).toHaveText('Game 1');
+  await page.keyboard.press('Escape');
+
+  const players = heading.locator('dy-select').last();
+  await players.click();
+  await page.locator('dy-options').getByText('2 Player', { exact: true }).click();
+  await expect(page).toHaveURL(/game_player=2/);
+  await expect(players).toHaveJSProperty('value', '2');
+  await expectFilterPosition();
+
+  const series = heading.locator('dy-picker');
+  await series.click();
+  await page.locator('dy-contextmenu').getByText('Contra', { exact: true }).click();
+  await expect(page).toHaveURL(/game_series=CONTRA/);
+  await expect(series).toHaveJSProperty('value', 'CONTRA');
+  await expectFilterPosition();
+  await expect(all.locator('m-game-item .title').first()).toHaveText('Game 3');
+
+  // An empty result and clearing a filter must not relocate the controls either.
+  await players.click();
+  await page.locator('dy-options').getByText('1 Player', { exact: true }).click();
+  await expect(players).toHaveJSProperty('value', '1');
+  await expectFilterPosition();
+  await expect(all.locator('m-game-item')).toHaveCount(0);
+  await players.click();
+  await page.locator('dy-options').getByText('No Limit', { exact: true }).click();
+  await expect(page).not.toHaveURL(/game_player=/);
+  await expectFilterPosition();
+  await expect(all.locator('m-game-item .title').first()).toHaveText('Game 3');
+});
+
+test('keeps the mobile filter in view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockCatalog(page);
+  await page.goto('/en/games', { waitUntil: 'domcontentloaded' });
+  const all = page.locator('m-game-list[all]');
+  const heading = all.locator('.heading');
+  await expect(all.locator('m-game-item').first()).toBeVisible();
+  await heading.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const top = () => heading.evaluate((el) => el.getBoundingClientRect().top);
+  const initialTop = await top();
+
+  await heading.locator('select').selectOption('ACT');
+  await expect(page).toHaveURL(/game_kind=ACT/);
+  await expect.poll(async () => Math.abs(initialTop - (await top()))).toBeLessThan(3);
+  await expect(all.locator('m-game-item .title').first()).toHaveText('Game 1');
+});
+
+// Direct history navigation also exercises GemKit, independently of the filter controls.
+test('restores separate query history entries and resets on a different path', async ({ page }) => {
+  await mockCatalog(page);
+  await page.goto('/en/games', { waitUntil: 'domcontentloaded' });
+  const all = page.locator('m-game-list[all]');
+  const kind = all.locator('.heading dy-select').first();
+  const scroll = page.locator('app-root > .app > .content');
+  await expect(all.locator('m-game-item').first()).toBeVisible();
+
+  const scrollTo = (top: number) => scroll.evaluate((el, top) => el.scrollTo({ top, behavior: 'instant' }), top);
+  const expectScroll = (top: number) =>
+    expect.poll(async () => Math.abs((await scroll.evaluate((el) => el.scrollTop)) - top)).toBeLessThan(3);
+
+  await scrollTo(120);
+  await expectScroll(120);
+  await page.evaluate(() => history.pushState({}, '', '/games?game_kind=ACT'));
+  await expect(kind).toHaveJSProperty('value', ['ACT']);
+  await expectScroll(120);
+
+  await scrollTo(240);
+  await expectScroll(240);
+  await page.goBack();
+  await expect(kind).toHaveJSProperty('value', []);
+  await expectScroll(120);
+  await page.goForward();
+  await expect(kind).toHaveJSProperty('value', ['ACT']);
+  await expectScroll(240);
+
+  await page.evaluate(() => history.pushState({}, '', '/game/1'));
+  await expect(page.locator('p-game')).toBeVisible();
+  await expectScroll(0);
+});
