@@ -1,139 +1,234 @@
-diff --git a/node_modules/@mantou/tap-ui/elements/list.js b/node_modules/@mantou/tap-ui/elements/list.js
---- a/node_modules/@mantou/tap-ui/elements/list.js
-+++ b/node_modules/@mantou/tap-ui/elements/list.js
-@@ -33,7 +33,7 @@
+diff --git a/node_modules/@mantou/tap-ui/elements/base/resize.d.ts b/node_modules/@mantou/tap-ui/elements/base/resize.d.ts
+index 3e25ec8..b830a19 100644
+--- a/node_modules/@mantou/tap-ui/elements/base/resize.d.ts
++++ b/node_modules/@mantou/tap-ui/elements/base/resize.d.ts
+@@ -4,6 +4,7 @@ export type ResizeDetail = {
+     contentRect: TapResizeBaseElement['contentRect'];
+     borderBoxSize: TapResizeBaseElement['borderBoxSize'];
+ };
++export declare function updateResizeEntry(ele: TapResizeBaseElement, entry: ResizeObserverEntry): void;
+ export declare function resizeObserver(ele: TapResizeBaseElement): () => void;
+ export declare class TapResizeBaseElement extends GemElement {
+     #private;
+@@ -11,6 +12,8 @@ export declare class TapResizeBaseElement extends GemElement {
+     resizeThrottle?: boolean;
+     /**Box that triggers resize, `content-box` by default */
+     resizeBox?: ResizeObserverBoxOptions;
++    /** Disable automatic resize observation, e.g. when a parent uses a shared observer. */
++    resizeObserverDisabled: boolean;
+     borderBoxSize: {
+         blockSize: number;
+         inlineSize: number;
+@@ -22,4 +25,3 @@ export declare class TapResizeBaseElement extends GemElement {
+         width: number;
+     };
+ }
+-//# sourceMappingURL=resize.d.ts.map
+\ No newline at end of file
+diff --git a/node_modules/@mantou/tap-ui/elements/base/resize.js b/node_modules/@mantou/tap-ui/elements/base/resize.js
+index db74517..83deec1 100644
+--- a/node_modules/@mantou/tap-ui/elements/base/resize.js
++++ b/node_modules/@mantou/tap-ui/elements/base/resize.js
+@@ -32,28 +32,35 @@ var __runInitializers = (this && this.__runInitializers) || function (thisArg, i
+     }
      return useValue ? value : void 0;
  };
- import { logger } from '@mantou/gem/helper/logger';
--import { adoptedStyle, aria, boolattribute, customElement, effect, emitter, light, memo, mounted, part, property, shadow, slot, state, willMount, } from '@mantou/gem/lib/decorators';
-+import { adoptedStyle, aria, boolattribute, customElement, effect, emitter, light, memo, mounted, part, property, shadow, slot, state, } from '@mantou/gem/lib/decorators';
- import { createRef, createState, css, GemElement, html } from '@mantou/gem/lib/element';
- import { addListener, LinkedList, styleMap } from '@mantou/gem/lib/utils';
- import { findScrollContainer } from '../lib/element';
-@@ -132,9 +132,6 @@
-     let _itemshow_decorators;
-     let _itemshow_initializers = [];
-     let _itemshow_extraInitializers = [];
--    let _private_updateState_decorators;
--    let _private_updateState_initializers = [];
--    let _private_updateState_extraInitializers = [];
-     let _private_initMap_decorators;
-     let _private_initMap_initializers = [];
-     let _private_initMap_extraInitializers = [];
-@@ -174,7 +171,6 @@
-             _scrollContainer_decorators = [property];
-             _forward_decorators = [emitter];
-             _itemshow_decorators = [emitter];
--            _private_updateState_decorators = [willMount()];
-             _private_initMap_decorators = [memo((i) => [i.#items, i.infinite])];
-             _private_updateItem_decorators = [memo((i) => [i.#items])];
-             _private_preLayout_decorators = [memo((i) => [i.infinite])];
-@@ -198,7 +194,6 @@
-             __esDecorate(null, null, _scrollContainer_decorators, { kind: "field", name: "scrollContainer", static: false, private: false, access: { has: obj => "scrollContainer" in obj, get: obj => obj.scrollContainer, set: (obj, value) => { obj.scrollContainer = value; } }, metadata: _metadata }, _scrollContainer_initializers, _scrollContainer_extraInitializers);
-             __esDecorate(null, null, _forward_decorators, { kind: "field", name: "forward", static: false, private: false, access: { has: obj => "forward" in obj, get: obj => obj.forward, set: (obj, value) => { obj.forward = value; } }, metadata: _metadata }, _forward_initializers, _forward_extraInitializers);
-             __esDecorate(null, null, _itemshow_decorators, { kind: "field", name: "itemshow", static: false, private: false, access: { has: obj => "itemshow" in obj, get: obj => obj.itemshow, set: (obj, value) => { obj.itemshow = value; } }, metadata: _metadata }, _itemshow_initializers, _itemshow_extraInitializers);
--            __esDecorate(null, null, _private_updateState_decorators, { kind: "field", name: "#updateState", static: false, private: true, access: { has: obj => #updateState in obj, get: obj => obj.#updateState, set: (obj, value) => { obj.#updateState = value; } }, metadata: _metadata }, _private_updateState_initializers, _private_updateState_extraInitializers);
-             __esDecorate(null, null, _private_initMap_decorators, { kind: "field", name: "#initMap", static: false, private: true, access: { has: obj => #initMap in obj, get: obj => obj.#initMap, set: (obj, value) => { obj.#initMap = value; } }, metadata: _metadata }, _private_initMap_initializers, _private_initMap_extraInitializers);
-             __esDecorate(null, null, _private_updateItem_decorators, { kind: "field", name: "#updateItem", static: false, private: true, access: { has: obj => #updateItem in obj, get: obj => obj.#updateItem, set: (obj, value) => { obj.#updateItem = value; } }, metadata: _metadata }, _private_updateItem_initializers, _private_updateItem_extraInitializers);
-             __esDecorate(null, null, _private_preLayout_decorators, { kind: "field", name: "#preLayout", static: false, private: true, access: { has: obj => #preLayout in obj, get: obj => obj.#preLayout, set: (obj, value) => { obj.#preLayout = value; } }, metadata: _metadata }, _private_preLayout_initializers, _private_preLayout_extraInitializers);
-@@ -257,11 +252,19 @@
-         #prevItemLinked = new LinkedList();
-         #keyItemMap = new Map();
-         #initState;
--        #updateState = __runInitializers(this, _private_updateState_initializers, () => {
--            if (this.infinite)
--                this.#setState({ ...this.#initState });
--        });
--        #initMap = (__runInitializers(this, _private_updateState_extraInitializers), __runInitializers(this, _private_initMap_initializers, () => {
-+        #needsLayout = false;
-+        #canRestoreWindow(keys) {
-+            if (!keys.length)
-+                return false;
-+            let node = this.#itemLinked.find(keys[0]);
-+            for (const key of keys) {
-+                if (node?.value !== key)
-+                    return false;
-+                node = node.next;
-+            }
-+            return true;
-+        }
-+        #initMap = __runInitializers(this, _private_initMap_initializers, () => {
-             if (!this.infinite)
-                 return;
-             this.#prevItemLinked = this.#itemLinked;
-@@ -272,20 +275,32 @@
-                 this.#keyItemMap.set(key, item);
-                 this.#itemLinked.add(key);
-             });
--        }));
-+        });
-         #updateItem = (__runInitializers(this, _private_initMap_extraInitializers), __runInitializers(this, _private_updateItem_initializers, ([items], oldDeps) => {
-             if (!this.infinite)
-                 return;
--            if (oldDeps && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
-+            // Restore after the key map is ready, before the initial layout resets the spacers.
-+            if (!oldDeps && this.#initState) {
-+                if (this.#canRestoreWindow(this.#initState.renderList)) {
-+                    this.#setState(this.#initState);
-+                    return;
-+                }
-+                this.#initState = undefined;
-+            }
-+            const oldItems = oldDeps?.at(0);
-+            // An empty list has no rendering window to preserve.
-+            const reuseWindow = items?.length && oldItems?.length;
-+            if (reuseWindow && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
-                 // 同序追加
--                this.#appendItems(items, oldDeps.at(0));
-+                this.#appendItems(items, oldItems);
-             }
--            else if (oldDeps && this.#prevItemLinked.isSuperLinkOf(this.#itemLinked, true)) {
-+            else if (reuseWindow && this.#prevItemLinked.isSuperLinkOf(this.#itemLinked, true)) {
-                 // 同序删除
-                 this.#removeItems();
-             }
-             else {
-                 // 列表改了，需要重排
-+                this.#needsLayout = !!oldDeps;
-                 this.#setState({ beforeHeight: 0, renderList: [], afterHeight: 0 });
-                 this.#reLayout();
-             }
-@@ -334,8 +349,10 @@
-                     });
-                 });
-             }
--            if (!nextRenderList.length)
-+            if (!nextRenderList.length) {
-+                this.#needsLayout = true;
-                 this.#reLayout();
-+            }
+-import { effect, emitter, property } from '@mantou/gem/lib/decorators';
++import { boolattribute, effect, emitter, property } from '@mantou/gem/lib/decorators';
+ import { GemElement } from '@mantou/gem/lib/element';
+ import { throttle } from '../../lib/timer';
++export function updateResizeEntry(ele, entry) {
++    const oldDetail = { contentRect: ele.contentRect, borderBoxSize: ele.borderBoxSize };
++    const { x, y, width, height } = entry.contentRect;
++    const { blockSize, inlineSize } = entry.borderBoxSize[0];
++    ele.contentRect = { x, y, width, height };
++    ele.borderBoxSize = { blockSize, inlineSize };
++    ele.update();
++    ele.resize(oldDetail);
++}
+ export function resizeObserver(ele) {
+     const { resizeThrottle = true, resizeBox } = ele;
++    let active = true;
+     const callback = (entryList) => {
++        if (!active)
++            return;
+         entryList.forEach((entry) => {
+-            const oldDetail = { contentRect: ele.contentRect, borderBoxSize: ele.borderBoxSize };
+-            const { x, y, width, height } = entry.contentRect;
+-            // 只支持一个
+-            // https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserverEntry/borderBoxSize
+-            const { blockSize, inlineSize } = entry.borderBoxSize[0];
+-            ele.contentRect = { x, y, width, height };
+-            ele.borderBoxSize = { blockSize, inlineSize };
+-            ele.update();
+-            ele.resize(oldDetail);
++            updateResizeEntry(ele, entry);
          });
-         // 切换 infinite 时，在渲染前进行重排，以使用正确的 scrollTop
-         #preLayout = __runInitializers(this, _private_preLayout_initializers, (_, oldDeps) => oldDeps && this.infinite && this.#reLayout());
-@@ -628,7 +645,18 @@
-             return addListener(this.scrollContainer, 'scroll', this.#onScroll);
-         }));
-         // 已经等到新值需要检查
--        #check = (__runInitializers(this, _private_listener_extraInitializers), __runInitializers(this, _private_check_initializers, () => this.infinite && this.#reCheck()));
-+        #check = (__runInitializers(this, _private_listener_extraInitializers), __runInitializers(this, _private_check_initializers, () => {
-+            if (!this.infinite)
-+                return;
-+            // A rebuilt window needs fresh geometry, not visibility flags from the previous items.
-+            if (this.#needsLayout) {
-+                this.#needsLayout = false;
-+                this.#reLayout();
-+            }
-+            else {
-+                this.#reCheck();
-+            }
+     };
+     const throttleCallback = resizeThrottle ? throttle(callback, 300, { leading: true }) : callback;
+     const ro = new ResizeObserver(throttleCallback);
+     ro.observe(ele, { box: resizeBox });
+-    return () => ro.disconnect();
++    return () => {
++        active = false;
++        ro.disconnect();
++    };
+ }
+ let TapResizeBaseElement = (() => {
+     let _classSuper = GemElement;
+@@ -66,6 +73,9 @@ let TapResizeBaseElement = (() => {
+     let _resizeBox_decorators;
+     let _resizeBox_initializers = [];
+     let _resizeBox_extraInitializers = [];
++    let _resizeObserverDisabled_decorators;
++    let _resizeObserverDisabled_initializers = [];
++    let _resizeObserverDisabled_extraInitializers = [];
+     let _private_observer_decorators;
+     let _private_observer_initializers = [];
+     let _private_observer_extraInitializers = [];
+@@ -75,10 +85,12 @@ let TapResizeBaseElement = (() => {
+             _resize_decorators = [emitter];
+             _resizeThrottle_decorators = [property];
+             _resizeBox_decorators = [property];
+-            _private_observer_decorators = [effect((i) => [i.resizeThrottle, i.resizeBox])];
++            _resizeObserverDisabled_decorators = [boolattribute];
++            _private_observer_decorators = [effect((i) => [i.resizeThrottle, i.resizeBox, i.resizeObserverDisabled])];
+             __esDecorate(null, null, _resize_decorators, { kind: "field", name: "resize", static: false, private: false, access: { has: obj => "resize" in obj, get: obj => obj.resize, set: (obj, value) => { obj.resize = value; } }, metadata: _metadata }, _resize_initializers, _resize_extraInitializers);
+             __esDecorate(null, null, _resizeThrottle_decorators, { kind: "field", name: "resizeThrottle", static: false, private: false, access: { has: obj => "resizeThrottle" in obj, get: obj => obj.resizeThrottle, set: (obj, value) => { obj.resizeThrottle = value; } }, metadata: _metadata }, _resizeThrottle_initializers, _resizeThrottle_extraInitializers);
+             __esDecorate(null, null, _resizeBox_decorators, { kind: "field", name: "resizeBox", static: false, private: false, access: { has: obj => "resizeBox" in obj, get: obj => obj.resizeBox, set: (obj, value) => { obj.resizeBox = value; } }, metadata: _metadata }, _resizeBox_initializers, _resizeBox_extraInitializers);
++            __esDecorate(null, null, _resizeObserverDisabled_decorators, { kind: "field", name: "resizeObserverDisabled", static: false, private: false, access: { has: obj => "resizeObserverDisabled" in obj, get: obj => obj.resizeObserverDisabled, set: (obj, value) => { obj.resizeObserverDisabled = value; } }, metadata: _metadata }, _resizeObserverDisabled_initializers, _resizeObserverDisabled_extraInitializers);
+             __esDecorate(null, null, _private_observer_decorators, { kind: "field", name: "#observer", static: false, private: true, access: { has: obj => #observer in obj, get: obj => obj.#observer, set: (obj, value) => { obj.#observer = value; } }, metadata: _metadata }, _private_observer_initializers, _private_observer_extraInitializers);
+             if (_metadata) Object.defineProperty(this, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+         }
+@@ -86,7 +98,12 @@ let TapResizeBaseElement = (() => {
+         resizeThrottle = (__runInitializers(this, _resize_extraInitializers), __runInitializers(this, _resizeThrottle_initializers, void 0));
+         /**Box that triggers resize, `content-box` by default */
+         resizeBox = (__runInitializers(this, _resizeThrottle_extraInitializers), __runInitializers(this, _resizeBox_initializers, void 0));
+-        #observer = (__runInitializers(this, _resizeBox_extraInitializers), __runInitializers(this, _private_observer_initializers, () => resizeObserver(this)));
++        /** Disable automatic resize observation, e.g. when a parent uses a shared observer. */
++        resizeObserverDisabled = (__runInitializers(this, _resizeBox_extraInitializers), __runInitializers(this, _resizeObserverDisabled_initializers, void 0));
++        #observer = (__runInitializers(this, _resizeObserverDisabled_extraInitializers), __runInitializers(this, _private_observer_initializers, () => {
++            if (!this.resizeObserverDisabled)
++                return resizeObserver(this);
 +        }));
-         render = (__runInitializers(this, _private_check_extraInitializers), () => {
-             const { beforeHeight, afterHeight, renderList } = this.#state;
-             return html `
+         borderBoxSize = (__runInitializers(this, _private_observer_extraInitializers), {
+             blockSize: 0,
+             inlineSize: 0,
+@@ -100,4 +117,3 @@ let TapResizeBaseElement = (() => {
+     };
+ })();
+ export { TapResizeBaseElement };
+-//# sourceMappingURL=resize.js.map
+\ No newline at end of file
+diff --git a/node_modules/@mantou/tap-ui/elements/base/visible.d.ts b/node_modules/@mantou/tap-ui/elements/base/visible.d.ts
+index c78cee6..0535dcf 100644
+--- a/node_modules/@mantou/tap-ui/elements/base/visible.d.ts
++++ b/node_modules/@mantou/tap-ui/elements/base/visible.d.ts
+@@ -10,6 +10,7 @@ export declare abstract class VisibleBaseElement extends GemElement {
+     intersectionRootMargin?: string;
+     trackVisibility?: boolean;
+     delay?: number;
++    visibilityObserverDisabled?: boolean;
+ }
+ export declare function visibilityObserver(ele: VisibleBaseElement): () => void;
+ export declare class TapVisibleBaseElement extends GemElement implements VisibleBaseElement {
+@@ -27,5 +28,6 @@ export declare class TapVisibleBaseElement extends GemElement implements Visible
+     intersectionRootMargin?: string;
+     trackVisibility: boolean;
+     delay: number;
++    /** Disable automatic visibility observation, e.g. when a parent uses a shared observer. */
++    visibilityObserverDisabled: boolean;
+ }
+-//# sourceMappingURL=visible.d.ts.map
+\ No newline at end of file
+diff --git a/node_modules/@mantou/tap-ui/elements/base/visible.js b/node_modules/@mantou/tap-ui/elements/base/visible.js
+index 9faec17..547d043 100644
+--- a/node_modules/@mantou/tap-ui/elements/base/visible.js
++++ b/node_modules/@mantou/tap-ui/elements/base/visible.js
+@@ -45,12 +45,16 @@ export class VisibleBaseElement extends GemElement {
+     intersectionRootMargin;
+     trackVisibility;
+     delay;
++    visibilityObserverDisabled;
+ }
+ export function visibilityObserver(ele) {
++    let active = true;
+     let inViewport = false;
+     let fullInViewport = false;
+     let nativeTrackVisibility = false;
+     const update = () => {
++        if (!active)
++            return;
+         let visible = !document.hidden && inViewport;
+         if (visible && ele.trackVisibility && !nativeTrackVisibility && typeof ele.checkVisibility === 'function') {
+             try {
+@@ -101,6 +105,7 @@ export function visibilityObserver(ele) {
+     io.observe(ele);
+     const unlisten = addListener(document, 'visibilitychange', update);
+     return () => {
++        active = false;
+         io.disconnect();
+         unlisten();
+     };
+@@ -134,6 +139,9 @@ let TapVisibleBaseElement = (() => {
+     let _delay_decorators;
+     let _delay_initializers = [];
+     let _delay_extraInitializers = [];
++    let _visibilityObserverDisabled_decorators;
++    let _visibilityObserverDisabled_initializers = [];
++    let _visibilityObserverDisabled_extraInitializers = [];
+     let _private_observer_decorators;
+     let _private_observer_initializers = [];
+     let _private_observer_extraInitializers = [];
+@@ -149,7 +157,14 @@ let TapVisibleBaseElement = (() => {
+             _intersectionRootMargin_decorators = [property];
+             _trackVisibility_decorators = [boolattribute];
+             _delay_decorators = [numattribute];
+-            _private_observer_decorators = [effect((i) => [i.intersectionRoot, i.intersectionRootMargin, i.trackVisibility, i.delay])];
++            _visibilityObserverDisabled_decorators = [boolattribute];
++            _private_observer_decorators = [effect((i) => [
++                    i.intersectionRoot,
++                    i.intersectionRootMargin,
++                    i.trackVisibility,
++                    i.delay,
++                    i.visibilityObserverDisabled,
++                ])];
+             __esDecorate(null, null, _show_decorators, { kind: "field", name: "show", static: false, private: false, access: { has: obj => "show" in obj, get: obj => obj.show, set: (obj, value) => { obj.show = value; } }, metadata: _metadata }, _show_initializers, _show_extraInitializers);
+             __esDecorate(null, null, _hide_decorators, { kind: "field", name: "hide", static: false, private: false, access: { has: obj => "hide" in obj, get: obj => obj.hide, set: (obj, value) => { obj.hide = value; } }, metadata: _metadata }, _hide_initializers, _hide_extraInitializers);
+             __esDecorate(null, null, _visible_decorators, { kind: "field", name: "visible", static: false, private: false, access: { has: obj => "visible" in obj, get: obj => obj.visible, set: (obj, value) => { obj.visible = value; } }, metadata: _metadata }, _visible_initializers, _visible_extraInitializers);
+@@ -159,6 +174,7 @@ let TapVisibleBaseElement = (() => {
+             __esDecorate(null, null, _intersectionRootMargin_decorators, { kind: "field", name: "intersectionRootMargin", static: false, private: false, access: { has: obj => "intersectionRootMargin" in obj, get: obj => obj.intersectionRootMargin, set: (obj, value) => { obj.intersectionRootMargin = value; } }, metadata: _metadata }, _intersectionRootMargin_initializers, _intersectionRootMargin_extraInitializers);
+             __esDecorate(null, null, _trackVisibility_decorators, { kind: "field", name: "trackVisibility", static: false, private: false, access: { has: obj => "trackVisibility" in obj, get: obj => obj.trackVisibility, set: (obj, value) => { obj.trackVisibility = value; } }, metadata: _metadata }, _trackVisibility_initializers, _trackVisibility_extraInitializers);
+             __esDecorate(null, null, _delay_decorators, { kind: "field", name: "delay", static: false, private: false, access: { has: obj => "delay" in obj, get: obj => obj.delay, set: (obj, value) => { obj.delay = value; } }, metadata: _metadata }, _delay_initializers, _delay_extraInitializers);
++            __esDecorate(null, null, _visibilityObserverDisabled_decorators, { kind: "field", name: "visibilityObserverDisabled", static: false, private: false, access: { has: obj => "visibilityObserverDisabled" in obj, get: obj => obj.visibilityObserverDisabled, set: (obj, value) => { obj.visibilityObserverDisabled = value; } }, metadata: _metadata }, _visibilityObserverDisabled_initializers, _visibilityObserverDisabled_extraInitializers);
+             __esDecorate(null, null, _private_observer_decorators, { kind: "field", name: "#observer", static: false, private: true, access: { has: obj => #observer in obj, get: obj => obj.#observer, set: (obj, value) => { obj.#observer = value; } }, metadata: _metadata }, _private_observer_initializers, _private_observer_extraInitializers);
+             if (_metadata) Object.defineProperty(this, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+         }
+@@ -175,7 +191,12 @@ let TapVisibleBaseElement = (() => {
+         intersectionRootMargin = (__runInitializers(this, _intersectionRoot_extraInitializers), __runInitializers(this, _intersectionRootMargin_initializers, void 0));
+         trackVisibility = (__runInitializers(this, _intersectionRootMargin_extraInitializers), __runInitializers(this, _trackVisibility_initializers, void 0));
+         delay = (__runInitializers(this, _trackVisibility_extraInitializers), __runInitializers(this, _delay_initializers, void 0));
+-        #observer = (__runInitializers(this, _delay_extraInitializers), __runInitializers(this, _private_observer_initializers, () => visibilityObserver(this)));
++        /** Disable automatic visibility observation, e.g. when a parent uses a shared observer. */
++        visibilityObserverDisabled = (__runInitializers(this, _delay_extraInitializers), __runInitializers(this, _visibilityObserverDisabled_initializers, void 0));
++        #observer = (__runInitializers(this, _visibilityObserverDisabled_extraInitializers), __runInitializers(this, _private_observer_initializers, () => {
++            if (!this.visibilityObserverDisabled)
++                return visibilityObserver(this);
++        }));
+         constructor() {
+             super(...arguments);
+             __runInitializers(this, _private_observer_extraInitializers);
+@@ -183,4 +204,3 @@ let TapVisibleBaseElement = (() => {
+     };
+ })();
+ export { TapVisibleBaseElement };
+-//# sourceMappingURL=visible.js.map
+\ No newline at end of file
 diff --git a/node_modules/@mantou/tap-ui/elements/dialog.js b/node_modules/@mantou/tap-ui/elements/dialog.js
+index d600630..24c7525 100644
 --- a/node_modules/@mantou/tap-ui/elements/dialog.js
 +++ b/node_modules/@mantou/tap-ui/elements/dialog.js
-@@ -34,9 +34,10 @@
+@@ -34,9 +34,10 @@ var __runInitializers = (this && this.__runInitializers) || function (thisArg, i
  };
  import { adoptedStyle, attribute, boolattribute, connectStore, customElement, effect, emitter, memo, part, property, shadow, slot, state, } from '@mantou/gem/lib/decorators';
  import { createRef, css, GemElement, html, TemplateResult } from '@mantou/gem/lib/element';
@@ -145,7 +240,7 @@ diff --git a/node_modules/@mantou/tap-ui/elements/dialog.js b/node_modules/@mant
  import { locale } from '../lib/locale';
  import { theme } from '../lib/theme';
  import { DyPromise, ignoredPromiseReasonSet } from '../lib/utils';
-@@ -417,11 +418,15 @@
+@@ -417,11 +418,15 @@ let TapDialogElement = (() => {
                  this.closing = !this.open;
          });
          #closeWatcher = (__runInitializers(this, _private_updateState_extraInitializers), __runInitializers(this, _private_closeWatcher_initializers, () => {
@@ -165,3 +260,1060 @@ diff --git a/node_modules/@mantou/tap-ui/elements/dialog.js b/node_modules/@mant
          }));
          #animation = (__runInitializers(this, _private_closeWatcher_extraInitializers), __runInitializers(this, _private_animation_initializers, async () => {
              if (this.open) {
+diff --git a/node_modules/@mantou/tap-ui/elements/list.d.ts b/node_modules/@mantou/tap-ui/elements/list.d.ts
+index 6361059..28963d0 100644
+--- a/node_modules/@mantou/tap-ui/elements/list.d.ts
++++ b/node_modules/@mantou/tap-ui/elements/list.d.ts
+@@ -56,7 +56,8 @@ export declare class TapListItemElement extends TapResizeBaseElement implements
+     item?: any;
+     renderItem?: (item: any) => TemplateResult;
+     key?: any;
++    /** Disable automatic visibility observation, e.g. when a parent uses a shared observer. */
++    visibilityObserverDisabled: boolean;
+     render: () => any;
+ }
+ export {};
+-//# sourceMappingURL=list.d.ts.map
+\ No newline at end of file
+diff --git a/node_modules/@mantou/tap-ui/elements/list.js b/node_modules/@mantou/tap-ui/elements/list.js
+index 4c55515..0f47e7b 100644
+--- a/node_modules/@mantou/tap-ui/elements/list.js
++++ b/node_modules/@mantou/tap-ui/elements/list.js
+@@ -33,13 +33,13 @@ var __runInitializers = (this && this.__runInitializers) || function (thisArg, i
+     return useValue ? value : void 0;
+ };
+ import { logger } from '@mantou/gem/helper/logger';
+-import { adoptedStyle, aria, boolattribute, customElement, effect, emitter, light, memo, mounted, part, property, shadow, slot, state, willMount, } from '@mantou/gem/lib/decorators';
++import { adoptedStyle, aria, boolattribute, customElement, effect, emitter, light, memo, mounted, part, property, shadow, slot, state, } from '@mantou/gem/lib/decorators';
+ import { createRef, createState, css, GemElement, html } from '@mantou/gem/lib/element';
+-import { addListener, LinkedList, styleMap } from '@mantou/gem/lib/utils';
++import { addListener, styleMap } from '@mantou/gem/lib/utils';
+ import { findScrollContainer } from '../lib/element';
+ import { blockContainer } from '../lib/styles';
+-import { once, throttle } from '../lib/timer';
+-import { TapResizeBaseElement } from './base/resize';
++import { VirtualRows } from '../lib/virtual-rows';
++import { TapResizeBaseElement, updateResizeEntry } from './base/resize';
+ import { TapVisibleBaseElement, visibilityObserver } from './base/visible';
+ let TapOutsideElement = (() => {
+     let _classDecorators = [customElement('tap-list-outside'), adoptedStyle(blockContainer)];
+@@ -132,28 +132,19 @@ let TapListElement = (() => {
+     let _itemshow_decorators;
+     let _itemshow_initializers = [];
+     let _itemshow_extraInitializers = [];
+-    let _private_updateState_decorators;
+-    let _private_updateState_initializers = [];
+-    let _private_updateState_extraInitializers = [];
+-    let _private_initMap_decorators;
+-    let _private_initMap_initializers = [];
+-    let _private_initMap_extraInitializers = [];
+-    let _private_updateItem_decorators;
+-    let _private_updateItem_initializers = [];
+-    let _private_updateItem_extraInitializers = [];
+-    let _private_preLayout_decorators;
+-    let _private_preLayout_initializers = [];
+-    let _private_preLayout_extraInitializers = [];
++    let _private_updateItems_decorators;
++    let _private_updateItems_initializers = [];
++    let _private_updateItems_extraInitializers = [];
+     let _private_init_decorators;
+     let _private_init_initializers = [];
+     let _private_init_extraInitializers = [];
+-    let _private_listener_decorators;
+-    let _private_listener_initializers = [];
+-    let _private_listener_extraInitializers = [];
+-    let _private_check_decorators;
+-    let _private_check_initializers = [];
+-    let _private_check_extraInitializers = [];
+-    var TapListElement = _a = class extends _classSuper {
++    let _private_observe_decorators;
++    let _private_observe_initializers = [];
++    let _private_observe_extraInitializers = [];
++    let _private_windowChanged_decorators;
++    let _private_windowChanged_initializers = [];
++    let _private_windowChanged_extraInitializers = [];
++    var TapListElement = class extends _classSuper {
+         static { _classThis = this; }
+         static {
+             const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+@@ -174,13 +165,10 @@ let TapListElement = (() => {
+             _scrollContainer_decorators = [property];
+             _forward_decorators = [emitter];
+             _itemshow_decorators = [emitter];
+-            _private_updateState_decorators = [willMount()];
+-            _private_initMap_decorators = [memo((i) => [i.#items, i.infinite])];
+-            _private_updateItem_decorators = [memo((i) => [i.#items])];
+-            _private_preLayout_decorators = [memo((i) => [i.infinite])];
++            _private_updateItems_decorators = [memo((i) => [i.#items, i.infinite, i.getKey])];
+             _private_init_decorators = [mounted()];
+-            _private_listener_decorators = [effect()];
+-            _private_check_decorators = [effect((i) => [i.#items])];
++            _private_observe_decorators = [effect((i) => [i.infinite, i.scrollContainer])];
++            _private_windowChanged_decorators = [effect((i) => [i.#state.renderList, i.#items, i.infinite])];
+             __esDecorate(null, null, _static_list_decorators, { kind: "field", name: "list", static: true, private: false, access: { has: obj => "list" in obj, get: obj => obj.list, set: (obj, value) => { obj.list = value; } }, metadata: _metadata }, _static_list_initializers, _static_list_extraInitializers);
+             __esDecorate(null, null, _static_item_decorators, { kind: "field", name: "item", static: true, private: false, access: { has: obj => "item" in obj, get: obj => obj.item, set: (obj, value) => { obj.item = value; } }, metadata: _metadata }, _static_item_initializers, _static_item_extraInitializers);
+             __esDecorate(null, null, _static_beforeOutside_decorators, { kind: "field", name: "beforeOutside", static: true, private: false, access: { has: obj => "beforeOutside" in obj, get: obj => obj.beforeOutside, set: (obj, value) => { obj.beforeOutside = value; } }, metadata: _metadata }, _static_beforeOutside_initializers, _static_beforeOutside_extraInitializers);
+@@ -198,13 +186,10 @@ let TapListElement = (() => {
+             __esDecorate(null, null, _scrollContainer_decorators, { kind: "field", name: "scrollContainer", static: false, private: false, access: { has: obj => "scrollContainer" in obj, get: obj => obj.scrollContainer, set: (obj, value) => { obj.scrollContainer = value; } }, metadata: _metadata }, _scrollContainer_initializers, _scrollContainer_extraInitializers);
+             __esDecorate(null, null, _forward_decorators, { kind: "field", name: "forward", static: false, private: false, access: { has: obj => "forward" in obj, get: obj => obj.forward, set: (obj, value) => { obj.forward = value; } }, metadata: _metadata }, _forward_initializers, _forward_extraInitializers);
+             __esDecorate(null, null, _itemshow_decorators, { kind: "field", name: "itemshow", static: false, private: false, access: { has: obj => "itemshow" in obj, get: obj => obj.itemshow, set: (obj, value) => { obj.itemshow = value; } }, metadata: _metadata }, _itemshow_initializers, _itemshow_extraInitializers);
+-            __esDecorate(null, null, _private_updateState_decorators, { kind: "field", name: "#updateState", static: false, private: true, access: { has: obj => #updateState in obj, get: obj => obj.#updateState, set: (obj, value) => { obj.#updateState = value; } }, metadata: _metadata }, _private_updateState_initializers, _private_updateState_extraInitializers);
+-            __esDecorate(null, null, _private_initMap_decorators, { kind: "field", name: "#initMap", static: false, private: true, access: { has: obj => #initMap in obj, get: obj => obj.#initMap, set: (obj, value) => { obj.#initMap = value; } }, metadata: _metadata }, _private_initMap_initializers, _private_initMap_extraInitializers);
+-            __esDecorate(null, null, _private_updateItem_decorators, { kind: "field", name: "#updateItem", static: false, private: true, access: { has: obj => #updateItem in obj, get: obj => obj.#updateItem, set: (obj, value) => { obj.#updateItem = value; } }, metadata: _metadata }, _private_updateItem_initializers, _private_updateItem_extraInitializers);
+-            __esDecorate(null, null, _private_preLayout_decorators, { kind: "field", name: "#preLayout", static: false, private: true, access: { has: obj => #preLayout in obj, get: obj => obj.#preLayout, set: (obj, value) => { obj.#preLayout = value; } }, metadata: _metadata }, _private_preLayout_initializers, _private_preLayout_extraInitializers);
++            __esDecorate(null, null, _private_updateItems_decorators, { kind: "field", name: "#updateItems", static: false, private: true, access: { has: obj => #updateItems in obj, get: obj => obj.#updateItems, set: (obj, value) => { obj.#updateItems = value; } }, metadata: _metadata }, _private_updateItems_initializers, _private_updateItems_extraInitializers);
+             __esDecorate(null, null, _private_init_decorators, { kind: "field", name: "#init", static: false, private: true, access: { has: obj => #init in obj, get: obj => obj.#init, set: (obj, value) => { obj.#init = value; } }, metadata: _metadata }, _private_init_initializers, _private_init_extraInitializers);
+-            __esDecorate(null, null, _private_listener_decorators, { kind: "field", name: "#listener", static: false, private: true, access: { has: obj => #listener in obj, get: obj => obj.#listener, set: (obj, value) => { obj.#listener = value; } }, metadata: _metadata }, _private_listener_initializers, _private_listener_extraInitializers);
+-            __esDecorate(null, null, _private_check_decorators, { kind: "field", name: "#check", static: false, private: true, access: { has: obj => #check in obj, get: obj => obj.#check, set: (obj, value) => { obj.#check = value; } }, metadata: _metadata }, _private_check_initializers, _private_check_extraInitializers);
++            __esDecorate(null, null, _private_observe_decorators, { kind: "field", name: "#observe", static: false, private: true, access: { has: obj => #observe in obj, get: obj => obj.#observe, set: (obj, value) => { obj.#observe = value; } }, metadata: _metadata }, _private_observe_initializers, _private_observe_extraInitializers);
++            __esDecorate(null, null, _private_windowChanged_decorators, { kind: "field", name: "#windowChanged", static: false, private: true, access: { has: obj => #windowChanged in obj, get: obj => obj.#windowChanged, set: (obj, value) => { obj.#windowChanged = value; } }, metadata: _metadata }, _private_windowChanged_initializers, _private_windowChanged_extraInitializers);
+             __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+             TapListElement = _classThis = _classDescriptor.value;
+             if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+@@ -218,15 +203,15 @@ let TapListElement = (() => {
+         /**@deprecated */
+         data = __runInitializers(this, _data_initializers, void 0);
+         items = (__runInitializers(this, _data_extraInitializers), __runInitializers(this, _items_initializers, void 0));
+-        backward = (__runInitializers(this, _items_extraInitializers), __runInitializers(this, _backward_initializers, void 0)); // 滚动到最后触发
+-        key = (__runInitializers(this, _backward_extraInitializers), __runInitializers(this, _key_initializers, void 0)); // 除了 items 提供另外一种方式来更新
++        backward = (__runInitializers(this, _items_extraInitializers), __runInitializers(this, _backward_initializers, void 0)); // Triggered when scrolling to the end
++        key = (__runInitializers(this, _backward_extraInitializers), __runInitializers(this, _key_initializers, void 0)); // Besides items, another way to update is provided.
+         renderItem = (__runInitializers(this, _key_extraInitializers), __runInitializers(this, _renderItem_initializers, void 0));
+         debug = (__runInitializers(this, _renderItem_extraInitializers), __runInitializers(this, _debug_initializers, void 0));
+         /**enable infinite scroll, virtualization render */
+         infinite = (__runInitializers(this, _debug_extraInitializers), __runInitializers(this, _infinite_initializers, void 0));
+         /**If infinite scrolling is enabled, this method must be provided */
+         getKey = (__runInitializers(this, _infinite_extraInitializers), __runInitializers(this, _getKey_initializers, void 0));
+-        // 切换容器？
++        // Switch container?
+         scrollContainer = (__runInitializers(this, _getKey_extraInitializers), __runInitializers(this, _scrollContainer_initializers, document.documentElement));
+         /**only infinite */
+         forward = (__runInitializers(this, _scrollContainer_extraInitializers), __runInitializers(this, _forward_initializers, void 0));
+@@ -238,398 +223,404 @@ let TapListElement = (() => {
+         get #items() {
+             return this.items || this.data;
+         }
+-        get #beforeVisible() {
+-            return this.#beforeItemRef.value?.visible;
+-        }
+-        get #afterVisible() {
+-            return this.#afterItemRef.value?.visible;
+-        }
+-        // 防止网格布局渲染不是整数行
+-        get #appendCount() {
+-            return this.#itemCountPerScreen - (this.#state.renderList.length % this.#itemColumnCount);
+-        }
+-        #state = createState({
+-            beforeHeight: 0,
+-            renderList: [],
+-            afterHeight: 0,
+-        });
+-        #itemLinked = new LinkedList();
+-        #prevItemLinked = new LinkedList();
+-        #keyItemMap = new Map();
++        #state = createState({ beforeHeight: 0, renderList: [], afterHeight: 0 });
++        #keys = [];
++        #keyIndex = new Map();
++        #measurements = new Map();
++        #elements = new Map();
++        #elementKeys = new WeakMap();
++        #observed = new Set();
++        #visibleRatios = new Map();
++        #resizeObserver;
++        #intersectionObserver;
++        #frame = 0;
++        #columns = 1;
++        #gap = 0;
++        #estimate = 40;
++        #width = 0;
++        #leadingOffset = 0;
++        #layoutDirty = true;
++        #rows = new VirtualRows(0, 40);
+         #initState;
+-        #updateState = __runInitializers(this, _private_updateState_initializers, () => {
+-            if (this.infinite)
+-                this.#setState({ ...this.#initState });
+-        });
+-        #initMap = (__runInitializers(this, _private_updateState_extraInitializers), __runInitializers(this, _private_initMap_initializers, () => {
+-            if (!this.infinite)
+-                return;
+-            this.#prevItemLinked = this.#itemLinked;
+-            this.#itemLinked = new LinkedList();
+-            this.#keyItemMap = new Map();
+-            this.#items?.forEach((item) => {
+-                const key = this.getKey(item);
+-                this.#keyItemMap.set(key, item);
+-                this.#itemLinked.add(key);
+-            });
+-        }));
+-        #updateItem = (__runInitializers(this, _private_initMap_extraInitializers), __runInitializers(this, _private_updateItem_initializers, ([items], oldDeps) => {
+-            if (!this.infinite)
++        #initialized = false;
++        #pendingScroll;
++        #anchor;
++        #pendingMeasurements = new Map();
++        #startReached = false;
++        #endReached = false;
++        #setWindow(start, end, beforeHeight = this.#rows.offset(start), afterHeight = this.#rows.size - this.#rows.offset(end)) {
++            const renderList = this.#keys.slice(start * this.#columns, end * this.#columns);
++            const old = this.#state.renderList;
++            if (beforeHeight === this.#state.beforeHeight &&
++                afterHeight === this.#state.afterHeight &&
++                old.length === renderList.length &&
++                old.every((key, i) => key === renderList[i]))
+                 return;
+-            if (oldDeps && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
+-                // 同序追加
+-                this.#appendItems(items, oldDeps.at(0));
+-            }
+-            else if (oldDeps && this.#prevItemLinked.isSuperLinkOf(this.#itemLinked, true)) {
+-                // 同序删除
+-                this.#removeItems();
++            this.debug && logger.info({ beforeHeight, renderList, afterHeight });
++            this.#state({ beforeHeight, renderList, afterHeight });
++        }
++        #rowHeight(row) {
++            let height = 0;
++            for (let i = row * this.#columns; i < Math.min((row + 1) * this.#columns, this.#keys.length); i++) {
++                height = Math.max(height, this.#measurements.get(this.#keys[i]) ?? this.#estimate);
+             }
+-            else {
+-                // 列表改了，需要重排
+-                this.#setState({ beforeHeight: 0, renderList: [], afterHeight: 0 });
+-                this.#reLayout();
++            return Math.max(1, height) + this.#gap;
++        }
++        #rebuildRows() {
++            this.#rows = new VirtualRows(Math.ceil(this.#keys.length / this.#columns), this.#estimate + this.#gap);
++            const measuredRows = new Set();
++            for (const key of this.#measurements.keys()) {
++                const index = this.#keyIndex.get(key);
++                if (index !== undefined)
++                    measuredRows.add(Math.floor(index / this.#columns));
+             }
+-        }));
+-        #removeItems = (__runInitializers(this, _private_updateItem_extraInitializers), () => {
+-            const { beforeHeight, renderList, afterHeight } = this.#state;
+-            const nextRenderList = renderList.filter((key) => this.#itemLinked.find(key));
+-            let beforeDelta = 0;
+-            let afterDelta = 0;
+-            // 有渲染窗口时，才需要按窗口前/后调整占位高度
+-            if (renderList.length) {
+-                const renderSet = new Set(renderList);
+-                const firstKey = renderList[0];
+-                const lastKey = renderList.at(-1);
+-                let before = true;
+-                let after = false;
+-                let count = 0;
+-                for (let node = this.#prevItemLinked.first; node; node = node.next) {
+-                    const key = node.value;
+-                    if (key === firstKey)
+-                        before = false;
+-                    if (!this.#itemLinked.find(key) && !renderSet.has(key)) {
+-                        const height = this.#isLeftItem(count) ? this.#getRowHeight(this.#getElement(key)) : 0;
+-                        if (before)
+-                            beforeDelta += height;
+-                        else if (after)
+-                            afterDelta += height;
+-                    }
+-                    if (key === lastKey)
+-                        after = true;
+-                    count++;
+-                }
++            for (const row of measuredRows)
++                this.#rows.set(row, this.#rowHeight(row));
++        }
++        #rowFor(key) {
++            return Math.floor(this.#keyIndex.get(key) / this.#columns);
++        }
++        #updateItems = __runInitializers(this, _private_updateItems_initializers, () => {
++            if (!this.infinite) {
++                this.#initialized = false;
++                this.#keys = [];
++                this.#keyIndex.clear();
++                this.#measurements.clear();
++                this.#elements.clear();
++                this.#pendingMeasurements.clear();
++                this.#rows = new VirtualRows(0, this.#estimate + this.#gap);
++                this.#setWindow(0, 0);
++                return;
+             }
+-            this.#setState({
+-                beforeHeight: Math.max(0, beforeHeight - beforeDelta),
+-                renderList: nextRenderList,
+-                afterHeight: Math.max(0, afterHeight - afterDelta),
++            const previous = this.#keys;
++            const previousIndex = this.#keyIndex;
++            const keys = (this.#items || []).map((item) => this.getKey(item));
++            this.#keys = keys;
++            this.#keyIndex = new Map(keys.map((key, i) => [key, i]));
++            for (const key of this.#measurements.keys())
++                if (!this.#keyIndex.has(key))
++                    this.#measurements.delete(key);
++            this.#pendingMeasurements.clear();
++            this.#startReached = this.#endReached = false;
++            // Appends, prepends and deletions preserve a visible key; unrelated
++            // replacements (including filters) keep the physical scroll position.
++            const anchor = this.#anchor;
++            const first = this.#keyIndex.get(previous[0]);
++            const insertedAtEnds = first !== undefined && previous.every((key, i) => keys[first + i] === key);
++            let prev = -1;
++            const deletedInOrder = keys.every((key) => {
++                const index = previousIndex.get(key);
++                if (index === undefined || index <= prev)
++                    return false;
++                prev = index;
++                return true;
+             });
+-            // 前面占位变矮后，减小 scrollTop 抵消，保持当前渲染列表在视口中的位置
+-            if (beforeDelta) {
+-                queueMicrotask(() => {
+-                    this.scrollContainer.scrollBy({
+-                        left: 0,
+-                        top: -beforeDelta,
+-                        behavior: 'instant',
+-                    });
+-                });
+-            }
+-            if (!nextRenderList.length)
+-                this.#reLayout();
+-        });
+-        // 切换 infinite 时，在渲染前进行重排，以使用正确的 scrollTop
+-        #preLayout = __runInitializers(this, _private_preLayout_initializers, (_, oldDeps) => oldDeps && this.infinite && this.#reLayout());
+-        #log = (__runInitializers(this, _private_preLayout_extraInitializers), (...args) => {
+-            this.debug && logger.info(...args);
+-        });
+-        #isEnd = (direction) => {
+-            const item = this.#items?.at(direction);
+-            const key = this.#state.renderList.at(direction);
+-            return (item === undefined && key === undefined) || key === this.getKey(item);
+-        };
+-        #getRowHeight = (ele) => (ele ? ele.borderBoxSize.blockSize : this.#itemHeight) + this.#rowGap;
+-        #setState = (newState) => {
+-            this.#log(newState);
+-            this.#state(newState);
+-        };
+-        #isLeftItem = (count) => !(count % this.#itemColumnCount);
+-        // 没有渲染内容时
+-        #reLayout = (options = {}) => {
+-            this.#log('reLayout', options);
+-            const { beforeHeight, afterHeight, renderList } = this.#state;
+-            // 初始状态
+-            if (!renderList.length && !beforeHeight && !afterHeight) {
+-                this.#appendAfter(this.#itemLinked.first);
++            const preserveAnchor = anchor && (this.#lastTop ?? -1) >= 0 && this.#keyIndex.has(anchor.key) && (insertedAtEnds || deletedInOrder);
++            this.#rebuildRows();
++            this.#layoutDirty = true;
++            if (!keys.length) {
++                this.#anchor = undefined;
++                this.#pendingScroll = undefined;
++                this.#setWindow(0, 0);
+                 return;
+             }
+-            const list = [];
+-            const thisRect = this.getBoundingClientRect();
+-            const containerRect = this.scrollContainer.getBoundingClientRect();
+-            // Padding?
+-            const firstElementY = this === this.scrollContainer ? thisRect.top - this.scrollTop : thisRect.top;
+-            // 上下安全余量
+-            const safeHeight = containerRect.height;
+-            let beforeHeightSum = 0;
+-            let renderHeightSum = 0;
+-            let afterHeightSum = 0;
+-            let node = this.#itemLinked.first;
+-            let count = 0;
+-            let pushed = false;
+-            while (node) {
+-                const ele = this.#getElement(node.value);
+-                // 修正那些尚未显示的元素高度，只适用于高度相同的情况
+-                // 因为之后触发 before visible 需要用到
+-                if (options.resize)
+-                    ele.borderBoxSize.blockSize = this.#itemHeight;
+-                const isLeft = this.#isLeftItem(count);
+-                const currentItemHeight = this.#getRowHeight(ele);
+-                const y = firstElementY + beforeHeightSum + renderHeightSum;
+-                const realY = isLeft ? y + currentItemHeight : y;
+-                const appendHeight = isLeft ? currentItemHeight : 0;
+-                if (pushed || realY > containerRect.bottom + safeHeight) {
+-                    pushed = true;
+-                    afterHeightSum += appendHeight;
+-                }
+-                else if (realY > containerRect.top - safeHeight) {
+-                    list.push(node.value);
+-                    renderHeightSum += appendHeight;
+-                }
+-                else {
+-                    beforeHeightSum += appendHeight;
+-                }
+-                count++;
+-                node = node.next;
+-                // 让没有渲染过的项目至少存在一个，预留一点滚动空间
+-                if (!ele.borderBoxSize.blockSize) {
+-                    break;
++            const saved = !this.#initialized ? this.#initState : undefined;
++            this.#initialized = true;
++            this.#initState = undefined;
++            if (saved?.renderList.length) {
++                const start = this.#keyIndex.get(saved.renderList[0]);
++                if (start !== undefined && saved.renderList.every((key, i) => keys[start + i] === key)) {
++                    // The public snapshot predates the current measurements. Restore the
++                    // exact window first, then reconcile measured row sizes in the next frame.
++                    if (start && saved.beforeHeight) {
++                        this.#estimate = Math.max(1, saved.beforeHeight / Math.ceil(start / this.#columns) - this.#gap);
++                        this.#rebuildRows();
++                    }
++                    this.#state({ beforeHeight: saved.beforeHeight, renderList: saved.renderList, afterHeight: saved.afterHeight });
++                    this.#pendingScroll = saved.scrollTop;
++                    return;
+                 }
+             }
+-            this.#setState({ beforeHeight: beforeHeightSum, renderList: list, afterHeight: afterHeightSum });
+-            if (options.silent)
++            if (preserveAnchor) {
++                const row = this.#rowFor(anchor.key);
++                const top = this.#rows.offset(row) + anchor.offset;
++                const height = this.scrollContainer.clientHeight;
++                const range = this.#rows.window(top, height || this.#estimate * 6);
++                this.#setWindow(range.start, range.end);
++                // Apply the compensation only once the new spacers are in the DOM.
++                this.#pendingScroll = this.scrollContainer.scrollTop + top - (this.#lastTop ?? 0);
+                 return;
+-            // 如果滚动到最前/后时
+-            if (this.#isEnd(0)) {
+-                this.forward(null);
+             }
+-            if (this.#isEnd(-1)) {
+-                this.backward(null);
+-            }
+-        };
+-        #onBeforeItemVisible = () => {
+-            this.#log('onBeforeItemVisible');
+-            if (this.#isEnd(0)) {
+-                this.#setState({ beforeHeight: 0 });
+-                this.forward(null);
++            this.#anchor = undefined;
++            const top = previous.length ? (this.#lastTop ?? 0) : 0;
++            const height = this.scrollContainer.clientHeight || this.#estimate * 6;
++            const range = this.#rows.window(top, height);
++            // Start with enough items to discover the CSS grid tracks.
++            const end = this.#width ? range.end : Math.max(range.end, range.start + 19);
++            this.#setWindow(range.start, Math.min(this.#rows.count, end));
++        });
++        #lastTop = __runInitializers(this, _private_updateItems_extraInitializers);
++        #schedule = () => {
++            if (!this.infinite || this.#frame)
+                 return;
+-            }
+-            // 隐藏后面不可见的
+-            let afterHeight = 0;
+-            let len = this.#state.renderList.length;
+-            let count = 0;
+-            for (let i = len - 1; i >= 0; i--) {
+-                const ele = this.#getElement(this.#state.renderList[i]);
+-                if (!ele.visible) {
+-                    if (this.#isLeftItem(count))
+-                        afterHeight += this.#getRowHeight(ele);
+-                    len--;
+-                }
+-                count++;
+-            }
+-            this.#setState({
+-                // 同一行 visible 值可能不一样，但高度已经被计算
+-                renderList: this.#state.renderList.splice(0, len - (len % this.#itemColumnCount)),
+-                afterHeight: this.#state.afterHeight + afterHeight,
++            this.#frame = requestAnimationFrame(() => {
++                this.#frame = 0;
++                this.#sync();
+             });
+-            const newRenderedFirstKey = this.#state.renderList.at(0);
+-            if (!newRenderedFirstKey) {
+-                this.#reLayout();
+-                return;
+-            }
+-            // 显示前面的
+-            this.#appendBefore(this.#itemLinked.find(newRenderedFirstKey)?.prev);
+         };
+-        #appendBefore = (startNode) => {
+-            const appendList = [];
+-            let node = startNode;
+-            let beforeHeight = 0;
+-            for (let i = 0; i < this.#appendCount; i++) {
+-                if (!node)
+-                    break;
+-                if (this.#isLeftItem(i))
+-                    beforeHeight += this.#getRowHeight(this.#getElement(node.value));
+-                appendList.unshift(node.value);
+-                node = node.prev;
+-            }
+-            this.#setState({
+-                renderList: appendList.concat(this.#state.renderList),
+-                // itemHeight 改变，这里可能为负值，需要矫正？
+-                beforeHeight: Math.max(0, this.#state.beforeHeight - beforeHeight),
+-            });
++        #onBeforeVisible = () => this.#schedule();
++        #onAfterVisible = () => {
++            if (this.infinite)
++                this.#schedule();
++            else
++                this.backward(null);
+         };
+-        #appendItems = (items, oldItems) => {
+-            if (!oldItems)
++        #readLayout() {
++            const list = this.#listRef.value;
++            const style = getComputedStyle(list);
++            const hostStyle = getComputedStyle(this);
++            const grid = style.display === 'grid' || style.display === 'inline-grid' ? style : hostStyle;
++            // The resolved CSS grid tracks are used instead of guessing columns from
++            // a card width (which fails for unequal track widths).
++            const tracks = grid.gridTemplateColumns
++                .replace(/\[[^\]]*\]/g, '')
++                .trim()
++                .split(/\s+/);
++            const columns = grid.gridTemplateColumns === 'none' ? 1 : Math.max(1, tracks.filter((track) => parseFloat(track) > 0).length);
++            const gap = parseFloat(grid.rowGap) || 0;
++            const width = this.clientWidth;
++            const changed = this.#columns !== columns || this.#gap !== gap || this.#width !== width;
++            if (this.#width && (this.#width !== width || this.#columns !== columns))
++                this.#measurements.clear();
++            this.#columns = columns;
++            this.#gap = gap;
++            this.#width = width;
++            const beforeBottom = this.#beforeItemRef.value.getBoundingClientRect().bottom;
++            const firstRow = this.#state.renderList.slice(0, columns);
++            const tops = firstRow
++                .map((key) => this.#elements.get(key)?.getBoundingClientRect().top)
++                .filter((top) => top !== undefined);
++            this.#leadingOffset = tops.length ? Math.min(...tops) - beforeBottom : 0;
++            return changed;
++        }
++        #getAnchor(top) {
++            if (!this.#keys.length || top < 0 || top >= this.#rows.size)
+                 return;
+-            const oldFirst = oldItems.at(0);
+-            let beforeHeight = 0;
+-            if (oldFirst) {
+-                for (let i = 0; i < items.length; i++) {
+-                    if (this.getKey(items[i]) === this.getKey(oldFirst))
+-                        break;
+-                    if (this.#isLeftItem(i))
+-                        beforeHeight += this.#getRowHeight();
+-                }
+-            }
+-            if (beforeHeight) {
+-                // 有向前（上）加载数据，必须是列数的倍数
+-                this.#setState({ beforeHeight: this.#state.beforeHeight + beforeHeight });
+-                // 等待渲染后再滚动
+-                queueMicrotask(() => {
+-                    this.scrollContainer.scrollBy({
+-                        left: 0,
+-                        top: beforeHeight,
+-                        behavior: 'instant',
+-                    });
+-                });
+-            }
+-        };
+-        #onAfterItemVisible = () => {
+-            this.#log('onAfterItemVisible');
+-            if (!this.infinite || this.#isEnd(-1)) {
+-                this.#setState({ afterHeight: 0 });
+-                this.backward(null);
++            const row = this.#rows.rowAt(top);
++            return { key: this.#keys[row * this.#columns], offset: top - this.#rows.offset(row) };
++        }
++        #sync() {
++            if (!this.isConnected || !this.infinite || !this.#beforeItemRef.value || !this.#listRef.value)
+                 return;
++            const root = this.scrollContainer;
++            const rootTop = root === document.scrollingElement ? 0 : root.getBoundingClientRect().top + root.clientTop;
++            const height = root.clientHeight;
++            // The spacer marks the list origin even when the list is nested in a
++            // scrolling page or preceded by a slot. Leading grid gaps are measured
++            // with layout, not by reading each item on every scroll.
++            const origin = this.#beforeItemRef.value.getBoundingClientRect().top + this.#leadingOffset;
++            let top = rootTop - origin;
++            const anchor = this.#getAnchor(top);
++            const oldColumns = this.#columns;
++            let rebuild = false;
++            if (this.#layoutDirty) {
++                this.#layoutDirty = false;
++                const previousOffset = this.#leadingOffset;
++                rebuild = this.#readLayout();
++                top -= this.#leadingOffset - previousOffset;
+             }
+-            // 隐藏前面不可见的
+-            let len = 0;
+-            let beforeHeight = 0;
+-            let count = 0;
+-            for (const key of this.#state.renderList) {
+-                const ele = this.#getElement(key);
+-                if (!ele.visible) {
+-                    len++;
+-                    if (this.#isLeftItem(count))
+-                        beforeHeight += this.#getRowHeight(ele);
++            const measuredRows = new Set();
++            let firstMeasure = !this.#measurements.size;
++            for (const [key, size] of this.#pendingMeasurements) {
++                if (!this.#keyIndex.has(key) || !size)
++                    continue;
++                if (firstMeasure) {
++                    this.#estimate = size;
++                    firstMeasure = false;
++                    rebuild = true;
+                 }
+-                count++;
+-            }
+-            // 同一行 visible 值可能不一样，但高度已经被计算
+-            const mod = len % this.#itemColumnCount;
+-            const difference = mod ? this.#itemColumnCount - mod : 0;
+-            this.#setState({
+-                renderList: this.#state.renderList.splice(len + difference),
+-                beforeHeight: this.#state.beforeHeight + beforeHeight,
+-            });
+-            const newRenderedLastKey = this.#state.renderList.at(-1);
+-            if (!newRenderedLastKey) {
+-                this.#reLayout();
+-                return;
++                this.#measurements.set(key, size);
++                measuredRows.add(this.#rowFor(key));
+             }
+-            // 显示后面的
+-            this.#appendAfter(this.#itemLinked.find(newRenderedLastKey)?.next);
+-        };
+-        #appendAfter = (node) => {
+-            const appendList = [];
+-            let afterHeight = 0;
+-            for (let i = 0; i < this.#appendCount; i++) {
+-                if (!node)
+-                    break;
+-                appendList.push(node.value);
+-                if (this.#isLeftItem(i))
+-                    afterHeight += this.#getRowHeight(this.#getElement(node.value));
+-                node = node.next;
++            this.#pendingMeasurements.clear();
++            if (rebuild)
++                this.#rebuildRows();
++            else
++                for (const row of measuredRows)
++                    this.#rows.set(row, this.#rowHeight(row));
++            let adjustment = 0;
++            if (anchor && this.#keyIndex.has(anchor.key) && top >= 0 && (rebuild || measuredRows.size)) {
++                const nextTop = this.#rows.offset(this.#rowFor(anchor.key)) + anchor.offset;
++                adjustment = nextTop - top;
++                top = nextTop;
+             }
+-            this.#setState({
+-                renderList: this.#state.renderList.concat(appendList),
+-                afterHeight: Math.max(0, this.#state.afterHeight - afterHeight),
+-            });
+-        };
+-        // 初次渲染可能没有排满, 初始值 itemCountPerScreen 一般能够排满
+-        // 不重复执行
+-        // 延迟执行确保读取 afterVisible 正确
+-        #initCheckOnce = once((silent) => setTimeout(() => this.#afterVisible && this.#reLayout({ silent }), 60));
+-        // 用于计算那些没有显示过的元素，item 高度不一致时需要用户提供函数？
+-        #itemHeight = 0;
+-        #itemColumnCount = 1;
+-        #rowGap = 0;
+-        #columnGap = 0;
+-        // 跟用户初始 Items 长度相同会触发两次 backward 事件，用户配置？
+-        #itemCountPerScreen = 19;
+-        // 初次渲染
+-        #initLayout = (ele) => {
+-            this.#initCheckOnce(this.items.length > this.#itemCountPerScreen);
+-            const style = getComputedStyle(this.#listRef.value);
+-            const thisGrid = getComputedStyle(this);
+-            this.#rowGap = parseFloat(style.rowGap) || parseFloat(thisGrid.rowGap) || 0;
+-            this.#columnGap = parseFloat(style.columnGap) || parseFloat(thisGrid.columnGap) || 0;
+-            this.#itemColumnCount = Math.round(this.clientWidth / (ele.borderBoxSize.inlineSize + this.#columnGap));
+-            this.#itemHeight = ele.borderBoxSize.blockSize;
+-            this.#itemCountPerScreen =
+-                Math.ceil(this.scrollContainer.clientHeight / this.#getRowHeight(ele)) * this.#itemColumnCount;
+-        };
+-        #onItemResizeInit = throttle(this.#initLayout, 1000, { leading: true });
+-        #onItemResize = ({ target }) => {
+-            const ele = target;
+-            if (!ele.borderBoxSize.blockSize)
+-                return;
+-            this.#onItemResizeInit(ele);
+-            // 视口宽度改变导致的 Resize，使用 `itemHeight` 是避免滚动时再次触发
+-            // Chrome 有精度问题
+-            if (this.#itemHeight && Math.abs(this.#itemHeight - ele.borderBoxSize.blockSize) > 1) {
+-                this.#reLayoutByResize(ele);
+-            }
+-        };
+-        #reLayoutByResize = throttle((ele) => {
+-            this.#initLayout(ele);
+-            this.#reLayout({ resize: true });
+-        }, 200);
+-        #keyElementMap = new Map();
+-        #getElement = (key) => {
+-            if (!this.#keyElementMap.has(key)) {
+-                const ele = new TapListItemElement();
++            this.#lastTop = top;
++            this.#anchor = this.#getAnchor(top);
++            const range = this.#rows.window(top, height || this.#estimate * 6);
++            this.#setWindow(range.start, range.end, range.beforeHeight, range.afterHeight);
++            if (adjustment)
++                queueMicrotask(() => root.scrollBy({ top: adjustment, behavior: 'instant' }));
++            if (oldColumns !== this.#columns)
++                this.#schedule();
++            // Infinite loading is a separate concern from rendering the window.
++            const before = this.#keys.length > 0 && top + height >= 0 && top <= 1;
++            const bottom = Math.max(0, this.#rows.size - this.#gap);
++            const after = top <= bottom + 1 && top + height >= bottom;
++            if (before && !this.#startReached)
++                this.forward(null);
++            if (after && !this.#endReached)
++                this.backward(null);
++            this.#startReached = before;
++            this.#endReached = after;
++        }
++        #getElement(key) {
++            let ele = this.#elements.get(key);
++            if (!ele) {
++                ele = new TapListItemElement();
++                ele.visibilityObserverDisabled = true;
++                ele.resizeObserverDisabled = true;
+                 ele.setAttribute('part', TapListElement.item);
+-                ele.addEventListener('resize', this.#onItemResize);
+-                ele.addEventListener('show', () => this.itemshow(this.#keyItemMap.get(key)));
+                 ele.intersectionRoot = this.scrollContainer;
+-                // 赋值初始值，用于没渲染的计算高度
+-                ele.borderBoxSize.blockSize = this.#itemHeight;
+-                this.#keyElementMap.set(key, ele);
++                this.#elements.set(key, ele);
++                this.#elementKeys.set(ele, key);
+             }
+-            const ele = this.#keyElementMap.get(key);
+-            ele.item = this.#keyItemMap.get(key);
++            ele.item = this.#items?.[this.#keyIndex.get(key)];
+             ele.key = this.key;
+             ele.renderItem = this.renderItem;
+             return ele;
+-        };
+-        #reCheck = () => {
+-            if (this.#beforeVisible)
+-                this.#onBeforeItemVisible();
+-            if (this.#afterVisible)
+-                this.#onAfterItemVisible();
+-        };
+-        // 用于保证渲染内容，但不应该运行太频繁
+-        #onScroll = throttle(() => {
+-            const { renderList } = this.#state;
+-            if (renderList.length && renderList.every((key) => !this.#getElement(key).visible)) {
+-                this.#reLayout();
+-            }
+-            else {
+-                // 防止只显示半屏
+-                this.#reCheck();
++        }
++        #updateVisibility(ele, ratio) {
++            const visible = !document.hidden && ratio > 0;
++            if (ele.visible !== visible) {
++                ele.visible = visible;
++                if (visible) {
++                    ele.show(null);
++                    this.itemshow(ele.item);
++                }
++                else
++                    ele.hide(null);
+             }
+-        }, 110, { maxWait: 120 });
++            ele.fullVisible = visible && ratio >= 1;
++        }
+         #init = __runInitializers(this, _private_init_initializers, () => {
+             this.scrollContainer = findScrollContainer(this) || document.documentElement;
+-            if (this.#initState)
+-                this.scrollContainer.scrollTo(0, this.#initState.scrollTop);
+         });
+-        #listener = (__runInitializers(this, _private_init_extraInitializers), __runInitializers(this, _private_listener_initializers, () => {
++        #observe = (__runInitializers(this, _private_init_extraInitializers), __runInitializers(this, _private_observe_initializers, () => {
++            if (!this.infinite)
++                return;
++            const root = this.scrollContainer;
++            const containerWidths = new Map();
++            const ro = new ResizeObserver((entries) => {
++                for (const entry of entries) {
++                    if (entry.target instanceof TapListItemElement) {
++                        const ele = entry.target;
++                        const key = this.#elementKeys.get(ele);
++                        if (key === undefined || this.#elements.get(key) !== ele)
++                            continue;
++                        const previousWidth = ele.borderBoxSize.inlineSize;
++                        updateResizeEntry(ele, entry);
++                        if (previousWidth && previousWidth !== ele.borderBoxSize.inlineSize)
++                            this.#layoutDirty = true;
++                        this.#pendingMeasurements.set(key, ele.borderBoxSize.blockSize);
++                    }
++                    else {
++                        const width = entry.borderBoxSize[0].inlineSize;
++                        if (containerWidths.get(entry.target) !== width)
++                            this.#layoutDirty = true;
++                        containerWidths.set(entry.target, width);
++                    }
++                }
++                this.#schedule();
++            });
++            const io = new IntersectionObserver((entries) => {
++                for (const entry of entries) {
++                    if (entry.target instanceof TapOutsideElement) {
++                        const ele = entry.target;
++                        const visible = !document.hidden && entry.intersectionRatio > 0;
++                        if (ele.visible !== visible) {
++                            ele.visible = visible;
++                            if (visible)
++                                ele.show(null);
++                            else
++                                ele.hide(null);
++                        }
++                        ele.fullVisible = visible && entry.intersectionRatio >= 1;
++                        this.#schedule();
++                        continue;
++                    }
++                    const ele = entry.target;
++                    const key = this.#elementKeys.get(ele);
++                    if (key === undefined || this.#elements.get(key) !== ele)
++                        continue;
++                    this.#visibleRatios.set(ele, entry.intersectionRatio);
++                    this.#updateVisibility(ele, entry.intersectionRatio);
++                }
++            }, { root: root === document.scrollingElement ? null : root, threshold: [Number.EPSILON, 1] });
++            this.#resizeObserver = ro;
++            this.#intersectionObserver = io;
++            if (this.#beforeItemRef.value)
++                io.observe(this.#beforeItemRef.value);
++            if (this.#afterItemRef.value)
++                io.observe(this.#afterItemRef.value);
++            ro.observe(this);
++            if (root !== this)
++                ro.observe(root);
++            const unlistenVisibility = addListener(document, 'visibilitychange', () => {
++                for (const [ele, ratio] of this.#visibleRatios)
++                    this.#updateVisibility(ele, ratio);
++            });
++            const unlisten = addListener(root === document.scrollingElement ? document : root, 'scroll', this.#schedule);
++            this.#observed.clear();
++            this.#observeWindow();
++            this.#schedule();
++            return () => {
++                unlisten();
++                unlistenVisibility();
++                ro.disconnect();
++                io.disconnect();
++                this.#observed.clear();
++                this.#visibleRatios.clear();
++                this.#resizeObserver = undefined;
++                this.#intersectionObserver = undefined;
++                cancelAnimationFrame(this.#frame);
++                this.#frame = 0;
++            };
++        }));
++        #observeWindow() {
++            const next = new Set();
++            for (const key of this.#state.renderList) {
++                const ele = this.#elements.get(key);
++                if (!ele)
++                    continue;
++                next.add(ele);
++                if (!this.#observed.has(ele)) {
++                    this.#resizeObserver?.observe(ele, { box: 'border-box' });
++                    this.#intersectionObserver?.observe(ele);
++                }
++            }
++            for (const ele of this.#observed) {
++                if (next.has(ele))
++                    continue;
++                this.#resizeObserver?.unobserve(ele);
++                this.#intersectionObserver?.unobserve(ele);
++                this.#visibleRatios.delete(ele);
++            }
++            for (const [key, ele] of this.#elements)
++                if (!next.has(ele))
++                    this.#elements.delete(key);
++            this.#observed = next;
++        }
++        #windowChanged = (__runInitializers(this, _private_observe_extraInitializers), __runInitializers(this, _private_windowChanged_initializers, () => {
+             if (!this.infinite)
+                 return;
+-            return addListener(this.scrollContainer, 'scroll', this.#onScroll);
++            if (this.#pendingScroll !== undefined) {
++                this.scrollContainer.scrollTop = this.#pendingScroll;
++                this.#pendingScroll = undefined;
++            }
++            this.#observeWindow();
++            this.#schedule();
+         }));
+-        // 已经等到新值需要检查
+-        #check = (__runInitializers(this, _private_listener_extraInitializers), __runInitializers(this, _private_check_initializers, () => this.infinite && this.#reCheck()));
+-        render = (__runInitializers(this, _private_check_extraInitializers), () => {
++        render = (__runInitializers(this, _private_windowChanged_extraInitializers), () => {
+             const { beforeHeight, afterHeight, renderList } = this.#state;
+             return html `
+       <slot name=${TapListElement.before}></slot>
+@@ -638,7 +629,8 @@ let TapListElement = (() => {
+         v-if=${this.infinite}
+         part=${TapListElement.beforeOutside}
+         .intersectionRoot=${this.scrollContainer}
+-        @show=${this.#onBeforeItemVisible}
++        ?visibility-observer-disabled=${this.infinite}
++        @show=${this.#onBeforeVisible}
+         style=${styleMap({ height: `${beforeHeight}px` })}
+       ></tap-list-outside>
+       <div ${this.#listRef} class="list" part=${TapListElement.list}>
+@@ -657,12 +649,13 @@ let TapListElement = (() => {
+         ${this.#afterItemRef}
+         part=${TapListElement.afterOutside}
+         .intersectionRoot=${this.scrollContainer}
+-        @show=${this.#onAfterItemVisible}
++        ?visibility-observer-disabled=${this.infinite}
++        @show=${this.#onAfterVisible}
+         style=${styleMap({ height: `${afterHeight}px` })}
+       >
+       </tap-list-outside>
+       <slot name=${TapListElement.after}>
+-        <!-- 无限滚动时避免找不到 "tap-list-outside", e.g: tap-list docs -->
++        <!-- Avoid missing "tap-list-outside" when infinite scrolling, e.g.: tap-list docs -->
+         <div class="placeholder" style="height: 1px"></div>
+       </slot>
+     `;
+@@ -719,6 +712,9 @@ let TapListItemElement = (() => {
+     let _key_decorators;
+     let _key_initializers = [];
+     let _key_extraInitializers = [];
++    let _visibilityObserverDisabled_decorators;
++    let _visibilityObserverDisabled_initializers = [];
++    let _visibilityObserverDisabled_extraInitializers = [];
+     let _private_observer1_decorators;
+     let _private_observer1_initializers = [];
+     let _private_observer1_extraInitializers = [];
+@@ -735,7 +731,8 @@ let TapListItemElement = (() => {
+             _item_decorators = [property];
+             _renderItem_decorators = [property];
+             _key_decorators = [property];
+-            _private_observer1_decorators = [effect((i) => [i.intersectionRoot])];
++            _visibilityObserverDisabled_decorators = [boolattribute];
++            _private_observer1_decorators = [effect((i) => [i.intersectionRoot, i.intersectionRootMargin, i.visibilityObserverDisabled])];
+             __esDecorate(null, null, _show_decorators, { kind: "field", name: "show", static: false, private: false, access: { has: obj => "show" in obj, get: obj => obj.show, set: (obj, value) => { obj.show = value; } }, metadata: _metadata }, _show_initializers, _show_extraInitializers);
+             __esDecorate(null, null, _hide_decorators, { kind: "field", name: "hide", static: false, private: false, access: { has: obj => "hide" in obj, get: obj => obj.hide, set: (obj, value) => { obj.hide = value; } }, metadata: _metadata }, _hide_initializers, _hide_extraInitializers);
+             __esDecorate(null, null, _visible_decorators, { kind: "field", name: "visible", static: false, private: false, access: { has: obj => "visible" in obj, get: obj => obj.visible, set: (obj, value) => { obj.visible = value; } }, metadata: _metadata }, _visible_initializers, _visible_extraInitializers);
+@@ -745,6 +742,7 @@ let TapListItemElement = (() => {
+             __esDecorate(null, null, _item_decorators, { kind: "field", name: "item", static: false, private: false, access: { has: obj => "item" in obj, get: obj => obj.item, set: (obj, value) => { obj.item = value; } }, metadata: _metadata }, _item_initializers, _item_extraInitializers);
+             __esDecorate(null, null, _renderItem_decorators, { kind: "field", name: "renderItem", static: false, private: false, access: { has: obj => "renderItem" in obj, get: obj => obj.renderItem, set: (obj, value) => { obj.renderItem = value; } }, metadata: _metadata }, _renderItem_initializers, _renderItem_extraInitializers);
+             __esDecorate(null, null, _key_decorators, { kind: "field", name: "key", static: false, private: false, access: { has: obj => "key" in obj, get: obj => obj.key, set: (obj, value) => { obj.key = value; } }, metadata: _metadata }, _key_initializers, _key_extraInitializers);
++            __esDecorate(null, null, _visibilityObserverDisabled_decorators, { kind: "field", name: "visibilityObserverDisabled", static: false, private: false, access: { has: obj => "visibilityObserverDisabled" in obj, get: obj => obj.visibilityObserverDisabled, set: (obj, value) => { obj.visibilityObserverDisabled = value; } }, metadata: _metadata }, _visibilityObserverDisabled_initializers, _visibilityObserverDisabled_extraInitializers);
+             __esDecorate(null, null, _private_observer1_decorators, { kind: "field", name: "#observer1", static: false, private: true, access: { has: obj => #observer1 in obj, get: obj => obj.#observer1, set: (obj, value) => { obj.#observer1 = value; } }, metadata: _metadata }, _private_observer1_initializers, _private_observer1_extraInitializers);
+             __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+             TapListItemElement = _classThis = _classDescriptor.value;
+@@ -759,8 +757,13 @@ let TapListItemElement = (() => {
+         intersectionRootMargin = (__runInitializers(this, _intersectionRoot_extraInitializers), __runInitializers(this, _intersectionRootMargin_initializers, void 0));
+         item = (__runInitializers(this, _intersectionRootMargin_extraInitializers), __runInitializers(this, _item_initializers, void 0));
+         renderItem = (__runInitializers(this, _item_extraInitializers), __runInitializers(this, _renderItem_initializers, void 0));
+-        key = (__runInitializers(this, _renderItem_extraInitializers), __runInitializers(this, _key_initializers, void 0)); // 提供另外一种方式来更新
+-        #observer1 = (__runInitializers(this, _key_extraInitializers), __runInitializers(this, _private_observer1_initializers, () => visibilityObserver(this)));
++        key = (__runInitializers(this, _renderItem_extraInitializers), __runInitializers(this, _key_initializers, void 0)); // Provide an alternative way to update
++        /** Disable automatic visibility observation, e.g. when a parent uses a shared observer. */
++        visibilityObserverDisabled = (__runInitializers(this, _key_extraInitializers), __runInitializers(this, _visibilityObserverDisabled_initializers, void 0));
++        #observer1 = (__runInitializers(this, _visibilityObserverDisabled_extraInitializers), __runInitializers(this, _private_observer1_initializers, () => {
++            if (!this.visibilityObserverDisabled)
++                return visibilityObserver(this);
++        }));
+         render = (__runInitializers(this, _private_observer1_extraInitializers), () => {
+             if (this.item === undefined)
+                 return html ``;
+@@ -770,4 +773,3 @@ let TapListItemElement = (() => {
+     return TapListItemElement = _classThis;
+ })();
+ export { TapListItemElement };
+-//# sourceMappingURL=list.js.map
+\ No newline at end of file
+diff --git a/node_modules/@mantou/tap-ui/lib/virtual-rows.d.ts b/node_modules/@mantou/tap-ui/lib/virtual-rows.d.ts
+new file mode 100644
+index 0000000..756b245
+--- /dev/null
++++ b/node_modules/@mantou/tap-ui/lib/virtual-rows.d.ts
+@@ -0,0 +1,16 @@
++export declare class VirtualRows {
++    #private;
++    readonly count: number;
++    readonly estimate: number;
++    constructor(count: number, estimate: number);
++    get size(): number;
++    offset(row: number): number;
++    set(row: number, size: number): void;
++    rowAt(offset: number): number;
++    window(top: number, height: number): {
++        start: number;
++        end: number;
++        beforeHeight: number;
++        afterHeight: number;
++    };
++}
+diff --git a/node_modules/@mantou/tap-ui/lib/virtual-rows.js b/node_modules/@mantou/tap-ui/lib/virtual-rows.js
+new file mode 100644
+index 0000000..8d690a6
+--- /dev/null
++++ b/node_modules/@mantou/tap-ui/lib/virtual-rows.js
+@@ -0,0 +1,62 @@
++// Sizes include the gap following a row. A Fenwick tree stores measured deviations
++// from the estimate, so uniform lists need only arithmetic.
++export class VirtualRows {
++    count;
++    estimate;
++    #tree;
++    #sizes = new Map();
++    constructor(count, estimate) {
++        this.count = count;
++        this.estimate = estimate;
++    }
++    get size() {
++        return this.offset(this.count);
++    }
++    offset(row) {
++        let value = row * this.estimate;
++        if (!this.#tree || !this.#sizes.size)
++            return value;
++        for (let i = row; i > 0; i -= i & -i)
++            value += this.#tree[i];
++        return value;
++    }
++    set(row, size) {
++        const previous = this.#sizes.get(row) ?? this.estimate;
++        if (previous === size)
++            return;
++        if (size === this.estimate)
++            this.#sizes.delete(row);
++        else
++            this.#sizes.set(row, size);
++        this.#tree ||= new Float64Array(this.count + 1);
++        for (let i = row + 1; i <= this.count; i += i & -i)
++            this.#tree[i] += size - previous;
++    }
++    // Row containing an offset; the last row also handles offsets beyond the list.
++    rowAt(offset) {
++        if (!this.count || offset <= 0)
++            return 0;
++        if (!this.#tree || !this.#sizes.size)
++            return Math.min(this.count - 1, Math.floor(offset / this.estimate));
++        let row = 0;
++        let accumulated = 0;
++        for (let bit = 2 ** Math.floor(Math.log2(this.count)); bit >= 1; bit /= 2) {
++            const next = row + bit;
++            if (next > this.count)
++                continue;
++            const delta = accumulated + this.#tree[next];
++            if (next * this.estimate + delta <= offset) {
++                row = next;
++                accumulated = delta;
++            }
++        }
++        return Math.min(row, this.count - 1);
++    }
++    window(top, height) {
++        if (!this.count)
++            return { start: 0, end: 0, beforeHeight: 0, afterHeight: 0 };
++        const start = this.rowAt(top - height);
++        const end = this.rowAt(top + 2 * height) + 1;
++        return { start, end, beforeHeight: this.offset(start), afterHeight: this.size - this.offset(end) };
++    }
++}
