@@ -80,6 +80,15 @@ test('keeps the game filter and filtered results in view', async ({ page }) => {
   await expect(all.locator('m-game-item .title').first()).toHaveText('Game 1');
   await expect(kind).toHaveJSProperty('active', true);
   await expect(page.locator('body > dy-options')).toBeVisible();
+  // An earlier sentinel observation may be delivered after filtering shifts the rendered window.
+  // It must not remove the first visible row simply because later rows are below the viewport.
+  await all
+    .locator('dy-list')
+    .evaluate((el) => el.shadowRoot!.querySelector('[part=after-outside]')!.dispatchEvent(new CustomEvent('show')));
+  await expectFilterPosition();
+  await expect.poll(() => all.locator('dy-list').evaluate((el) => (el as any).persistentState.beforeHeight)).toBe(0);
+  await expect(all.locator('m-game-item .title').first()).toHaveText('Game 1');
+
   await page.keyboard.press('Escape');
 
   const players = heading.locator('dy-select').last();
