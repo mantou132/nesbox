@@ -36,11 +36,11 @@ pub async fn subscriptions(
             }
             _ => None,
         };
-        let user_id = match user {
-            Some(id) => id,
+        let token = match user {
+            Some(token) => token,
             None => return Err(error::ErrorUnauthorized("Unauthorized")),
         };
-        let ctx = Context { user_id };
+        let ctx = Context::from_token(token, &secret);
         let config = ConnectionConfig::new(ctx).with_keep_alive_interval(Duration::from_secs(15));
         Ok(config) as Result<ConnectionConfig<Context>, Error>
     })
@@ -53,11 +53,11 @@ pub async fn graphql(
     secret: web::Data<String>,
     data: web::Json<GraphQLRequest>,
 ) -> impl Responder {
-    let user_id = match UserToken::parse(&secret, &extract_token_from_req(&req)) {
-        Some(id) => id,
+    let token = match UserToken::parse(&secret, &extract_token_from_req(&req)) {
+        Some(token) => token,
         None => return HttpResponse::Unauthorized().finish(),
     };
-    let ctx = Context { user_id };
+    let ctx = Context::from_token(token, &secret);
     let res = data.execute(&schema, &ctx).await;
     if res.is_ok() {
         HttpResponse::Ok()
@@ -69,22 +69,30 @@ pub async fn graphql(
 }
 
 pub async fn graphqlschema(schema: web::Data<Schema>) -> impl Responder {
-    let ctx = Context { user_id: 0 };
+    let ctx = Context {
+        user_id: 0,
+        guest: false,
+        secret: String::new(),
+    };
     let result = introspect(&schema, &ctx, IntrospectionFormat::default());
     HttpResponse::Ok().json(GraphQLResponse::from_result(result))
 }
 
 pub async fn guestgraphql(
+    req: HttpRequest,
     schema: web::Data<GuestSchema>,
     secret: web::Data<String>,
     data: web::Json<GraphQLRequest>,
 ) -> impl Responder {
     let ctx = GuestContext {
         secret: secret.to_string(),
+        peer: req.peer_addr().map(|address| address.ip()),
     };
     let res = data.execute(&schema, &ctx).await;
     if res.is_ok() {
-        HttpResponse::Ok().json(res)
+        HttpResponse::Ok()
+            .insert_header(("Cache-Control", "no-store"))
+            .json(res)
     } else {
         HttpResponse::BadRequest().json(res)
     }
@@ -93,6 +101,7 @@ pub async fn guestgraphql(
 pub async fn guestgraphqlschema(schema: web::Data<GuestSchema>) -> impl Responder {
     let ctx = GuestContext {
         secret: String::new(),
+        peer: None,
     };
     let result = introspect(&schema, &ctx, IntrospectionFormat::default());
     HttpResponse::Ok().json(GraphQLResponse::from_result(result))
@@ -106,11 +115,17 @@ const AI_SEARCH_UPDATE_URL: &str = "https://nesbox.709922234.workers.dev/update"
 fn update_ai_search(game: ScGame) {
     // 和 Worker 的 `AI_SEARCH_TOKEN` secret 相同
     let Ok(token) = env::var("AI_SEARCH_TOKEN") else {
-        log::warn!("AI_SEARCH_TOKEN not set, skip AI search update: {}", game.id);
+        log::warn!(
+            "AI_SEARCH_TOKEN not set, skip AI search update: {}",
+            game.id
+        );
         return;
     };
     tokio::spawn(async move {
-        let req = Client::new().post(AI_SEARCH_UPDATE_URL).bearer_auth(token).json(&game);
+        let req = Client::new()
+            .post(AI_SEARCH_UPDATE_URL)
+            .bearer_auth(token)
+            .json(&game);
         match req.send().await {
             Ok(res) if res.status().is_success() => {
                 log::info!("AI search updated: {}", game.id);

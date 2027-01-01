@@ -34,6 +34,8 @@ export const grpcCommonErrorMap: Record<string, LocaleKey | undefined> = {
 export const graphqlErrorMap: Record<string, LocaleKey | undefined> = {
   400000: errorCodeMap[400],
   403000: errorCodeMap[403],
+  403001: 'code.403001',
+  429001: 'code.429001',
   500000: errorCodeMap[500],
 
   404001: 'code.404001',

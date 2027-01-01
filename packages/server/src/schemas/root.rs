@@ -1,3 +1,4 @@
+use crate::auth::UserToken;
 use crate::db::root::DB_POOL;
 use crate::error::Error;
 
@@ -18,7 +19,13 @@ use crate::voice::*;
 use chrono::Utc;
 use futures::Stream;
 use juniper::{graphql_subscription, EmptySubscription, FieldError, FieldResult, RootNode};
-use std::pin::Pin;
+use std::{
+    collections::HashMap,
+    net::IpAddr,
+    pin::Pin,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 use tokio::sync::broadcast::error::RecvError;
 
 pub struct QueryRoot;
@@ -73,7 +80,10 @@ impl QueryRoot {
         let mut conn = DB_POOL.get().unwrap();
         Ok(get_invites(&mut conn, context.user_id))
     }
-    async fn turn_ice_servers(context: &Context, room_id: i32) -> FieldResult<Vec<ScTurnIceServer>> {
+    async fn turn_ice_servers(
+        context: &Context,
+        room_id: i32,
+    ) -> FieldResult<Vec<ScTurnIceServer>> {
         get_turn_ice_servers(context.user_id, room_id).await
     }
 }
@@ -90,6 +100,7 @@ impl MutationRoot {
         Ok("Ok".into())
     }
     fn lobby_msg(context: &Context, input: ScNewLobbyMessage) -> FieldResult<String> {
+        context.registered()?;
         let mut conn = DB_POOL.get().unwrap();
         let user = get_user_basic(&mut conn, context.user_id)?;
         notify_ids(
@@ -124,6 +135,17 @@ impl MutationRoot {
         Ok("ok".into())
     }
     fn signaling(context: &Context, input: ScNewSignal) -> FieldResult<String> {
+        let mut conn = DB_POOL.get().unwrap();
+        let room = get_playing(&mut conn, context.user_id).ok_or(FieldError::new(
+            "Not in a room",
+            Error::username_not_playing(),
+        ))?;
+        if !get_room_user_ids(&mut conn, room.id).contains(&input.target_id) {
+            return Err(FieldError::new(
+                "Signal target is not in the same room",
+                Error::forbidden(),
+            ));
+        }
         notify(
             input.target_id,
             ScNotifyMessageBuilder::default()
@@ -140,16 +162,39 @@ impl MutationRoot {
         let mut conn = DB_POOL.get().unwrap();
         update_user(&mut conn, context.user_id, &input)
     }
+    fn renew_guest(context: &Context) -> FieldResult<String> {
+        if !context.guest {
+            return Err(FieldError::new("Not a guest", Error::bad_request()));
+        }
+        let mut conn = DB_POOL.get().unwrap();
+        renew_guest(&mut conn, context.user_id, &context.secret)
+    }
+    fn upgrade_guest(context: &Context, input: ScRegisterReq) -> FieldResult<ScLoginResp> {
+        if !context.guest {
+            return Err(FieldError::new("Not a guest", Error::bad_request()));
+        }
+        let mut conn = DB_POOL.get().unwrap();
+        upgrade_guest(&mut conn, context.user_id, input, &context.secret)
+    }
     fn update_password(context: &Context, input: ScUpdatePassword) -> FieldResult<ScUser> {
+        context.registered()?;
         let mut conn = DB_POOL.get().unwrap();
         update_password(&mut conn, context.user_id, &input)
     }
     fn create_comment(context: &Context, input: ScNewComment) -> FieldResult<ScComment> {
+        context.registered()?;
         let mut conn = DB_POOL.get().unwrap();
         create_comment(&mut conn, context.user_id, &input)
     }
     fn create_message(context: &Context, input: ScNewMessage) -> FieldResult<ScMessage> {
+        context.registered()?;
         let mut conn = DB_POOL.get().unwrap();
+        if is_guest_user(&mut conn, input.target_id) {
+            return Err(FieldError::new(
+                "Guest users cannot receive private messages",
+                Error::forbidden(),
+            ));
+        }
         let message = create_message(&mut conn, context.user_id, &input)?;
         notify(
             message.target_id,
@@ -161,6 +206,7 @@ impl MutationRoot {
         Ok(message)
     }
     fn read_message(context: &Context, input: ScReadMessage) -> FieldResult<ScFriend> {
+        context.registered()?;
         let mut conn = DB_POOL.get().unwrap();
         read_message(&mut conn, context.user_id, input.target_id)
     }
@@ -188,6 +234,7 @@ impl MutationRoot {
         Ok("Ok".into())
     }
     fn apply_friend(context: &Context, input: ScNewFriend) -> FieldResult<String> {
+        context.registered()?;
         let mut conn = DB_POOL.get().unwrap();
         if let Ok(target_user) = get_user_by_username(&mut conn, &input.username) {
             if context.user_id != target_user.id {
@@ -208,6 +255,7 @@ impl MutationRoot {
         Ok("Ok".into())
     }
     fn accept_friend(context: &Context, input: ScUpdateFriend) -> FieldResult<String> {
+        context.registered()?;
         let mut conn = DB_POOL.get().unwrap();
         if input.accept {
             if let Ok(friend) = accept_friend(&mut conn, context.user_id, input.target_id) {
@@ -232,7 +280,14 @@ impl MutationRoot {
         Ok("Ok".into())
     }
     fn create_invite(context: &Context, input: ScNewInvite) -> FieldResult<String> {
+        context.registered()?;
         let mut conn = DB_POOL.get().unwrap();
+        if is_guest_user(&mut conn, input.target_id) {
+            return Err(FieldError::new(
+                "Share the room link with guest players",
+                Error::forbidden(),
+            ));
+        }
         let room_id = get_playing(&mut conn, input.target_id).map(|room| room.id);
         if Some(input.room_id) != room_id {
             match create_invite(&mut conn, context.user_id, &input) {
@@ -261,6 +316,7 @@ impl MutationRoot {
         Ok("Ok".into())
     }
     fn accept_invite(context: &Context, input: ScUpdateInvite) -> FieldResult<String> {
+        context.registered()?;
         let mut conn = DB_POOL.get().unwrap();
         let invite = get_invite(&mut conn, context.user_id, input.invite_id)?;
 
@@ -283,6 +339,9 @@ impl MutationRoot {
         Ok("Ok".into())
     }
     fn create_room(context: &Context, input: ScNewRoom) -> FieldResult<ScRoomBasic> {
+        if input.private {
+            context.registered()?;
+        }
         let mut conn = DB_POOL.get().unwrap();
         let (room, closed_room) = create_room(&mut conn, context.user_id, &input)?;
         notify_closed_room(closed_room);
@@ -296,7 +355,16 @@ impl MutationRoot {
         Ok(room)
     }
     fn update_room(context: &Context, input: ScUpdateRoom) -> FieldResult<ScRoomBasic> {
+        if input.private {
+            context.registered()?;
+        }
         let mut conn = DB_POOL.get().unwrap();
+        if input.private && is_guest_user(&mut conn, input.host) {
+            return Err(FieldError::new(
+                "Private rooms require a registered host",
+                Error::forbidden(),
+            ));
+        }
         let room = update_room(&mut conn, context.user_id, &input)?;
         notify_ids(
             get_friend_ids(&mut conn, context.user_id),
@@ -398,12 +466,22 @@ type FriendSysStream = Pin<Box<dyn Stream<Item = Result<ScNotifyMessage, FieldEr
 impl Subscription {
     async fn event(context: &Context) -> FriendSysStream {
         let mut rx = get_receiver(context.user_id);
+        let guest = context.guest;
+        let user_id = context.user_id;
         let stream = async_stream::stream! {
+            let mut check = tokio::time::interval(Duration::from_secs(30));
             loop {
-                match rx.0.recv().await {
-                    Ok(message) => yield Ok(message),
-                    Err(RecvError::Lagged(count)) => log::warn!("subscription missed {count} messages"),
-                    Err(RecvError::Closed) => break,
+                tokio::select! {
+                    result = rx.0.recv() => match result {
+                        Ok(message) => {
+                            // A guest token cannot see account notifications after promotion.
+                            if guest && !active_guest(user_id) { break; }
+                            yield Ok(message);
+                        },
+                        Err(RecvError::Lagged(count)) => log::warn!("subscription missed {count} messages"),
+                        Err(RecvError::Closed) => break,
+                    },
+                    _ = check.tick(), if guest => if !active_guest(user_id) { break; },
                 }
             }
         };
@@ -425,6 +503,27 @@ impl Subscription {
 
 pub struct Context {
     pub user_id: i32,
+    pub guest: bool,
+    pub secret: String,
+}
+
+impl Context {
+    pub fn from_token(token: UserToken, secret: &str) -> Self {
+        Self {
+            user_id: token.user_id,
+            guest: token.guest,
+            secret: secret.to_owned(),
+        }
+    }
+    fn registered(&self) -> FieldResult<()> {
+        if self.guest {
+            return Err(FieldError::new(
+                "Create an account to use this feature",
+                Error::registered_required(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 impl juniper::Context for Context {}
@@ -437,6 +536,41 @@ pub fn create_schema() -> Schema {
 
 pub struct GuestContext {
     pub secret: String,
+    pub peer: Option<IpAddr>,
+}
+
+// Bounded, per-process fixed window. Use the socket peer, never untrusted
+// forwarded IP headers. Reverse proxies share the peer's allowance.
+struct GuestRate {
+    start: Instant,
+    peers: HashMap<IpAddr, u16>,
+    total: u16,
+}
+lazy_static! {
+    static ref GUEST_RATE: Mutex<GuestRate> = Mutex::new(GuestRate {
+        start: Instant::now(),
+        peers: HashMap::new(),
+        total: 0,
+    });
+}
+fn allow_guest(peer: Option<IpAddr>) -> FieldResult<()> {
+    let mut rate = GUEST_RATE.lock().unwrap();
+    if rate.start.elapsed() >= Duration::from_secs(60) {
+        rate.start = Instant::now();
+        rate.peers.clear();
+        rate.total = 0;
+    }
+    if rate.total >= 300 || peer.is_some_and(|ip| rate.peers.get(&ip).copied().unwrap_or(0) >= 60) {
+        return Err(FieldError::new(
+            "Too many guest sessions; try again in a minute",
+            Error::guest_rate_limit(),
+        ));
+    }
+    rate.total += 1;
+    if let Some(ip) = peer {
+        *rate.peers.entry(ip).or_default() += 1;
+    }
+    Ok(())
 }
 
 pub struct GuestQueryRoot;
@@ -474,6 +608,11 @@ impl juniper::Context for GuestContext {}
 
 #[juniper::graphql_object(Context = GuestContext)]
 impl GuestMutationRoot {
+    fn guest_login(context: &GuestContext) -> FieldResult<ScLoginResp> {
+        allow_guest(context.peer)?;
+        let mut conn = DB_POOL.get().unwrap();
+        guest_login(&mut conn, &context.secret)
+    }
     fn register(context: &GuestContext, input: ScRegisterReq) -> FieldResult<ScLoginResp> {
         let mut conn = DB_POOL.get().unwrap();
         register(&mut conn, input, &context.secret)
@@ -515,7 +654,11 @@ fn game_creation_is_not_a_graphql_mutation() {
         None,
         &schema,
         &juniper::Variables::new(),
-        &Context { user_id: 1 },
+        &Context {
+            user_id: 1,
+            guest: false,
+            secret: String::new(),
+        },
     )
     .unwrap();
     assert!(errors.is_empty());

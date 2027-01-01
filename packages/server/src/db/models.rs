@@ -98,6 +98,7 @@ pub struct User {
     pub deleted_at: Option<NaiveDateTime>,
     pub created_at: NaiveDateTime,
     pub updated_at: NaiveDateTime,
+    pub guest_until: Option<NaiveDateTime>,
 }
 
 #[derive(Insertable)]
@@ -110,6 +111,7 @@ pub struct NewUser<'a> {
     pub deleted_at: Option<NaiveDateTime>,
     pub created_at: NaiveDateTime,
     pub updated_at: NaiveDateTime,
+    pub guest_until: Option<NaiveDateTime>,
 }
 
 #[derive(Queryable)]

@@ -7,7 +7,7 @@ import { closestElement } from 'duoyun-ui/lib/element';
 import { commonHandle } from 'duoyun-ui/lib/hotkeys';
 import { focusStyle } from 'duoyun-ui/lib/styles';
 import { AppRootElement } from 'src/app-root';
-import { gotoLogin } from 'src/auth';
+import { openLogin, openRegister } from 'src/auth';
 import {
   configure,
   navStore,
@@ -261,7 +261,7 @@ export class MNavElement extends GemElement {
         tabindex="0"
         @keydown=${commonHandle}
         .element=${icons.group}
-        @click=${toggleFriendListState}
+        @click=${!configure.profile || configure.profile.guest ? openRegister : toggleFriendListState}
       >
         <m-badge></m-badge>
       </dy-use>
@@ -290,7 +290,7 @@ export class MNavElement extends GemElement {
         <span class="space" @dblclick=${this.#goTop}></span>
         ${
           !configure.user
-            ? html`<dy-action-text @click=${gotoLogin} data-cy="login">${i18n.get('menu.account.login')}</dy-action-text>`
+            ? html`<dy-action-text @click=${openLogin} data-cy="login">${i18n.get('menu.account.login')}</dy-action-text>`
             : this.#gamePageParams
               ? html`
               <dy-use

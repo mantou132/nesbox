@@ -536,6 +536,7 @@ export class MStageElement extends GemElement {
     !configure.windowHasFocus,
     configure.searchState,
     configure.settingsState,
+    configure.authMode,
     configure.friendListState,
   ];
 

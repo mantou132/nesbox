@@ -1,6 +1,6 @@
 import { history } from '@mantou/gem';
 import type { SwipeEventDetail } from 'duoyun-ui/elements/gesture';
-import { gotoLogin, logout } from 'src/auth';
+import { logout, openLogin, openRegister } from 'src/auth';
 import { configure, toggleSideNavState } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
@@ -46,6 +46,9 @@ const style = css`
 export class MSideNavElement extends GemElement {
   @boolattribute open: boolean;
 
+  // Keep the gesture element from capturing pointer events on account actions.
+  #stopPointerCapture = (event: PointerEvent) => event.stopPropagation();
+
   #onSwipe = ({ detail }: CustomEvent<SwipeEventDetail>) => {
     if (detail.direction === 'right') {
       toggleSideNavState(true);
@@ -72,13 +75,17 @@ export class MSideNavElement extends GemElement {
       <dy-gesture class="nav" @swipe=${this.#onSwipe}>
         <dy-side-navigation .items=${[routes.games, routes.favorites]}></dy-side-navigation>
         <span style="flex-grow: 1"></span>
-        <dy-space v-if=${!!configure.user} @click=${logout}>
+        <dy-space v-if=${!!configure.profile?.guest}>
+          <dy-avatar size="small" src=${getAvatar(configure.user?.username)}></dy-avatar>
+          <dy-action-text @pointerdown=${this.#stopPointerCapture} @click=${openRegister}>${i18n.get('menu.account.upgrade')}</dy-action-text>
+        </dy-space>
+        <dy-space v-if=${!!configure.user && !configure.profile?.guest} @pointerdown=${this.#stopPointerCapture} @click=${logout}>
           <dy-avatar size="small" src=${getAvatar(configure.user?.username)}></dy-avatar>
           <dy-action-text color=${theme.negativeColor}>
             ${i18n.get('menu.account.logout', configure.user?.username || '')}
           </dy-action-text>
         </dy-space>
-        <dy-action-text v-else @click=${gotoLogin}>${i18n.get('menu.account.login')}</dy-action-text>
+        <dy-action-text v-if=${!configure.user || !!configure.profile?.guest} @pointerdown=${this.#stopPointerCapture} @click=${openLogin}>${i18n.get('menu.account.login')}</dy-action-text>
       </dy-gesture>
       <dy-gesture @swipe=${this.#onSwipe} @click=${() => toggleSideNavState(false)} style="flex-grow: 1;"></dy-gesture>
     `;

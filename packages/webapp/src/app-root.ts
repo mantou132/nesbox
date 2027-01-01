@@ -2,6 +2,7 @@ import { addListener, history, QueryString } from '@mantou/gem';
 import { createPath, matchPath } from '@mantou/gem/elements/route';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
+import { openRegister } from 'src/auth';
 import {
   configure,
   getShortcut,
@@ -68,6 +69,7 @@ export class AppRootElement extends GemElement {
   }
 
   #openUnReadMessage = () => {
+    if (!configure.profile || configure.profile.guest) return openRegister();
     const hasUnreadMsgUserId = friendStore.friendIds?.find((id) => friendStore.friends[id]?.unreadMessageCount);
     if (hasUnreadMsgUserId) {
       toggleFriendChatState(hasUnreadMsgUserId);
@@ -83,6 +85,7 @@ export class AppRootElement extends GemElement {
   };
 
   #globalShortcut = (evt: KeyboardEvent) => {
+    if (configure.authMode) return;
     hotkeys({
       [getShortcut('OPEN_SEARCH')]: toggleSearchState,
       [getShortcut('OPEN_HELP')]: () => setSearchCommand(SearchCommand.HELP),
@@ -104,8 +107,7 @@ export class AppRootElement extends GemElement {
     const roomId = this.#joinRoom;
     if (!roomId) return;
     const { path } = history.getParams();
-    // Keep the invitation in the URL until enterPubRoom finishes. If it
-    // redirects to login, the complete URL becomes the redirect URI.
+    // Consume a completed join attempt once, preserving other URL parameters.
     enterPubRoom(roomId).finally(() => {
       if (history.getParams().path === path && this.#joinRoom === roomId) {
         changeQuery(queryKeys.JOIN_ROOM, undefined);
@@ -140,9 +142,7 @@ export class AppRootElement extends GemElement {
   };
 
   @mounted()
-  #init = () => {
-    return addListener(document, 'keydown', this.#globalShortcut);
-  };
+  #init = () => addListener(document, 'keydown', this.#globalShortcut);
 
   @effect(() => [i18n.currentLanguage])
   #resetPosition = (_: any, prev: any) => {
@@ -154,7 +154,7 @@ export class AppRootElement extends GemElement {
     }
   };
 
-  @effect(() => [configure.user?.id])
+  @effect(() => [configure.profile?.token, configure.user?.id])
   #refresh = () => {
     if (configure.user) {
       getGameIds();

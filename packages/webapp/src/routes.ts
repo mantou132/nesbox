@@ -28,7 +28,5 @@ export const routes = {
   favorites: route('/favorites', 'page.favorites.title'),
   rooms: route('/rooms', 'page.rooms.title'),
   room: route(`/room/:${paramKeys.ROOM_ID}`, 'page.room.title'),
-  login: route('/login', 'page.login.title'),
-  register: route('/register', 'page.login.register'),
   notfound: route('*', 'page.notFound.title'),
 };

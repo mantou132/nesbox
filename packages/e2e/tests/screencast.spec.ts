@@ -10,7 +10,7 @@ test('shows live gamepad state only in game routes, then restores the keyboard s
       headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
     }),
   );
-  await page.goto('/en/login');
+  await page.goto('/en/games');
   const capture = page.locator('dy-input-capture');
   const keys = capture.locator('kbd');
   await expect(capture).toHaveCount(1);
@@ -76,7 +76,7 @@ test('shows live gamepad state only in game routes, then restores the keyboard s
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
   // Same-page navigation keeps the app layout alive but disposes the local game.
-  await page.evaluate(() => history.pushState({}, '', '/login'));
+  await page.evaluate(() => history.pushState({}, '', '/games'));
   await expect(pads).toHaveCount(0);
   await expect(capture).toHaveCount(1);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());

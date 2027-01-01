@@ -1,7 +1,7 @@
 {
   "addFriendFail": "Can’t add a friend?\nEnter their username, not their display name.",
   "webapp": "Browser or app?\nPlay online without installing anything in a browser. The desktop app adds system integration such as notifications.",
-  "room": "Can’t join a room?\nSign in, check the host is still there and a slot is free, then ask for a new invite.",
+  "room": "Can’t join a room?\nCheck the host is still there and a slot is free, then open a new public room link.",
   "lag": "High latency?\nPause downloads on both sides, use Ethernet or stable Wi-Fi, or switch hosts.",
   "audio": "No sound?\nClick the game, unmute the tab and check game volume in settings.",
   "input": "Controls not responding?\nLeave the chat field, take a player slot and check key bindings and two-player mode.",

@@ -2,6 +2,7 @@ import type { DuoyunFormElement } from 'duoyun-ui/elements/form';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { locale } from 'duoyun-ui/lib/locale';
 import { throttle } from 'duoyun-ui/lib/timer';
+import { openLogin, openRegister } from 'src/auth';
 import { configure } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import { updateAccount, updatePassword } from 'src/services/api';
@@ -54,7 +55,14 @@ export class MAccountSettingsElement extends GemElement {
           @itemchange=${this.#onNicknameChange}
         ></dy-form-item>
       </dy-form>
-      <dy-form
+      <div v-if=${!!configure.profile?.guest}>
+        <p>${i18n.get('page.login.guestDescription')}</p>
+        <dy-space size="large">
+          <dy-button @click=${openRegister}>${i18n.get('menu.account.upgrade')}</dy-button>
+          <dy-action-text @click=${openLogin}>${i18n.get('menu.account.login')}</dy-action-text>
+        </dy-space>
+      </div>
+      <dy-form v-else
         ${this.#formRef}
         class="form"
         @change=${({ detail }: CustomEvent) => this.#state(detail)}

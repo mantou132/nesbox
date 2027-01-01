@@ -6,6 +6,7 @@ export function blocksGameKeyboard(host: HTMLElement, event: Event) {
   return !!(
     configure.friendListState ||
     configure.settingsState ||
+    configure.authMode ||
     configure.searchState ||
     closestElement(host, '[inert]') ||
     (target instanceof HTMLElement && isInputElement(target))

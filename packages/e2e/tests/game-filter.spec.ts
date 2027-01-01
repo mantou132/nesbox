@@ -18,7 +18,9 @@ const games = Array.from({ length: 80 }, (_, index) => ({
 async function mockCatalog(page: Page, catalog = games) {
   await page.route('**/guestgraphql*', (route) =>
     route.fulfill({
-      json: { data: { games: catalog, topGames: catalog.slice(0, 5).map(({ id }) => id) } },
+      json: route.request().url().includes('operationName=guestLogin')
+        ? { errors: [{ message: 'Guest login unavailable in catalog fixture' }] }
+        : { data: { games: catalog, topGames: catalog.slice(0, 5).map(({ id }) => id) } },
       headers: {
         'access-control-allow-origin': '*',
         'access-control-allow-headers': '*',

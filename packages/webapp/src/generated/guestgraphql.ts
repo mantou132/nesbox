@@ -14,6 +14,7 @@ export type Scalars = {
 
 export type GuestMutationRoot = {
   __typename?: 'GuestMutationRoot';
+  guestLogin: ScLoginResp;
   login: ScLoginResp;
   register: ScLoginResp;
 };
@@ -150,6 +151,7 @@ export type ScRoomBasic = {
 export type ScUser = {
   __typename?: 'ScUser';
   createdAt: Scalars['Float'];
+  guest: Scalars['Boolean'];
   id: Scalars['Int'];
   nickname: Scalars['String'];
   playing?: Maybe<ScRoomBasic>;
@@ -280,6 +282,32 @@ export type ScCommentPartFragment = {
       host: number;
       createdAt: number;
       updatedAt: number;
+    };
+  };
+};
+
+export type GuestLoginMutationVariables = Exact<{ [key: string]: never }>;
+
+export type GuestLoginMutation = {
+  __typename?: 'GuestMutationRoot';
+  guestLogin: {
+    __typename?: 'ScLoginResp';
+    token: string;
+    user: {
+      __typename?: 'ScUser';
+      id: number;
+      username: string;
+      nickname: string;
+      settings?: string;
+      playing?: {
+        __typename?: 'ScRoomBasic';
+        id: number;
+        gameId: number;
+        private: boolean;
+        host: number;
+        createdAt: number;
+        updatedAt: number;
+      };
     };
   };
 };
@@ -500,6 +528,17 @@ export const ScCommentPart = `
   updatedAt
 }
     `;
+export const GuestLogin = `
+    mutation guestLogin {
+  guestLogin {
+    token
+    user {
+      ...ScAccountPart
+    }
+  }
+}
+    ${ScAccountPart}
+${ScRoomBasicPart}`;
 export const Login = `
     mutation login($input: ScLoginReq!) {
   login(input: $input) {

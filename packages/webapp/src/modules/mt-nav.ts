@@ -1,6 +1,7 @@
 import { addListener, QueryString } from '@mantou/gem';
 import type { DuoyunActiveLinkElement } from 'duoyun-ui/elements/link';
 import { createPath } from 'duoyun-ui/elements/route';
+import { openRegister } from 'src/auth';
 import { configure } from 'src/configure';
 import { globalEvents, queryKeys } from 'src/constants';
 import { GamepadBtnIndex } from 'src/gamepad';
@@ -20,12 +21,20 @@ const style = css`
   }
   .user {
     display: grid;
-    place-items: center;
-    grid-template: 'avatar nickname' 1fr;
+    align-items: center;
+    grid-template-areas: 'avatar nickname' 'avatar account';
+    gap: 0.25em 0.5em;
   }
   .avatar {
     grid-area: avatar;
-    margin-inline-end: 0.5em;
+  }
+  .nickname {
+    grid-area: nickname;
+  }
+  .account {
+    grid-area: account;
+    font-size: 0.85em;
+    white-space: nowrap;
   }
   .avatar::part(avatar) {
     background: ${theme.describeColor};
@@ -76,10 +85,16 @@ export class MMtNavElement extends GemElement {
   }
 
   #onPressButtonIndex = ({ detail }: CustomEvent<GamepadBtnIndex>) => {
-    if (this.inert) return;
+    if (this.inert || configure.authMode) return;
     const links = [...(this.querySelectorAll<DuoyunActiveLinkElement>('dy-active-link') || [])];
     const index = links.findIndex((e) => e.active);
     switch (detail) {
+      case GamepadBtnIndex.FrontRightTop:
+        if (configure.profile?.guest || !configure.profile) {
+          playHintSound();
+          openRegister();
+        }
+        break;
       case GamepadBtnIndex.FrontLeftBottom:
         playHintSound();
         links[(index - 1 + links.length) % links.length].click();
@@ -99,6 +114,9 @@ export class MMtNavElement extends GemElement {
       <div class="user">
         <dy-avatar class="avatar" src=${getAvatar(configure.user?.username)}></dy-avatar>
         <span class="nickname">${configure.user?.nickname}</span>
+        <dy-action-text v-if=${!configure.profile || !!configure.profile.guest} class="account" data-cy="tv-account" @click=${openRegister}>
+          ${i18n.get('menu.account.upgrade')} (R1)
+        </dy-action-text>
       </div>
       <div class="links">
         ${this.#links.map(

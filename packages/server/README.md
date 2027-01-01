@@ -89,3 +89,21 @@ docker push 594mantou/nesbox
 git pull
 diesel migration run
 ```
+
+## Anonymous accounts
+
+Apply the database migration and deploy the API before the guest-enabled WebApp.
+Existing regular accounts continue to work. The game app creates a guest account
+on entry (not on the public website). The guest account and JWT expire after 30 days of inactivity. The app renews both while in use, at most once per day. Signing
+up from a guest session updates the same user ID, preserves settings, favorites
+and play history, and revokes the old guest token. Expired guests are removed by
+the hourly maintenance task. An offline guest's room reservation is released after
+a two-minute reconnect grace period. Guests can host and join public rooms via
+links. Private rooms require a registered host; persistent social writes also
+require a registered account.
+
+Guest creation has an in-process fixed-window limit (60 sessions per socket peer
+and 300 total per minute). If the API is behind a reverse proxy, the socket peer
+is the proxy; use ingress rate limiting for production traffic, and don't trust
+arbitrary forwarded IP headers. Signaling requires both users to be in the same
+room.

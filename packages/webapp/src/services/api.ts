@@ -1,7 +1,7 @@
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { debounce } from 'duoyun-ui/lib/timer';
-import { gotoLogin, logout } from 'src/auth';
+import { logout, openRegister } from 'src/auth';
 import { configure, parseAccount, type Settings } from 'src/configure';
 import { COMMAND, dispatchGlobalEvent, globalEvents, type Signal } from 'src/constants';
 import {
@@ -96,7 +96,7 @@ import {
 } from 'src/generated/graphql';
 import { i18n, isCurrentLang } from 'src/i18n/basic';
 import { request, subscribe } from 'src/services';
-import { getGames } from 'src/services/guest-api';
+import { ensureAccount, getGames } from 'src/services/guest-api';
 import { convertGame, friendStore, store } from 'src/store';
 import { documentVisible, playHintSound, playSound } from 'src/utils/common';
 
@@ -158,8 +158,12 @@ export const getGameIds = refreshUserData(async () => {
 });
 
 export const createRoom = async (input: ScNewRoom) => {
-  if (!configure.user) return gotoLogin();
-  if (COMMAND === 'serve') input.private = true;
+  await ensureAccount();
+  if (configure.profile?.guest) {
+    if (input.private) return openRegister();
+  } else if (COMMAND === 'serve') {
+    input.private = true;
+  }
   const { createRoom } = await request<CreateRoomMutation, CreateRoomMutationVariables>(CreateRoom, { input });
   configure.user!.playing = createRoom;
   configure();
@@ -169,6 +173,7 @@ export const createRoom = async (input: ScNewRoom) => {
 };
 
 export const updateRoom = async (input: ScUpdateRoom) => {
+  if (input.private && configure.profile?.guest) return openRegister();
   const { updateRoom } = await request<UpdateRoomMutation, UpdateRoomMutationVariables>(UpdateRoom, { input });
   configure.user!.playing = updateRoom;
   configure();
@@ -187,9 +192,13 @@ export const updateRoomScreenshot = async (input: ScUpdateRoomScreenshot) => {
 };
 
 export const enterPubRoom = async (roomId: number) => {
-  if (!configure.user) return gotoLogin();
-  const { enterPubRoom } = await request<EnterPubRoomMutation, EnterPubRoomMutationVariables>(EnterPubRoom, {
-    input: { roomId },
+  await ensureAccount();
+  const initialProfile = configure.profile;
+  const join = () => request<EnterPubRoomMutation, EnterPubRoomMutationVariables>(EnterPubRoom, { input: { roomId } });
+  const { enterPubRoom } = await join().catch(async (error) => {
+    if (error !== null || configure.profile === initialProfile) throw error;
+    await ensureAccount();
+    return join();
   });
   configure.user!.playing = enterPubRoom;
   configure();
@@ -247,6 +256,7 @@ export const getFriends = refreshUserData(async () => {
 });
 
 export const applyFriend = async (username: string) => {
+  if (configure.profile?.guest) return openRegister();
   await request<ApplyFriendMutation, ApplyFriendMutationVariables>(ApplyFriend, { input: { username } });
   Toast.open('info', i18n.get('tip.friend.applySuccess', username));
 };
@@ -272,6 +282,7 @@ export const deleteFriend = async (targetId: number) => {
 };
 
 export const createInvite = async (input: ScNewInvite) => {
+  if (configure.profile?.guest) return openRegister();
   await request<CreateInviteMutation, CreateInviteMutationVariables>(CreateInvite, { input });
   Toast.open('success', i18n.get('tip.friend.invited'));
 };
@@ -294,6 +305,7 @@ export const getRecord = async (gameId: number) => {
 };
 
 export const createComment = async (input: ScNewComment) => {
+  if (configure.profile?.guest) return openRegister();
   const { createComment } = await request<CreateCommentMutation, CreateCommentMutationVariables>(CreateComment, {
     input,
   });
@@ -338,7 +350,7 @@ export const createMessage = async (targetId: number, body: string) => {
 };
 
 export const favoriteGame = async (gameId: number, favorite: boolean) => {
-  if (!configure.user) return gotoLogin();
+  await ensureAccount();
   await request<FavoriteGameMutation, FavoriteGameMutationVariables>(FavoriteGame, {
     input: {
       gameId,

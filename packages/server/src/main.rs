@@ -10,12 +10,12 @@ use dotenv::dotenv;
 use std::{env, io, sync::Arc, time::Duration};
 
 use actix_cors::Cors;
+use actix_web::web::Html;
 use actix_web::{
     middleware,
     web::{self, Data},
     App, HttpServer,
 };
-use actix_web::web::Html;
 use juniper::http::playground::playground_source;
 use tokio::time;
 
@@ -24,9 +24,11 @@ use crate::{
     error::Error,
     handles::*,
     schemas::{
+        notify::has_user,
         room::delete_room,
         room::get_outdated_rooms,
         root::{create_guest_schema, create_schema, leave_room_and_notify},
+        user::{delete_expired_guest, expired_guest_ids},
     },
 };
 
@@ -78,6 +80,20 @@ async fn main() -> io::Result<()> {
                 }
             });
             log::debug!("Clean outdated rooms: {:?}", rooms);
+            for uid in expired_guest_ids(&mut conn) {
+                if has_user(uid) {
+                    continue;
+                }
+                if let Err(err) = leave_room_and_notify(uid) {
+                    if *err.extensions() != Error::username_not_playing() {
+                        log::warn!("Guest room cleanup failed: {:?}", err);
+                        continue;
+                    }
+                }
+                if let Err(err) = delete_expired_guest(&mut conn, uid) {
+                    log::warn!("Guest cleanup failed: {:?}", err);
+                }
+            }
         }
     });
 
@@ -100,13 +116,11 @@ async fn main() -> io::Result<()> {
                     .app_data(Data::from(schema.clone()))
                     .route(web::get().to(graphqlschema)),
             )
-            .service(
-                web::resource("/playground").route(
-                    web::get().to(|| async {
-                        Html::new(playground_source("/graphql", Some("/subscriptions")))
-                    }),
-                ),
-            )
+            .service(web::resource("/playground").route(
+                web::get().to(|| async {
+                    Html::new(playground_source("/graphql", Some("/subscriptions")))
+                }),
+            ))
             .service(
                 web::resource("/guestgraphql")
                     .app_data(Data::new(secret.clone()))
@@ -118,11 +132,9 @@ async fn main() -> io::Result<()> {
                     .app_data(Data::from(guestschema.clone()))
                     .route(web::get().to(guestgraphqlschema)),
             )
-            .service(
-                web::resource("/guestplayground").route(
-                    web::get().to(|| async { Html::new(playground_source("/guestgraphql", None)) }),
-                ),
-            )
+            .service(web::resource("/guestplayground").route(
+                web::get().to(|| async { Html::new(playground_source("/guestgraphql", None)) }),
+            ))
             .service(
                 web::resource("/webhook")
                     .app_data(Data::new(secret.clone()))

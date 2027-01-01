@@ -36,9 +36,7 @@ const style = css`
 @layout({
   meta: () => ({
     description: i18n.get('global.description'),
-    robots: ['/login', '/register', '/favorites', '/ramviewer', '/emulator', '/rooms'].includes(
-      history.getParams().path,
-    )
+    robots: ['/favorites', '/ramviewer', '/emulator', '/rooms'].includes(history.getParams().path)
       ? 'noindex'
       : undefined,
   }),
