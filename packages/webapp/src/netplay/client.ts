@@ -5,10 +5,12 @@ import { logger } from 'src/logger';
 import {
   type ChannelMessage,
   ChannelMessageType,
+  type Peer,
   Ping,
   RoleAnswer,
   RoleOffer,
   RTCBasic,
+  sameAttempt,
   TextMsg,
 } from 'src/netplay/common';
 import { NetplayDiagnostics } from 'src/netplay/diagnostics';
@@ -19,31 +21,57 @@ export const pingStore = createStore<{ ping?: number; diagnostics?: NetplayDiagn
 
 export class RTCClient extends RTCBasic {
   #diagnostics = new NetplayDiagnostics();
+  #sessionId = crypto.randomUUID();
+  #sequence = 0;
   #host = 0;
+  #connectionTimer = 0;
+  #turnTimer = 0;
   #restartTimer = 0;
   #pingTimer = 0;
+  #retryDelay = 0;
   #audio: HTMLAudioElement;
 
+  #tryTurn = async (peer: Peer) => {
+    const { conn, controller } = peer;
+    const pending = () =>
+      !controller.signal.aborted && !this.channelMap.has(conn) && conn.connectionState !== 'connected';
+    if (!pending()) return;
+    const servers = await this.loadTurnServers();
+    if (pending() && (servers.length || conn.connectionState === 'failed')) this.#restart();
+  };
+
   #onSignal = async (event: CustomEvent<SignalDetail>) => {
-    const { signal } = event.detail;
+    const { signal, userId } = event.detail;
+    const peer = this.connMap.get(this.#host);
+    if (userId !== this.#host || !peer || (signal.attempt && !sameAttempt(signal.attempt, peer.attempt))) return;
     try {
       switch (signal.type) {
         case SignalType.ANSWER:
-          await this.connMap.get(configure.user!.id)?.setRemoteDescription(new RTCSessionDescription(signal.data));
+          if (peer.conn.signalingState === 'have-local-offer') {
+            await this.setRemoteDescription(userId, peer, signal.data);
+            // Keep the direct attempt alive while looking up the optional relay.
+            if (!peer.controller.signal.aborted && !peer.attempt?.useTurn && !this.channelMap.has(peer.conn)) {
+              this.#turnTimer = window.setTimeout(() => this.#tryTurn(peer), 5000);
+            }
+          }
           break;
         case SignalType.NEW_ICE_CANDIDATE:
-          await this.connMap.get(configure.user!.id)?.addIceCandidate(signal.data);
+          await this.addRemoteIce(userId, { ...signal, attempt: peer.attempt });
           break;
       }
     } catch (err) {
-      // No remoteDescription.
-      // Set remote answer error
-      logger.error(err);
+      if (!peer.controller.signal.aborted) logger.error(err);
     }
   };
 
   #startClient = async () => {
-    const conn = this.createRTCPeerConnection(configure.user!.id);
+    const attempt = { sessionId: this.#sessionId, sequence: ++this.#sequence, useTurn: this.hasTurnServers };
+    const peer = this.createPeer(this.#host, attempt);
+    const { conn, controller } = peer;
+    const restart = () => {
+      if (!controller.signal.aborted) this.#restart();
+    };
+    this.#connectionTimer = window.setTimeout(restart, 20_000);
 
     /**
      * 不按顺序接收消息的问题
@@ -53,13 +81,11 @@ export class RTCClient extends RTCBasic {
     const channel = conn.createDataChannel('msg', { ordered: false });
     channel.binaryType = 'arraybuffer';
     channel.onopen = () => {
-      clearTimeout(this.#restartTimer);
-      // `deleteUser` assign `null`
-      channel.onclose = () => {
-        delete this.roles[Player.One];
-        this.emitMessage(new RoleAnswer(this.roles));
-        this.#restart();
-      };
+      if (controller.signal.aborted) return;
+      clearTimeout(this.#connectionTimer);
+      clearTimeout(this.#turnTimer);
+      this.#retryDelay = 0;
+      channel.onclose = restart;
       this.channelMap.set(conn, channel);
       // 也许是重连
       this.send(new RoleOffer(this.getPlayer(configure.user!.id)));
@@ -72,6 +98,7 @@ export class RTCClient extends RTCBasic {
       this.#sendPing();
     };
     channel.onmessage = ({ data }: MessageEvent<string | ArrayBuffer>) => {
+      if (controller.signal.aborted) return;
       if (typeof data === 'string') {
         const msg = JSON.parse(data) as ChannelMessage;
         switch (msg.type) {
@@ -97,12 +124,18 @@ export class RTCClient extends RTCBasic {
       }
     };
 
-    conn.addEventListener('icecandidate', (event) => {
-      event.candidate &&
-        sendSignal(this.#host, {
-          type: SignalType.NEW_ICE_CANDIDATE,
-          data: event.candidate,
-        });
+    conn.addEventListener('connectionstatechange', () => {
+      if (conn.connectionState === 'failed') {
+        if (!attempt.useTurn && !this.channelMap.has(conn)) this.#tryTurn(peer);
+        else restart();
+        return;
+      }
+      if (!this.channelMap.has(conn)) return;
+      if (conn.connectionState === 'connected') clearTimeout(this.#connectionTimer);
+      if (conn.connectionState === 'disconnected') {
+        clearTimeout(this.#connectionTimer);
+        this.#connectionTimer = window.setTimeout(restart, 5000);
+      }
     });
 
     conn.addEventListener('icecandidateerror', (event) => {
@@ -110,6 +143,7 @@ export class RTCClient extends RTCBasic {
     });
 
     conn.addEventListener('track', ({ streams }) => {
+      if (controller.signal.aborted) return;
       this.#audio.srcObject = streams[0];
       if (this.#audio.paused) {
         this.#audio.muted = true;
@@ -119,12 +153,21 @@ export class RTCClient extends RTCBasic {
       }
     });
 
-    await conn.setLocalDescription(await conn.createOffer());
-    await sendSignal(this.#host, {
-      type: SignalType.OFFER,
-      data: conn.localDescription,
-    });
-    this.#restartTimer = window.setTimeout(() => this.#restart(), 2000);
+    try {
+      await this.configureTurn(peer);
+      if (controller.signal.aborted) return;
+      await conn.setLocalDescription(await conn.createOffer());
+      if (controller.signal.aborted) return;
+      await sendSignal(
+        this.#host,
+        { type: SignalType.OFFER, data: conn.localDescription!, attempt },
+        controller.signal,
+      );
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      logger.error(error);
+      restart();
+    }
   };
 
   #sendPing = () => {
@@ -135,11 +178,17 @@ export class RTCClient extends RTCBasic {
 
   #restart = () => {
     logger.info('rtc restarting...');
-    this.destroy();
-    // logout / leave
-    if (configure.user?.playing) {
-      this.start({ host: this.#host, stream: this.stream, audio: this.#audio });
+    if (configure.user && this.roles[Player.One]) {
+      delete this.roles[Player.One];
+      this.emitMessage(new RoleAnswer(this.roles));
     }
+    this.destroy();
+    if (!configure.user?.playing) return;
+    const delay = this.#retryDelay;
+    this.#retryDelay = delay ? Math.min(2 * delay, 8000) : 1000;
+    this.#restartTimer = window.setTimeout(() => {
+      if (configure.user?.playing) this.start({ host: this.#host, stream: this.stream, audio: this.#audio });
+    }, delay);
   };
 
   start = async ({ host, stream, audio }: { host: number; stream: MediaStream; audio: HTMLAudioElement }) => {
@@ -149,15 +198,16 @@ export class RTCClient extends RTCBasic {
     // 发送空流，以便建立起对等链接
     this.stream = stream;
 
-    this.#startClient();
-
     addEventListener(globalEvents.SIGNAL, this.#onSignal);
+    await this.#startClient();
   };
 
   destroy = () => {
-    this.connMap.forEach((_, id) => this.deleteUser(id));
+    this.closeConnections();
     removeEventListener(globalEvents.SIGNAL, this.#onSignal);
 
+    clearTimeout(this.#connectionTimer);
+    clearTimeout(this.#turnTimer);
     clearTimeout(this.#restartTimer);
     clearTimeout(this.#pingTimer);
     pingStore({ ping: undefined, diagnostics: undefined });

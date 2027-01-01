@@ -10,4 +10,5 @@ pub mod playing;
 pub mod record;
 pub mod room;
 pub mod root;
+pub mod turn;
 pub mod user;

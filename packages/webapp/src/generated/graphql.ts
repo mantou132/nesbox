@@ -121,6 +121,7 @@ export type QueryRoot = {
   record?: Maybe<ScRecord>;
   rooms: Array<ScRoom>;
   topGames: Array<Scalars['Int']>;
+  turnIceServers: Array<ScTurnIceServer>;
 };
 
 export type QueryRootCommentsArgs = {
@@ -133,6 +134,10 @@ export type QueryRootMessagesArgs = {
 
 export type QueryRootRecordArgs = {
   input: ScRecordReq;
+};
+
+export type QueryRootTurnIceServersArgs = {
+  roomId: Scalars['Int'];
 };
 
 export type ScComment = {
@@ -362,6 +367,13 @@ export type ScSignal = {
   __typename?: 'ScSignal';
   json: Scalars['String'];
   userId: Scalars['Int'];
+};
+
+export type ScTurnIceServer = {
+  __typename?: 'ScTurnIceServer';
+  credential: Scalars['String'];
+  urls: Array<Scalars['String']>;
+  username: Scalars['String'];
 };
 
 export type ScUpdateFriend = {
@@ -728,6 +740,15 @@ export type GetAccountQuery = {
       updatedAt: number;
     };
   };
+};
+
+export type GetTurnIceServersQueryVariables = Exact<{
+  roomId: Scalars['Int'];
+}>;
+
+export type GetTurnIceServersQuery = {
+  __typename?: 'QueryRoot';
+  turnIceServers: Array<{ __typename?: 'ScTurnIceServer'; urls: Array<string>; username: string; credential: string }>;
 };
 
 export type EnterLobbyMutationVariables = Exact<{
@@ -1295,6 +1316,15 @@ export const GetAccount = `
 }
     ${ScAccountPart}
 ${ScRoomBasicPart}`;
+export const GetTurnIceServers = `
+    query getTurnIceServers($roomId: Int!) {
+  turnIceServers(roomId: $roomId) {
+    urls
+    username
+    credential
+  }
+}
+    `;
 export const EnterLobby = `
     mutation enterLobby($input: ScEnterLobbyReq!) {
   enterLobby(input: $input) {

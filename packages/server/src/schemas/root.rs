@@ -12,6 +12,7 @@ use super::notify::*;
 use super::playing::*;
 use super::record::*;
 use super::room::*;
+use super::turn::*;
 use super::user::*;
 use crate::voice::*;
 use chrono::Utc;
@@ -71,6 +72,9 @@ impl QueryRoot {
     fn invites(context: &Context) -> FieldResult<Vec<ScInvite>> {
         let mut conn = DB_POOL.get().unwrap();
         Ok(get_invites(&mut conn, context.user_id))
+    }
+    async fn turn_ice_servers(context: &Context, room_id: i32) -> FieldResult<Vec<ScTurnIceServer>> {
+        get_turn_ice_servers(context.user_id, room_id).await
     }
 }
 

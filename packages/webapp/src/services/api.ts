@@ -52,6 +52,9 @@ import {
   GetRecord,
   type GetRecordQuery,
   type GetRecordQueryVariables,
+  GetTurnIceServers,
+  type GetTurnIceServersQuery,
+  type GetTurnIceServersQueryVariables,
   LeaveLobby,
   type LeaveLobbyMutation,
   type LeaveLobbyMutationVariables,
@@ -350,10 +353,21 @@ export const favoriteGame = async (gameId: number, favorite: boolean) => {
   store();
 };
 
-export const sendSignal = async (targetId: number, signal: Signal) => {
-  await request<SendSignalMutation, SendSignalMutationVariables>(SendSignal, {
-    input: { targetId, json: JSON.stringify(signal) },
-  });
+export const getTurnIceServers = async (roomId: number) => {
+  const { turnIceServers } = await request<GetTurnIceServersQuery, GetTurnIceServersQueryVariables>(
+    GetTurnIceServers,
+    { roomId },
+    { signal: AbortSignal.timeout(4000) },
+  );
+  return turnIceServers;
+};
+
+export const sendSignal = async (targetId: number, signal: Signal, abortSignal: AbortSignal) => {
+  await request<SendSignalMutation, SendSignalMutationVariables>(
+    SendSignal,
+    { input: { targetId, json: JSON.stringify(signal) } },
+    { signal: abortSignal },
+  );
 };
 
 export const subscribeEvent = () => {
