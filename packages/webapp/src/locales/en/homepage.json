@@ -24,6 +24,7 @@
   "progress": "In supported games the host can right-click to save or load a state. Saves stay on this device and can be lost when you clear site data. Key bindings, volume and video settings sync with your account.",
   "faq": "Common questions",
   "dev": "Developers",
+  "develop": "Develop a game",
   "publish": "Publish a game",
   "contribute": "Contribute",
   "install": "Choose an installer for your system and processor. Check your device settings if you’re unsure of the architecture.",
