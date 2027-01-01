@@ -70,7 +70,6 @@ export class ModuleGuestElement extends GemElement {
         @keydown=${commonHandle}
         .element=${icons.more}
       ></dy-use>
-      <dy-input-capture v-if=${!!configure.screencastMode}></dy-input-capture>
     `;
   };
 }
