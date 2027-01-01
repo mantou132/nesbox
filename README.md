@@ -1,5 +1,7 @@
 # NESBox
 
+[简体中文](./README.zh-CN.md)
+
 [![Discord](https://img.shields.io/discord/982679663677698079?label=discord&style=flat-square)](https://discord.com/channels/982679663677698079)
 [![Twitter](https://img.shields.io/twitter/follow/nesbox_online?style=flat-square)](https://twitter.com/nesbox_online)<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
 [![All Contributors](https://img.shields.io/badge/all_contributors-2-orange.svg?style=flat-square)](#contributors-)
@@ -33,16 +35,18 @@ NESBox is an open-source platform for playing retro games online with friends.
 - [Arcade](https://en.wikipedia.org/wiki/Arcade_video_game)
 - [Flash](https://en.wikipedia.org/wiki/Adobe_Flash_Player)
 - [Wasm4](https://wasm4.org/)
-- Universal Wasm (implementing [NESBox API](https://github.com/mantou132/nesbox/blob/dev/packages/nes/utils_macro/src/lib.rs))
-- Universal JavaScript (implementing [NESBox Sandbox API](https://github.com/mantou132/nesbox/blob/dev/packages/sandbox/types.d.ts))
+- Universal Wasm (implementing [NESBox API](./packages/nes/utils/README.md#nesbox-abi-v1))
+- Universal JavaScript (implementing [NESBox Sandbox API](./packages/sandbox/types.d.ts))
 
-## Publishing games
+## Develop and publish games
 
-[Submit a game](https://github.com/mantou132/nesbox/issues/new?template=add_game.md) with a cover image, screenshots, a game description and a playable ZIP. See the [submission guide](./PUBLISH_GAME.md) (Chinese) for an example and packaging instructions.
+[Develop a game](./DEVELOP_GAME.md) using WASM-4, JavaScript/TypeScript or Rust/WebAssembly. Start with a runnable example and try it in the NESBox emulator before sharing it with other players.
+
+[Submit a game](https://github.com/mantou132/nesbox/issues/new?template=add_game.md) with a cover image, screenshots, a game description and a playable ZIP. See the [submission guide](./PUBLISH_GAME.md) for an example and packaging instructions.
 
 ## Contributing
 
-See [the contributing guide](./CONTRIBUTING.md) (Chinese).
+See [the contributing guide](./CONTRIBUTING.md).
 
 ## Contributors ✨
 
