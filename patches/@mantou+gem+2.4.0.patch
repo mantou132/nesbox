@@ -47,3 +47,46 @@ diff --git a/node_modules/@mantou/gem/lib/reactive.js b/node_modules/@mantou/gem
              return adoptRootStyleSheets(this, clsSheets);
          }
      };
+diff --git a/node_modules/@mantou/gem/lib/history.js b/node_modules/@mantou/gem/lib/history.js
+--- a/node_modules/@mantou/gem/lib/history.js
++++ b/node_modules/@mantou/gem/lib/history.js
+@@ -41,8 +41,8 @@
+     return paths.transform?.decode(path) ?? path;
+ }
+ // Switch to the new history state
+-function changeState(state) {
+-    gemHistory.dispatchEvent(new CustomEvent('beforechange'));
++function changeState(state, type) {
++    gemHistory.dispatchEvent(new CustomEvent('beforechange', { detail: type }));
+     cleanObject(store);
+     store(state);
+ }
+@@ -77,7 +77,7 @@
+         ...data,
+     };
+     getParamsMap().set(state.$key, params);
+-    changeState(state);
++    changeState(state, native === nativeReplaceState ? 'replace' : 'push');
+     const url = getUrlBarPath(path) + new QueryString(query) + hash;
+     const prevHash = decodeURIComponent(location.hash);
+     native(state, title, url);
+@@ -253,7 +253,7 @@
+                 }
+             }
+         }
+-        changeState(newState);
++        changeState(newState, 'traverse');
+     });
+ }
+ const { history, titleStore, basePathStore } = globalThis._GEMHISTORY;
+diff --git a/node_modules/@mantou/gem/lib/history.d.ts b/node_modules/@mantou/gem/lib/history.d.ts
+--- a/node_modules/@mantou/gem/lib/history.d.ts
++++ b/node_modules/@mantou/gem/lib/history.d.ts
+@@ -23,6 +23,7 @@
+ export declare function setPathTransform(transform: PathTransform): void;
+ export declare function getUrlBarPath(path: string): string;
+ export declare function getInternalPath(pathname: string): string;
++export type HistoryNavigationType = 'push' | 'replace' | 'traverse';
+ declare class GemHistory extends EventTarget {
+     get store(): ((value?: Partial<HistoryState> | undefined) => void) & Omit<{
+         name: never;
