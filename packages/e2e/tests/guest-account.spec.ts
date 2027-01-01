@@ -30,6 +30,12 @@ test('guests can join a room and upgrade without losing their identity', async (
   expect(guest.user.id).not.toBe(host.user.id);
   let upgraded = guest;
   try {
+    const privateRoom = await graphql(
+      'mutation ($input: ScNewRoom!) { createRoom(input: $input) { id } }',
+      { input: { gameId, private: true } },
+      host.token,
+    );
+    expect(privateRoom.result?.errors?.[0]?.extensions?.code).toBe(403001);
     const create = await graphql<{ createRoom: { id: number } }>(
       'mutation ($input: ScNewRoom!) { createRoom(input: $input) { id } }',
       { input: { gameId, private: false } },
@@ -37,6 +43,12 @@ test('guests can join a room and upgrade without losing their identity', async (
     );
     expect(create.result?.errors).toBeUndefined();
     const roomId = create.result!.data!.createRoom.id;
+    const privateUpdate = await graphql(
+      'mutation ($input: ScUpdateRoom!) { updateRoom(input: $input) { id } }',
+      { input: { id: roomId, gameId, private: true, host: host.user.id } },
+      host.token,
+    );
+    expect(privateUpdate.result?.errors?.[0]?.extensions?.code).toBe(403001);
     const signal = () =>
       graphql(
         'mutation ($input: ScNewSignal!) { signaling(input: $input) }',
@@ -113,6 +125,19 @@ test('guests can join a room and upgrade without losing their identity', async (
       { input: { username, password } },
     );
     expect(login.result?.data?.login.user.id).toBe(guest.user.id);
+    const regularPrivateRoom = await graphql<{ createRoom: { id: number; private: boolean } }>(
+      'mutation ($input: ScNewRoom!) { createRoom(input: $input) { id private } }',
+      { input: { gameId, private: true } },
+      upgraded.token,
+    );
+    expect(regularPrivateRoom.result?.errors).toBeUndefined();
+    expect(regularPrivateRoom.result?.data?.createRoom.private).toBe(true);
+    const transferPrivateRoom = await graphql(
+      'mutation ($input: ScUpdateRoom!) { updateRoom(input: $input) { id } }',
+      { input: { id: regularPrivateRoom.result!.data!.createRoom.id, gameId, private: true, host: host.user.id } },
+      upgraded.token,
+    );
+    expect(transferPrivateRoom.result?.errors?.[0]?.extensions?.code).toBe(403000);
   } finally {
     await graphql('mutation { leaveRoom }', {}, upgraded.token);
     await graphql('mutation { leaveRoom }', {}, host.token);

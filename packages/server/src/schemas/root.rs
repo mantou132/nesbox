@@ -339,6 +339,9 @@ impl MutationRoot {
         Ok("Ok".into())
     }
     fn create_room(context: &Context, input: ScNewRoom) -> FieldResult<ScRoomBasic> {
+        if input.private {
+            context.registered()?;
+        }
         let mut conn = DB_POOL.get().unwrap();
         let (room, closed_room) = create_room(&mut conn, context.user_id, &input)?;
         notify_closed_room(closed_room);
@@ -352,7 +355,16 @@ impl MutationRoot {
         Ok(room)
     }
     fn update_room(context: &Context, input: ScUpdateRoom) -> FieldResult<ScRoomBasic> {
+        if input.private {
+            context.registered()?;
+        }
         let mut conn = DB_POOL.get().unwrap();
+        if input.private && is_guest_user(&mut conn, input.host) {
+            return Err(FieldError::new(
+                "Private rooms require a registered host",
+                Error::forbidden(),
+            ));
+        }
         let room = update_room(&mut conn, context.user_id, &input)?;
         notify_ids(
             get_friend_ids(&mut conn, context.user_id),

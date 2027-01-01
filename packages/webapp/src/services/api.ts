@@ -159,7 +159,11 @@ export const getGameIds = refreshUserData(async () => {
 
 export const createRoom = async (input: ScNewRoom) => {
   await ensureAccount();
-  if (COMMAND === 'serve') input.private = true;
+  if (configure.profile?.guest) {
+    if (input.private) return openRegister();
+  } else if (COMMAND === 'serve') {
+    input.private = true;
+  }
   const { createRoom } = await request<CreateRoomMutation, CreateRoomMutationVariables>(CreateRoom, { input });
   configure.user!.playing = createRoom;
   configure();
@@ -169,6 +173,7 @@ export const createRoom = async (input: ScNewRoom) => {
 };
 
 export const updateRoom = async (input: ScUpdateRoom) => {
+  if (input.private && configure.profile?.guest) return openRegister();
   const { updateRoom } = await request<UpdateRoomMutation, UpdateRoomMutationVariables>(UpdateRoom, { input });
   configure.user!.playing = updateRoom;
   configure();
