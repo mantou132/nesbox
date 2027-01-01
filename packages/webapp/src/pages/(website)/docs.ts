@@ -60,7 +60,8 @@ export default class DocsPage extends GemElement {
       <dy-link href="/download">${t('download')}</dy-link>
       <h2 id="dev">${t('dev')}</h2>
       <div class="actions">
-        <dy-link href=${`${githubUrl}/blob/dev/PUBLISH_GAME.md`}>${t('publish')}</dy-link>
+        <dy-link href=${`${githubUrl}/blob/dev/DEVELOP_GAME.md`}>${t('develop')}</dy-link>
+        <dy-link href=${`${githubUrl}/blob/dev/PUBLISH_GAME${i18n.currentLanguage.startsWith('zh') ? '.zh-CN' : ''}.md`}>${t('publish')}</dy-link>
         <dy-link href=${`${githubUrl}/blob/dev/CONTRIBUTING.md`}>${t('contribute')}</dy-link>
       </div>
     </article>
