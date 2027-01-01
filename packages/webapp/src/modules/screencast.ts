@@ -1,4 +1,3 @@
-import { addListener } from '@mantou/gem';
 import { contentsContainer } from 'duoyun-ui/lib/styles';
 import { configure } from 'src/configure';
 import { clearGameInputCapture, gameInputCaptureStore } from 'src/utils/screencast';
@@ -23,15 +22,19 @@ export class MScreencastElement extends GemElement {
 
   @mounted()
   #init = () => {
-    const removeBlur = addListener(window, 'blur', clearGameInputCapture);
-    const removeVisibility = addListener(document, 'visibilitychange', () => {
-      if (document.hidden) clearGameInputCapture();
-    });
-    const removeGamepad = addListener(window, 'gamepaddisconnected', clearGameInputCapture);
+    const controller = new AbortController();
+    const { signal } = controller;
+    window.addEventListener('blur', clearGameInputCapture, { signal });
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) clearGameInputCapture();
+      },
+      { signal },
+    );
+    window.addEventListener('gamepaddisconnected', clearGameInputCapture, { signal });
     return () => {
-      removeBlur();
-      removeVisibility();
-      removeGamepad();
+      controller.abort();
       clearGameInputCapture();
     };
   };
