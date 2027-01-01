@@ -75,7 +75,6 @@ const style = css`
     min-width: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     padding: 1.5em;
   }
   .header {
@@ -103,7 +102,8 @@ const style = css`
     display: flex;
     justify-content: flex-end;
     gap: 0.75em;
-    margin-block-start: 1.25em;
+    margin-block-start: auto;
+    padding-block-start: 1.25em;
   }
   @media (max-width: 45em) {
     dy-modal::part(dialog) {
@@ -281,14 +281,14 @@ export class MAuthDialogElement extends GemElement {
             <dy-form-item name="username" required .label=${i18n.get('placeholder.username')} .value=${this.#state.username}></dy-form-item>
             <dy-form-item name="password" type="password" required .label=${i18n.get('placeholder.password')} .value=${this.#state.password}></dy-form-item>
           </dy-form>
-          <div class="actions">
-            <dy-button color="cancel" data-cy="auth-close" ?disabled=${this.#state.loading} @click=${this.#close}>${i18n.get('global.close')}</dy-button>
-            <dy-button color="normal" data-cy="submit" ?disabled=${this.#state.loading} .icon=${this.#state.loading ? icons.loading : undefined} @click=${this.#submit}>${this.#title}</dy-button>
-          </div>
           <div v-if=${isMtApp} class="tv-hints">
             <span>A / Start · ${locale.ok}</span>
             <span>Select · ${i18n.get(this.#register ? 'page.login.goLogin' : 'page.login.goRegister')}</span>
             <span>B · ${i18n.get('global.close')}</span>
+          </div>
+          <div class="actions">
+            <dy-button color="cancel" data-cy="auth-close" ?disabled=${this.#state.loading} @click=${this.#close}>${i18n.get('global.close')}</dy-button>
+            <dy-button color="normal" data-cy="submit" ?disabled=${this.#state.loading} .icon=${this.#state.loading ? icons.loading : undefined} @click=${this.#submit}>${this.#title}</dy-button>
           </div>
         </div>
       </div>
