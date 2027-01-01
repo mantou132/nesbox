@@ -2,6 +2,8 @@ import { contentsContainer } from 'duoyun-ui/lib/styles';
 import { isTauriMacApp, isTauriWinApp } from 'src/constants';
 import { theme } from 'src/theme';
 
+import 'src/icons';
+
 @layout()
 @adoptedStyle(contentsContainer)
 export default class AppLayout extends GemElement {
