@@ -10,11 +10,18 @@ type Snapshot = { bytes: Uint8Array; map: Uint32Array };
 
 function getData(bytes: Uint8Array, type: DataViewType) {
   if (type === DataViewType.U8) return bytes;
-  const Ctor = type === DataViewType.U16 ? Uint16Array : type === DataViewType.U32 ? Uint32Array : Float32Array;
-  const stride = Ctor.BYTES_PER_ELEMENT;
+  const stride = type === DataViewType.U16 ? 2 : 4;
   // Use only the provided bytes, including when a snapshot is a subarray.
   if (bytes.byteOffset % stride) bytes = bytes.slice();
-  return new Ctor(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / stride));
+  const length = Math.floor(bytes.byteLength / stride);
+  switch (type) {
+    case DataViewType.U16:
+      return new Uint16Array(bytes.buffer, bytes.byteOffset, length);
+    case DataViewType.U32:
+      return new Uint32Array(bytes.buffer, bytes.byteOffset, length);
+    case DataViewType.F32:
+      return new Float32Array(bytes.buffer, bytes.byteOffset, length);
+  }
 }
 
 export function createAddressReader(map: Uint32Array, stride: number) {
