@@ -146,6 +146,7 @@ export const parseAccount = (account: GetAccountQuery['account']): User => {
 };
 
 export interface Profile {
+  guest?: boolean;
   token: string;
   exp: number;
   nickname: string;

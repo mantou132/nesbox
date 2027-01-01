@@ -1,20 +1,16 @@
-import { QueryString } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { DuoyunWakeLockBaseElement } from 'duoyun-ui/elements/base/wake-lock';
 import { ContextMenu } from 'duoyun-ui/elements/contextmenu';
 import type { DuoyunInputElement } from 'duoyun-ui/elements/input';
 import { Modal } from 'duoyun-ui/elements/modal';
-import { createPath } from 'duoyun-ui/elements/route';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { hash } from 'duoyun-ui/lib/encode';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
-import { locale } from 'duoyun-ui/lib/locale';
 import { Time } from 'duoyun-ui/lib/time';
 import { once } from 'duoyun-ui/lib/timer';
 import { isNotBoolean } from 'duoyun-ui/lib/types';
-import { getStringFromTemplate } from 'duoyun-ui/lib/utils';
 import { configure, getShortcut } from 'src/configure';
-import { type BcMsgEvent, BcMsgType, queryKeys } from 'src/constants';
+import { type BcMsgEvent, BcMsgType } from 'src/constants';
 import { closeListenerSet } from 'src/elements/titlebar';
 import { ScUserStatus } from 'src/generated/graphql';
 import { i18n } from 'src/i18n/basic';
@@ -26,6 +22,7 @@ import { createInvite, updateRoomScreenshot } from 'src/services/api';
 import { friendStore, store } from 'src/store';
 import { theme } from 'src/theme';
 import { blocksGameKeyboard } from 'src/utils/game-keyboard';
+import { shareRoom } from 'src/utils/share-room';
 
 const style = css`
   .stage {
@@ -84,18 +81,19 @@ export class PRoomElement extends DuoyunWakeLockBaseElement {
     if (!this.#playing) return;
     ContextMenu.open(
       [
-        !!friendStore.friendIds?.length && {
-          text: i18n.get('page.friend.inviteValid'),
-          menu: friendStore.friendIds?.map((id) => ({
-            text: friendStore.friends[id]?.user.nickname || '',
-            tag:
-              friendStore.friends[id]?.user.status === ScUserStatus.Online
-                ? html`<dy-status-light status="positive"></dy-status-light>`
-                : undefined,
-            handle: () => createInvite({ roomId: this.#playing!.id, targetId: id }),
-          })),
-        },
-        {
+        !configure.profile?.guest &&
+          !!friendStore.friendIds?.length && {
+            text: i18n.get('page.friend.inviteValid'),
+            menu: friendStore.friendIds?.map((id) => ({
+              text: friendStore.friends[id]?.user.nickname || '',
+              tag:
+                friendStore.friends[id]?.user.status === ScUserStatus.Online
+                  ? html`<dy-status-light status="positive"></dy-status-light>`
+                  : undefined,
+              handle: () => createInvite({ roomId: this.#playing!.id, targetId: id }),
+            })),
+          },
+        !configure.profile?.guest && {
           text: i18n.get('page.friend.invite'),
           handle: async () => {
             const input = await Modal.open<DuoyunInputElement>({
@@ -114,23 +112,8 @@ export class PRoomElement extends DuoyunWakeLockBaseElement {
         },
         {
           text: i18n.get('menu.game.share'),
-          handle: () => {
-            const url = `${location.origin}${createPath(routes.games.pattern)}${new QueryString({
-              [queryKeys.JOIN_ROOM]: String(this.#playing!.id),
-            })}`;
-            navigator.share
-              ? navigator
-                  .share({
-                    url,
-                    text: getStringFromTemplate(
-                      i18n.get('menu.game.shareDesc', store.games[this.#playing!.gameId]?.name || ''),
-                    ),
-                  })
-                  .catch(() => {
-                    //
-                  })
-              : navigator.clipboard.writeText(url).then(() => Toast.open('success', locale.copySuccess));
-          },
+          disabled: this.#playing.private,
+          handle: () => shareRoom(this.#playing!.id, this.#game?.name || ''),
         },
         {
           text: '---',

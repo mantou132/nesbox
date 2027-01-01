@@ -11,7 +11,7 @@ export default class PrivacyPage extends GemElement {
   #content = () => html`
     <article>
       <h1>${t('privacy')}</h1>
-      <p>${t('updated')} <time>2026-12-28</time></p>
+      <p>${t('updated')} <time>2027-01-02</time></p>
       <p>${t('data')}</p>
       <p>${t('social')}</p>
       <p>${t('storage')}</p>

@@ -1,6 +1,6 @@
 import { history } from '@mantou/gem';
 import type { SwipeEventDetail } from 'duoyun-ui/elements/gesture';
-import { gotoLogin, logout } from 'src/auth';
+import { gotoLogin, gotoRegister, logout } from 'src/auth';
 import { configure, toggleSideNavState } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
@@ -72,13 +72,18 @@ export class MSideNavElement extends GemElement {
       <dy-gesture class="nav" @swipe=${this.#onSwipe}>
         <dy-side-navigation .items=${[routes.games, routes.favorites]}></dy-side-navigation>
         <span style="flex-grow: 1"></span>
-        <dy-space v-if=${!!configure.user} @click=${logout}>
+        <dy-space v-if=${!!configure.profile?.guest} @click=${gotoRegister}>
+          <dy-avatar size="small" src=${getAvatar(configure.user?.username)}></dy-avatar>
+          <dy-action-text>${i18n.get('menu.account.upgrade')}</dy-action-text>
+        </dy-space>
+        <dy-action-text v-if=${!!configure.profile?.guest} @click=${gotoLogin}>${i18n.get('menu.account.login')}</dy-action-text>
+        <dy-space v-if=${!!configure.user && !configure.profile?.guest} @click=${logout}>
           <dy-avatar size="small" src=${getAvatar(configure.user?.username)}></dy-avatar>
           <dy-action-text color=${theme.negativeColor}>
             ${i18n.get('menu.account.logout', configure.user?.username || '')}
           </dy-action-text>
         </dy-space>
-        <dy-action-text v-else @click=${gotoLogin}>${i18n.get('menu.account.login')}</dy-action-text>
+        <dy-action-text v-if=${!configure.user} @click=${gotoLogin}>${i18n.get('menu.account.login')}</dy-action-text>
       </dy-gesture>
       <dy-gesture @swipe=${this.#onSwipe} @click=${() => toggleSideNavState(false)} style="flex-grow: 1;"></dy-gesture>
     `;

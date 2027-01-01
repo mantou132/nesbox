@@ -2,7 +2,9 @@ import { expect, type Page, test } from '@playwright/test';
 
 const room = { id: 42, gameId: 1, host: 10, private: false, createdAt: 0, updatedAt: 0 };
 const account = { id: 11, username: 'invite-test', nickname: 'Invite Test', settings: '{}' };
+const guestAccount = { ...account, username: 'guest_test', nickname: 'Guest-test' };
 const token = `mock.${Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 3600, nickname: account.nickname, preferred_username: account.username })).toString('base64')}.mock`;
+const guestToken = `mock.${Buffer.from(JSON.stringify({ guest: true, exp: Date.now() / 1000 + 3600, nickname: guestAccount.nickname, preferred_username: guestAccount.username })).toString('base64')}.mock`;
 const headers = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
@@ -11,9 +13,15 @@ const headers = {
 
 async function mockInvite(page: Page, failure?: 'unavailable' | 'unauthorized') {
   const joins: number[] = [];
+  let guestSessions = 0;
   let playing: typeof room | undefined;
   await page.route('**/guestgraphql*', (route) => {
     const operation = new URL(route.request().url()).searchParams.get('operationName');
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (operation === 'guestLogin') {
+      guestSessions++;
+      return route.fulfill({ json: { data: { guestLogin: { token: guestToken, user: guestAccount } } }, headers });
+    }
     const data =
       operation === 'login' || operation === 'register'
         ? { [operation]: { token, user: account } }
@@ -32,8 +40,12 @@ async function mockInvite(page: Page, failure?: 'unavailable' | 'unauthorized') 
       playing = room;
       return route.fulfill({ json: { data: { enterPubRoom: room } }, headers });
     }
+    if (operation === 'upgradeGuest') {
+      return route.fulfill({ json: { data: { upgradeGuest: { token, user: { ...account, playing } } } }, headers });
+    }
+    const isGuest = route.request().headers().authorization === `Bearer ${guestToken}`;
     const data = {
-      account: { ...account, playing },
+      account: { ...(isGuest ? guestAccount : account), playing },
       topGames: [],
       favorites: [],
       recentGames: [],
@@ -51,7 +63,7 @@ async function mockInvite(page: Page, failure?: 'unavailable' | 'unauthorized') 
       }
     });
   });
-  return joins;
+  return { joins, guestSessions: () => guestSessions };
 }
 
 async function submitAuth(page: Page) {
@@ -60,37 +72,35 @@ async function submitAuth(page: Page) {
   await page.getByTestId('submit').click();
 }
 
-for (const register of [false, true]) {
-  test(`a signed-out user joins a shared room after ${register ? 'registering' : 'logging in'}`, async ({ page }) => {
-    const joins = await mockInvite(page);
-    await page.goto('/en/games?join_room=42&source=share', { waitUntil: 'domcontentloaded' });
-    const redirect = () => new URL(page.url()).searchParams.get('redirect_uri');
-    await expect(page).toHaveURL(/\/login\?/);
-    expect(new URL(redirect()!).searchParams.get('join_room')).toBe('42');
-    expect(new URL(redirect()!).searchParams.get('source')).toBe('share');
-    expect(joins).toEqual([]);
+test('a signed-out user joins a shared room immediately as a guest', async ({ page }) => {
+  const { joins, guestSessions } = await mockInvite(page);
+  await page.goto('/en/games?join_room=42&source=share', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/room\/42(?:\?|$)/);
+  expect(joins).toEqual([42]);
+  expect(guestSessions()).toBe(1);
+  await page.reload();
+  await expect(page).toHaveURL(/\/room\/42(?:\?|$)/);
+  expect(guestSessions()).toBe(1);
+});
 
-    if (register) {
-      const link = page.locator('p-login .actions dy-action-text');
-      await link.click();
-      await expect(page).toHaveURL(/\/register\?/);
-      expect(new URL(redirect()!).searchParams.get('join_room')).toBe('42');
-      // Both directions preserve the same return URL.
-      await link.click();
-      await expect(page).toHaveURL(/\/login\?/);
-      expect(new URL(redirect()!).searchParams.get('join_room')).toBe('42');
-      await link.click();
-      await expect(page).toHaveURL(/\/register\?/);
-    }
-
-    await submitAuth(page);
-    await expect(page).toHaveURL(/\/room\/42(?:\?|$)/);
-    expect(joins).toEqual([42]);
-  });
-}
+test('a guest creates a permanent account from the avatar menu', async ({ page }) => {
+  const { guestSessions } = await mockInvite(page);
+  await page.goto('/en/games');
+  await page.locator('m-nav m-avatar').click();
+  await page
+    .locator('dy-contextmenu [role=option]')
+    .filter({ hasText: /Create account|创建账号|建立帳號|アカウントを作成/ })
+    .click();
+  await expect(page).toHaveURL(/\/register\?/);
+  await submitAuth(page);
+  await expect(page).toHaveURL(/\/games$/);
+  await page.locator('m-nav m-avatar').click();
+  await expect(page.locator('dy-contextmenu [role=option]').filter({ hasText: account.username })).toBeVisible();
+  expect(guestSessions()).toBe(1);
+});
 
 test('a signed-in user joins the correct room from a shared link', async ({ page }) => {
-  const joins = await mockInvite(page);
+  const { joins } = await mockInvite(page);
   await page.goto('/en/login');
   await submitAuth(page);
   await expect(page).toHaveURL(/\/games$/);
@@ -100,7 +110,7 @@ test('a signed-in user joins the correct room from a shared link', async ({ page
 });
 
 test('a failed room invitation is consumed once without removing other query parameters', async ({ page }) => {
-  const joins = await mockInvite(page, 'unavailable');
+  const { joins } = await mockInvite(page, 'unavailable');
   await page.goto('/en/login');
   await submitAuth(page);
   await expect(page).toHaveURL(/\/games$/);
@@ -111,7 +121,7 @@ test('a failed room invitation is consumed once without removing other query par
 });
 
 test('an expired session returns to the shared room after signing in again', async ({ page }) => {
-  const joins = await mockInvite(page, 'unauthorized');
+  const { joins } = await mockInvite(page, 'unauthorized');
   await page.goto('/en/login');
   await submitAuth(page);
   await expect(page).toHaveURL(/\/games$/);

@@ -1,0 +1,66 @@
+name: Server integration
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'packages/server/**'
+      - 'packages/e2e/tests/guest-account.spec.ts'
+      - 'Cargo.lock'
+      - '.github/workflows/server-check.yml'
+  push:
+    branches: [dev]
+    paths:
+      - 'packages/server/**'
+      - 'packages/e2e/tests/guest-account.spec.ts'
+      - 'Cargo.lock'
+      - '.github/workflows/server-check.yml'
+
+jobs:
+  guest-account:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nesbox_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/nesbox_test
+      SECRET: local-ci-only-not-a-production-signing-secret
+      E2E_BASE_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v2
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v1
+        with:
+          node-version: 22.x
+      - run: sudo apt-get update && sudo apt-get install -y libpq-dev postgresql-client
+      - run: |
+          for migration in packages/server/migrations/*/up.sql; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO games (name, description, preview, rom, created_at, updated_at, platform, max_player) VALUES ('Guest API fixture', '', '', '', now(), now(), 'universal_js', 4)"
+      - run: cargo test --locked -p server
+      - run: cargo build --locked -p server
+      - run: yarn
+      - name: Test guest session with PostgreSQL
+        shell: bash
+        run: |
+          target/debug/server >/tmp/nesbox-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat /tmp/nesbox-server.log' EXIT
+          for attempt in {1..30}; do
+            curl -fsS http://localhost:8080/schema >/dev/null && break
+            sleep 1
+          done
+          curl -fsS http://localhost:8080/schema >/dev/null
+          yarn --cwd packages/e2e test guest-account.spec.ts

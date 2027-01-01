@@ -1,7 +1,15 @@
 import { b64ToUtf8 } from 'duoyun-ui/lib/encode';
 import { debounce } from 'duoyun-ui/lib/timer';
 import { isNotNullish } from 'duoyun-ui/lib/types';
-import { configure, parseAccount, saveConfigure } from 'src/configure';
+import { isExpiredProfile } from 'src/auth';
+import { configure, deleteUser, parseAccount, saveConfigure } from 'src/configure';
+import {
+  GetAccount,
+  type GetAccountQuery,
+  UpgradeGuest,
+  type UpgradeGuestMutation,
+  type UpgradeGuestMutationVariables,
+} from 'src/generated/graphql';
 import {
   GetComments,
   type GetCommentsQuery,
@@ -12,6 +20,8 @@ import {
   GetRooms,
   type GetRoomsQuery,
   type GetRoomsQueryVariables,
+  GuestLogin,
+  type GuestLoginMutation,
   Login,
   type LoginMutation,
   type LoginMutationVariables,
@@ -32,6 +42,7 @@ function setUser(resp: LoginMutation['login']) {
   configure({
     user: parseAccount(resp.user),
     profile: {
+      guest: !!tokenParsed.guest,
       token: resp.token,
       exp: tokenParsed.exp,
       nickname: tokenParsed.nickname,
@@ -44,6 +55,36 @@ function setUser(resp: LoginMutation['login']) {
 const options = {
   endpoint: GUEST_ENDPOINT,
   skipAuth: true,
+};
+
+let pendingAccount: Promise<void> | undefined;
+
+// The app layout and actions share a single in-flight request. The public
+// website and local emulator never create a guest just for a page view.
+export const ensureAccount = () => {
+  if (configure.profile && !isExpiredProfile(configure.profile) && configure.user) return Promise.resolve();
+  if (pendingAccount) return pendingAccount;
+  const startProfile = configure.profile;
+  if (!startProfile || isExpiredProfile(startProfile)) deleteUser();
+  const profile = configure.profile;
+  pendingAccount = (async () => {
+    if (profile && !isExpiredProfile(profile)) {
+      const { account } = await request<GetAccountQuery, Record<string, never>>(GetAccount, {});
+      if (configure.profile === profile) configure({ user: parseAccount(account) });
+      return;
+    }
+    const { guestLogin } = await request<GuestLoginMutation, Record<string, never>>(GuestLogin, {}, options);
+    // A user who explicitly signed in while the request was in flight wins.
+    if (configure.profile === profile) setUser(guestLogin);
+  })().finally(() => {
+    pendingAccount = undefined;
+  });
+  return pendingAccount;
+};
+
+export const upgradeGuest = async (input: ScRegisterReq) => {
+  const { upgradeGuest } = await request<UpgradeGuestMutation, UpgradeGuestMutationVariables>(UpgradeGuest, { input });
+  setUser(upgradeGuest);
 };
 
 export const login = async (input: ScLoginReq) => {

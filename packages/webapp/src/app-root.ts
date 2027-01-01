@@ -2,6 +2,7 @@ import { addListener, history, QueryString } from '@mantou/gem';
 import { createPath, matchPath } from '@mantou/gem/elements/route';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
+import { gotoRegister } from 'src/auth';
 import {
   configure,
   getShortcut,
@@ -16,7 +17,7 @@ import { ScFriendStatus } from 'src/generated/graphql';
 import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
 import { enterPubRoom, getAccount, getFriends, getGameIds, subscribeEvent } from 'src/services/api';
-import { getGames } from 'src/services/guest-api';
+import { ensureAccount, getGames } from 'src/services/guest-api';
 import { clearLobbyMessage, friendStore, toggleFriendChatState } from 'src/store';
 import { theme } from 'src/theme';
 import { changeQuery } from 'src/utils/common';
@@ -68,6 +69,7 @@ export class AppRootElement extends GemElement {
   }
 
   #openUnReadMessage = () => {
+    if (configure.profile?.guest) return gotoRegister();
     const hasUnreadMsgUserId = friendStore.friendIds?.find((id) => friendStore.friends[id]?.unreadMessageCount);
     if (hasUnreadMsgUserId) {
       toggleFriendChatState(hasUnreadMsgUserId);
@@ -104,8 +106,7 @@ export class AppRootElement extends GemElement {
     const roomId = this.#joinRoom;
     if (!roomId) return;
     const { path } = history.getParams();
-    // Keep the invitation in the URL until enterPubRoom finishes. If it
-    // redirects to login, the complete URL becomes the redirect URI.
+    // Keep the invitation when auth redirects; consume a completed join attempt once.
     enterPubRoom(roomId).finally(() => {
       if (history.getParams().path === path && this.#joinRoom === roomId) {
         changeQuery(queryKeys.JOIN_ROOM, undefined);
@@ -154,7 +155,7 @@ export class AppRootElement extends GemElement {
     }
   };
 
-  @effect(() => [configure.user?.id])
+  @effect(() => [configure.profile?.token])
   #refresh = () => {
     if (configure.user) {
       getGameIds();
@@ -163,6 +164,7 @@ export class AppRootElement extends GemElement {
       const subscription = subscribeEvent();
       return () => subscription.return?.();
     }
+    ensureAccount().catch(() => undefined);
   };
 
   render = () => {

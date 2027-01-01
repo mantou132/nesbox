@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use actix_web::web::Query;
 use actix_web::HttpRequest;
-use chrono::Utc;
+use chrono::{NaiveDateTime, Utc};
 use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, Validation};
 use jsonwebtoken::{EncodingKey, Header};
 use serde::{Deserialize, Serialize};
@@ -19,17 +19,26 @@ pub struct UserToken {
     pub user_id: i32,
     pub preferred_username: String,
     pub nickname: String,
+    #[serde(default)]
+    pub guest: bool,
 }
 
 impl UserToken {
-    pub fn generate_token(secret: &str, user: &ScUser) -> String {
+    pub fn generate_token(
+        secret: &str,
+        user: &ScUser,
+        guest_until: Option<NaiveDateTime>,
+    ) -> String {
         let now = Utc::now().timestamp();
         let payload = UserToken {
             iat: now,
-            exp: now + 60 * 60 * 24 * 7,
+            exp: guest_until
+                .map(|until| until.and_utc().timestamp())
+                .unwrap_or(now + 60 * 60 * 24 * 7),
             user_id: user.id,
             preferred_username: user.username.to_owned(),
             nickname: user.nickname.to_owned(),
+            guest: guest_until.is_some(),
         };
 
         encode(
@@ -39,14 +48,15 @@ impl UserToken {
         )
         .unwrap_or_default()
     }
-    pub fn parse(secret: &str, token: &str) -> Option<i32> {
+    pub fn parse(secret: &str, token: &str) -> Option<Self> {
         decode::<UserToken>(
             token,
             &DecodingKey::from_secret(secret.as_bytes()),
             &Validation::new(Algorithm::HS256),
         )
-        .map(|token_data| token_data.claims.user_id)
+        .map(|token_data| token_data.claims)
         .ok()
+        .filter(|claims| !claims.guest || crate::schemas::user::active_guest(claims.user_id))
     }
 }
 

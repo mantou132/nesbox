@@ -24,6 +24,7 @@ const style = css`
 @customElement('p-rooms')
 @adoptedStyle(style)
 @connectStore(store)
+@connectStore(configure)
 export class PRoomsElement extends GemElement {
   @effect(() => [i18n.currentLanguage])
   #init = () => polling(getRooms, 7_000);
@@ -38,7 +39,7 @@ export class PRoomsElement extends GemElement {
         .header=${i18n.get('global.noData')}
       ></dy-result>
       <m-room-list v-else></m-room-list>
-      <m-lobby-chat v-if=${!mediaQuery.isPhone && !!configure.user} class="chat"></m-lobby-chat>
+      <m-lobby-chat v-if=${!mediaQuery.isPhone && !!configure.user && !configure.profile?.guest} class="chat"></m-lobby-chat>
     `;
   };
 }

@@ -1,4 +1,4 @@
-import { isExpiredProfile, logout } from 'src/auth';
+import { expireSession, isExpiredProfile } from 'src/auth';
 import { configure } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import { logger } from 'src/logger';
@@ -19,7 +19,7 @@ const jsonMessageReviver = (_: string, value: any) => (value === null ? undefine
 const checkUser = () => {
   const { profile } = configure;
   if (!profile || isExpiredProfile(profile)) {
-    logout();
+    expireSession();
     throw null;
   }
   return profile;
@@ -68,7 +68,7 @@ export async function request<Result, InputVar>(
       // 退出或重新登录后，丢弃旧会话的响应。
       if (profile !== configure.profile) throw null;
       if (res.status === 401) {
-        logout();
+        expireSession();
         throw null;
       }
     }

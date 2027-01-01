@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use super::{
     friend::get_friend_ids, friend::ScFriend, game::ScGame, invite::ScInvite,
     lobby::ScLobbyMessage, message::ScMessage, record::pause_game, room::ScRoomBasic,
-    user::get_user_basic, user::ScUserBasic,
+    user::get_user_basic, user::is_guest_user, user::ScUserBasic,
 };
 use juniper::{GraphQLInputObject, GraphQLObject};
 use std::collections::HashMap;
@@ -141,6 +141,23 @@ impl Drop for NoyifyReceiver {
 
                 if let Some(playing) = user.playing {
                     pause_game(&mut conn, user_id, playing.game_id, time);
+                    // Guests can reconnect after refreshing, but abandoned seats should not
+                    // stay reserved for the full lifetime of an anonymous account.
+                    if is_guest_user(&mut conn, user_id) {
+                        tokio::spawn(async move {
+                            tokio::time::sleep(std::time::Duration::from_secs(120)).await;
+                            if !has_user(user_id) {
+                                let Ok(mut conn) = DB_POOL.get() else { return };
+                                if is_guest_user(&mut conn, user_id)
+                                    && super::playing::get_playing(&mut conn, user_id)
+                                        .is_some_and(|room| room.id == playing.id)
+                                {
+                                    drop(conn);
+                                    let _ = super::root::leave_room_and_notify(user_id);
+                                }
+                            }
+                        });
+                    }
                 }
             }
         }

@@ -20,7 +20,7 @@ pub struct ScMessage {
 #[derive(GraphQLInputObject)]
 pub struct ScNewMessage {
     body: String,
-    target_id: i32,
+    pub target_id: i32,
 }
 
 #[derive(GraphQLInputObject)]

@@ -1,3 +1,12 @@
+mutation guestLogin {
+  guestLogin {
+    token
+    user {
+      ...ScAccountPart
+    }
+  }
+}
+
 mutation login($input: ScLoginReq!) {
   login(input: $input) {
     token

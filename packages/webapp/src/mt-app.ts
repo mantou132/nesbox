@@ -1,14 +1,14 @@
 import { history, QueryString } from '@mantou/gem';
 import { createPath } from 'duoyun-ui/elements/route';
 import { Toast } from 'duoyun-ui/elements/toast';
-import { forever } from 'duoyun-ui/lib/timer';
+import { polling } from 'duoyun-ui/lib/timer';
 import { isNotNullish } from 'duoyun-ui/lib/types';
 import { configure } from 'src/configure';
 import { paramKeys, queryKeys } from 'src/constants';
 import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
 import { getAccount, getFriends, getGameIds, subscribeEvent } from 'src/services/api';
-import { getGames } from 'src/services/guest-api';
+import { ensureAccount, getGames } from 'src/services/guest-api';
 
 type MtStore = { imgUrl: string; inertNav: boolean };
 export const mtAppStore = createStore<MtStore>({ imgUrl: '', inertNav: false });
@@ -65,20 +65,28 @@ export class MTAppRootElement extends GemElement {
   @effect(() => [i18n.currentLanguage])
   #refresh = () => {
     getGames();
-    getGameIds();
+    if (configure.user) getGameIds();
   };
 
-  @mounted()
-  #init = () => {
-    forever(getAccount);
-    forever(getFriends);
+  @effect(() => [configure.profile?.token])
+  #session = () => {
+    if (!configure.user) {
+      ensureAccount().catch(() => undefined);
+      return;
+    }
+    getGameIds();
+    const cancelAccount = polling(getAccount, 7000);
+    const cancelFriends = polling(getFriends, 7000);
     const subscription = subscribeEvent();
-    addEventListener('click', this.#onClick);
     return () => {
-      removeEventListener('click', this.#onClick);
+      cancelAccount();
+      cancelFriends();
       subscription.return?.();
     };
   };
+
+  @mounted()
+  #init = () => addEventListener('click', this.#onClick);
 
   render = () => {
     return html`

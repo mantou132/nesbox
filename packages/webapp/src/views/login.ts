@@ -9,7 +9,7 @@ import { configure } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
 import { routes } from 'src/routes';
-import { login, register } from 'src/services/guest-api';
+import { login, register, upgradeGuest } from 'src/services/guest-api';
 import { theme } from 'src/theme';
 import { getCDNSrc } from 'src/utils/url';
 
@@ -168,7 +168,7 @@ export class PLoginElement extends GemElement {
       if (!(await this.#formRef.value!.valid())) return;
       const { username, password } = this.#state;
       if (this.register) {
-        await register({ username, password });
+        await (configure.profile?.guest ? upgradeGuest : register)({ username, password });
       } else {
         await login({ username, password, disableSso: mediaQuery.isPhone });
       }
@@ -180,7 +180,7 @@ export class PLoginElement extends GemElement {
 
   @mounted()
   #init = () => {
-    if (configure.profile && !isExpiredProfile(configure.profile)) {
+    if (configure.profile && !configure.profile.guest && !isExpiredProfile(configure.profile)) {
       gotoRedirectUri();
     }
     return addListener(document, 'keydown', this.#onKeyDown);
@@ -197,7 +197,8 @@ export class PLoginElement extends GemElement {
           .map((line) => html`<p>${line}</p>`)}
       </div>
       <div class="content">
-        <dy-heading lv="1" class="header">${this.register ? routes.register.title : routes.login.title}</dy-heading>
+        <dy-heading lv="1" class="header">${this.register && configure.profile?.guest ? i18n.get('menu.account.upgrade') : this.register ? routes.register.title : routes.login.title}</dy-heading>
+        <p v-if=${this.register && !!configure.profile?.guest}>${i18n.get('page.login.guestDescription')}</p>
         <dy-form  ${this.#formRef} class="form"  @change=${this.#onChange}>
           <dy-form-item
             name="username"
@@ -215,12 +216,13 @@ export class PLoginElement extends GemElement {
         </dy-form>
         <div class="actions">
           <dy-button data-cy="submit" @click=${this.#onSubmit} .icon=${loading ? icons.loading : undefined}>
-            ${loading ? '' : this.register ? i18n.get('page.login.register') : i18n.get('menu.account.login')}
+            ${loading ? '' : this.register ? i18n.get(configure.profile?.guest ? 'menu.account.upgrade' : 'page.login.register') : i18n.get('menu.account.login')}
           </dy-button>
           <dy-action-text @click=${this.#goto} ?hidden=${isMtApp}>
             ${this.register ? i18n.get('page.login.goLogin') : i18n.get('page.login.goRegister')}
           </dy-action-text>
         </div>
+        <dy-link data-cy="continue-guest" @click=${gotoRedirectUri}>${i18n.get('page.login.continueGuest')}</dy-link>
       </div>
       <m-guest ?hidden=${isMtApp || mediaQuery.isPhone}></m-guest>
       <div class="bg-copyright">

@@ -1,5 +1,6 @@
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { Modal } from 'duoyun-ui/elements/modal';
+import { gotoRegister } from 'src/auth';
 import { configure } from 'src/configure';
 import { i18n } from 'src/i18n/basic';
 import { icons } from 'src/icons';
@@ -94,6 +95,7 @@ export class MCommentListElement extends GemElement {
   }
 
   #changeComment = async (like: boolean) => {
+    if (configure.profile?.guest) return gotoRegister();
     const input = await Modal.open<HTMLInputElement>({
       header: i18n.get('page.game.addComment'),
       body: html`

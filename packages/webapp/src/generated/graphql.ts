@@ -33,6 +33,7 @@ export type MutationRoot = {
   updatePassword: ScUser;
   updateRoom: ScRoomBasic;
   updateRoomScreenshot: ScRoomBasic;
+  upgradeGuest: ScLoginResp;
   voiceMsg: Scalars['String'];
 };
 
@@ -102,6 +103,10 @@ export type MutationRootUpdateRoomArgs = {
 
 export type MutationRootUpdateRoomScreenshotArgs = {
   input: ScUpdateRoomScreenshot;
+};
+
+export type MutationRootUpgradeGuestArgs = {
+  input: ScRegisterReq;
 };
 
 export type MutationRootVoiceMsgArgs = {
@@ -252,6 +257,12 @@ export type ScLobbyMessage = {
   username: Scalars['String'];
 };
 
+export type ScLoginResp = {
+  __typename?: 'ScLoginResp';
+  token: Scalars['String'];
+  user: ScUser;
+};
+
 export type ScMessage = {
   __typename?: 'ScMessage';
   body: Scalars['String'];
@@ -341,6 +352,11 @@ export type ScRecordReq = {
   gameId: Scalars['Int'];
 };
 
+export type ScRegisterReq = {
+  password: Scalars['String'];
+  username: Scalars['String'];
+};
+
 export type ScRoom = {
   __typename?: 'ScRoom';
   createdAt: Scalars['Float'];
@@ -415,6 +431,7 @@ export type ScUpdateUser = {
 export type ScUser = {
   __typename?: 'ScUser';
   createdAt: Scalars['Float'];
+  guest: Scalars['Boolean'];
   id: Scalars['Int'];
   nickname: Scalars['String'];
   playing?: Maybe<ScRoomBasic>;
@@ -802,6 +819,34 @@ export type UpdateAccountMutation = {
       host: number;
       createdAt: number;
       updatedAt: number;
+    };
+  };
+};
+
+export type UpgradeGuestMutationVariables = Exact<{
+  input: ScRegisterReq;
+}>;
+
+export type UpgradeGuestMutation = {
+  __typename?: 'MutationRoot';
+  upgradeGuest: {
+    __typename?: 'ScLoginResp';
+    token: string;
+    user: {
+      __typename?: 'ScUser';
+      id: number;
+      username: string;
+      nickname: string;
+      settings?: string;
+      playing?: {
+        __typename?: 'ScRoomBasic';
+        id: number;
+        gameId: number;
+        private: boolean;
+        host: number;
+        createdAt: number;
+        updatedAt: number;
+      };
     };
   };
 };
@@ -1356,6 +1401,17 @@ export const UpdateAccount = `
     mutation updateAccount($input: ScUpdateUser!) {
   updateAccount(input: $input) {
     ...ScAccountPart
+  }
+}
+    ${ScAccountPart}
+${ScRoomBasicPart}`;
+export const UpgradeGuest = `
+    mutation upgradeGuest($input: ScRegisterReq!) {
+  upgradeGuest(input: $input) {
+    token
+    user {
+      ...ScAccountPart
+    }
   }
 }
     ${ScAccountPart}

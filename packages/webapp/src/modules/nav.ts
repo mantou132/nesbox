@@ -7,7 +7,7 @@ import { closestElement } from 'duoyun-ui/lib/element';
 import { commonHandle } from 'duoyun-ui/lib/hotkeys';
 import { focusStyle } from 'duoyun-ui/lib/styles';
 import { AppRootElement } from 'src/app-root';
-import { gotoLogin } from 'src/auth';
+import { gotoLogin, gotoRegister } from 'src/auth';
 import {
   configure,
   navStore,
@@ -25,6 +25,7 @@ import { createRoom, favoriteGame, leaveRoom } from 'src/services/api';
 import { store } from 'src/store';
 import { theme } from 'src/theme';
 import { matchRoute } from 'src/utils/common';
+import { shareRoom } from 'src/utils/share-room';
 
 const elementTheme = createDecoratorTheme({ backgroundColor: '', backgroundImg: '' });
 
@@ -193,6 +194,10 @@ export class MNavElement extends GemElement {
           `
       }
       ${this.#renderFavoriteBtn(gameId)}
+      <nesbox-tooltip v-if=${!!playing && !playing.private} .position=${'bottom'} .content=${i18n.get('menu.game.share')}>
+        <dy-use data-cy="share-room" class="icon" tabindex="0" role="button" aria-label=${i18n.get('menu.game.share')}
+          @keydown=${commonHandle} .element=${icons.share} @click=${() => playing && shareRoom(playing.id, store.games[gameId]?.name || '')}></dy-use>
+      </nesbox-tooltip>
     `;
   };
 
@@ -261,7 +266,7 @@ export class MNavElement extends GemElement {
         tabindex="0"
         @keydown=${commonHandle}
         .element=${icons.group}
-        @click=${toggleFriendListState}
+        @click=${configure.profile?.guest ? gotoRegister : toggleFriendListState}
       >
         <m-badge></m-badge>
       </dy-use>

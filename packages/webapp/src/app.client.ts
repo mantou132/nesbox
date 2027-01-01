@@ -4,8 +4,6 @@ import { Loadbar } from 'duoyun-ui/elements/page-loadbar';
 import { createPath } from 'duoyun-ui/elements/route';
 import { initApp } from 'duoyun-ui/helper/webapp';
 import { isInputElement } from 'duoyun-ui/lib/element';
-import { gotoRedirectUri, isExpiredProfile, logout } from 'src/auth';
-import { configure } from 'src/configure';
 import { COMMAND, globalEvents, isApp, isTauriMacApp, isTauriWinApp, RELEASE } from 'src/constants';
 import { GamepadBtnIndex, listenerGamepad, startKeyboardSimulation } from 'src/gamepad';
 import { logger } from 'src/logger';
@@ -39,21 +37,6 @@ if (isTauriWinApp || isTauriMacApp) {
 // PWA 从 manifest 直接启动 /games，独立窗口也可以访问官网。
 if ((isMtApp || window.__TAURI__) && matchRoute(routes.home)) {
   history.replace({ path: createPath(routes.games.pattern) });
-}
-
-checkLogin();
-
-function checkLogin() {
-  if ([routes.login, routes.register].some(matchRoute)) {
-    if (configure.profile && !isExpiredProfile(configure.profile)) {
-      gotoRedirectUri();
-    }
-  } else if (
-    [routes.favorites, routes.room, ...(isApp ? [routes.games, routes.rooms, routes.game] : [])].some(matchRoute) &&
-    (!configure.profile || isExpiredProfile(configure.profile))
-  ) {
-    logout();
-  }
 }
 
 addEventListener(globalEvents.PRESS_HOST_BUTTON_INDEX, ({ timeStamp, detail }) => {
