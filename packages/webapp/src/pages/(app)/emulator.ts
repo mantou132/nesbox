@@ -10,6 +10,7 @@ import type { NesboxCanvasElement } from 'src/elements/canvas';
 import { routes } from 'src/routes';
 import { createGame, mapPointerButton, positionMapping, requestFrame, watchDevRom } from 'src/utils/game';
 import { listenGameKeyboard } from 'src/utils/game-keyboard';
+import { GameInputCapture } from 'src/utils/screencast';
 
 const style = css`
   .canvas {
@@ -38,6 +39,7 @@ const style = css`
 @adoptedStyle(style)
 @connectStore(configure)
 export default class EmulatorPage extends GemElement {
+  #inputCapture = new GameInputCapture();
   #canvasRef = createRef<NesboxCanvasElement>();
 
   #state = createState({
@@ -125,8 +127,8 @@ export default class EmulatorPage extends GemElement {
     } else {
       this.#enableAudio();
     }
-    this.#game?.handle_button_event(button.player, button.btn, true);
-    return () => this.#game?.handle_button_event(button.player, button.btn, false);
+    this.#pressButton(button.player, button.btn);
+    return () => this.#releaseButton(button.player, button.btn);
   };
 
   #onPointerDown = (event: PointerEvent) => {
@@ -135,13 +137,23 @@ export default class EmulatorPage extends GemElement {
     this.#enableAudio();
     const [x, y, dx, dy] = positionMapping(event, this.#canvasRef.value!);
     this.#game?.handle_motion_event(Player.One, x, y, dx, dy);
-    this.#game?.handle_button_event(Player.One, button.btn, true);
+    this.#pressButton(Player.One, button.btn);
   };
 
   #onPointerUp = (event: PointerEvent) => {
     const button = this.#getGamepadButton(event);
     if (!button) return;
-    this.#game?.handle_button_event(button.player, button.btn, false);
+    this.#releaseButton(button.player, button.btn);
+  };
+
+  #pressButton = (player: Player, button: Button) => {
+    this.#game?.handle_button_event(player, button, true);
+    if (this.#game) this.#inputCapture.update(player, button, true);
+  };
+
+  #releaseButton = (player: Player, button: Button) => {
+    this.#game?.handle_button_event(player, button, false);
+    this.#inputCapture.update(player, button, false);
   };
 
   #sampleRate = 44100;
@@ -170,6 +182,7 @@ export default class EmulatorPage extends GemElement {
 
   @effect(() => [configure.openNesFile])
   #loadRom = async () => {
+    this.#inputCapture.clear();
     if (!configure.openNesFile) return;
 
     this.#game = await createGame(
@@ -199,12 +212,14 @@ export default class EmulatorPage extends GemElement {
 
     this.addEventListener('pointermove', this.#onPointerMove);
     const disposeKeyboard = listenGameKeyboard(this, this.#onKeyDown);
+    const disposeCapture = this.#inputCapture.connect();
     this.addEventListener('pointerdown', this.#onPointerDown);
     this.addEventListener('pointerup', this.#onPointerUp);
     return () => {
       this.#audioContext?.close();
       this.removeEventListener('pointermove', this.#onPointerMove);
       disposeKeyboard();
+      disposeCapture();
       this.removeEventListener('pointerdown', this.#onPointerDown);
       this.removeEventListener('pointerup', this.#onPointerUp);
     };

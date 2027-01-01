@@ -198,7 +198,6 @@ export class AppRootElement extends GemElement {
       >
       </dy-modal>
 
-      <dy-input-capture v-if=${!!configure.screencastMode}></dy-input-capture>
     `;
   };
 }

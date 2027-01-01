@@ -43,6 +43,7 @@ import {
   watchDevRom,
 } from 'src/utils/game';
 import { listenGameKeyboard } from 'src/utils/game-keyboard';
+import { GameInputCapture } from 'src/utils/screencast';
 import { getCDNSrc } from 'src/utils/url';
 
 const style = css`
@@ -88,6 +89,7 @@ export class MStageElement extends GemElement {
   @attribute padding: string;
   @state playing: boolean;
 
+  #inputCapture = new GameInputCapture();
   #audioRef = createRef<HTMLAudioElement>();
   #chatRef = createRef<MRoomChatElement>();
   #canvasRef = createRef<NesboxCanvasElement>();
@@ -351,17 +353,23 @@ export class MStageElement extends GemElement {
         ) {
           playHintSound('joined');
         }
+        for (const player of [Player.One, Player.Two, Player.Three, Player.Four]) {
+          if (newRoles[player]?.userId !== this.#state.roles[player]?.userId) this.#inputCapture.clear(player);
+        }
         this.#state({ roles: { ...newRoles } });
         break;
       }
       // host
       case ChannelMessageType.KEYDOWN:
-        this.#gameInstance?.handle_button_event((detail as KeyDownMsg).player, (detail as KeyDownMsg).button, true);
+      case ChannelMessageType.KEYUP: {
+        const { player, button } = detail as KeyDownMsg | KeyUpMsg;
+        const pressed = detail.type === ChannelMessageType.KEYDOWN;
+        if (this.#gameInstance) {
+          this.#gameInstance.handle_button_event(player, button, pressed);
+          this.#inputCapture.update(player, button, pressed);
+        }
         break;
-      // host
-      case ChannelMessageType.KEYUP:
-        this.#gameInstance?.handle_button_event((detail as KeyDownMsg).player, (detail as KeyUpMsg).button, false);
-        break;
+      }
       // host
       case ChannelMessageType.POINTER_MOVE: {
         const { player, x, y, dx, dy } = detail as PointerMoveMsg;
@@ -448,8 +456,12 @@ export class MStageElement extends GemElement {
     }
     if (this.#isHost) {
       this.#gameInstance?.handle_button_event(player, button, true);
+      if (this.#gameInstance) this.#inputCapture.update(player, button, true);
     } else {
       this.#rtc?.send(new KeyDownMsg(button));
+      // Remote clients send a button only; the host assigns their actual player.
+      const role = this.#rtc?.getPlayer(this.#userId!);
+      if (role !== undefined) this.#inputCapture.update(role, button, true);
     }
   };
 
@@ -494,8 +506,11 @@ export class MStageElement extends GemElement {
   #releaseButton = (player: Player, button: Button) => {
     if (this.#isHost) {
       this.#gameInstance?.handle_button_event(player, button, false);
+      this.#inputCapture.update(player, button, false);
     } else {
       this.#rtc?.send(new KeyUpMsg(button));
+      const role = this.#rtc?.getPlayer(this.#userId!);
+      if (role !== undefined) this.#inputCapture.update(role, button, false);
     }
   };
 
@@ -534,6 +549,7 @@ export class MStageElement extends GemElement {
   @effect((i) => [i.#playing?.id])
   #resetRTC = () => {
     if (this.#playing) {
+      this.#inputCapture.clear();
       this.#rtc?.destroy();
       this.#audioContext?.close();
       this.#initRtc();
@@ -612,6 +628,7 @@ export class MStageElement extends GemElement {
   #init = () => {
     this.addEventListener('pointermove', this.#onPointerMove);
     const disposeKeyboard = listenGameKeyboard(this, this.#onKeyDown);
+    const disposeCapture = this.#inputCapture.connect();
     this.addEventListener('pointerdown', this.#onPointerDown);
     this.addEventListener('pointerup', this.#onPointerUp);
     addEventListener(globalEvents.PRESS_BUTTON, this.#onPressButton);
@@ -620,6 +637,7 @@ export class MStageElement extends GemElement {
       this.#abortController?.abort();
       this.#audioContext?.close();
       disposeKeyboard();
+      disposeCapture();
       this.#rtc?.destroy();
       this.removeEventListener('pointermove', this.#onPointerMove);
       this.removeEventListener('pointerdown', this.#onPointerDown);
