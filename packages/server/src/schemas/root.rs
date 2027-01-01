@@ -265,21 +265,19 @@ impl MutationRoot {
         let invite = get_invite(&mut conn, context.user_id, input.invite_id)?;
 
         if input.accept {
-            let (room_id, room_host) = get_playing(&mut conn, context.user_id)
-                .map(|room| (room.id, room.host))
-                .unwrap_or((0, 0));
+            let room_id = get_playing(&mut conn, context.user_id).map(|room| room.id);
 
-            if room_id != invite.room.id {
-                if room_host == context.user_id {
-                    delete_room(&mut conn, room_id);
+            if room_id != Some(invite.room.id) {
+                if let Some(closed_room) =
+                    enter_room(&mut conn, context.user_id, invite.room.id, true)?
+                {
                     notify_all(
                         ScNotifyMessageBuilder::default()
-                            .delete_room(room_id)
+                            .delete_room(closed_room)
                             .build()
                             .unwrap(),
                     );
                 }
-                enter_room(&mut conn, context.user_id, invite.room.id);
                 notify_ids(
                     get_friend_ids(&mut conn, context.user_id),
                     ScNotifyMessageBuilder::default()
@@ -338,7 +336,7 @@ impl MutationRoot {
         if room.private {
             return Err("private room".into());
         }
-        enter_room(&mut conn, context.user_id, input.room_id);
+        enter_room(&mut conn, context.user_id, input.room_id, false)?;
         notify_ids(
             get_friend_ids(&mut conn, context.user_id),
             ScNotifyMessageBuilder::default()

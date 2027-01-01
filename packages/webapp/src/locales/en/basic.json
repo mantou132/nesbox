@@ -7,6 +7,7 @@
   "code.404001": "Users exist",
   "code.404002": "Incorrect username or password",
   "code.409": "Resource conflict",
+  "code.409001": "This room is full (maximum 8 people)",
   "code.500": "Server error, please try again later",
   "code.501": "Unimplemented",
   "code.504": "The request timeout, please try again later",

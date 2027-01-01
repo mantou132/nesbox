@@ -38,4 +38,5 @@ export const graphqlErrorMap: Record<string, LocaleKey | undefined> = {
 
   404001: 'code.404001',
   404002: 'code.404002',
+  409001: 'code.409001',
 };

@@ -2,7 +2,7 @@ use chrono::Utc;
 use diesel::dsl::*;
 use diesel::pg::PgConnection;
 use diesel::prelude::*;
-use juniper::{FieldResult, GraphQLInputObject, GraphQLObject};
+use juniper::{FieldError, FieldResult, GraphQLInputObject, GraphQLObject};
 
 use super::invite::*;
 use super::notify::*;
@@ -11,6 +11,9 @@ use super::record::*;
 use super::user::*;
 use crate::db::models::{NewRoom, Room};
 use crate::db::schema::rooms;
+use crate::error::Error;
+
+const MAX_ROOM_USERS: usize = 8;
 
 #[derive(GraphQLObject, Debug, Clone)]
 pub struct ScRoomBasic {
@@ -135,7 +138,7 @@ pub fn create_room(conn: &mut PgConnection, uid: i32, req: &ScNewRoom) -> FieldR
         .values(&new_room)
         .get_result::<Room>(conn)?;
 
-    enter_room(conn, uid, room.id);
+    enter_room(conn, uid, room.id, false)?;
 
     Ok(convert_to_sc_room_basic(&room))
 }
@@ -210,16 +213,48 @@ pub fn delete_room(conn: &mut PgConnection, rid: i32) {
         .unwrap();
 }
 
-pub fn enter_room(conn: &mut PgConnection, uid: i32, rid: i32) {
+pub fn enter_room(
+    conn: &mut PgConnection,
+    uid: i32,
+    rid: i32,
+    close_previous_hosted_room: bool,
+) -> FieldResult<Option<i32>> {
     use self::rooms::dsl::*;
 
-    if let Ok(room) = rooms.filter(id.eq(rid)).get_result::<Room>(conn) {
-        start_game(conn, uid, room.game_id);
-    }
+    conn.transaction(|conn| {
+        // Serialize admissions to the same room, including concurrent invitations.
+        let room = rooms
+            .filter(id.eq(rid))
+            .filter(deleted_at.is_null())
+            .for_update()
+            .get_result::<Room>(conn)?;
 
-    delete_playing(conn, uid);
-    create_playing(conn, uid, rid).ok();
-    delete_invite(conn, uid, true);
+        let users = get_room_user_ids(conn, rid);
+        if users.contains(&uid) {
+            return Ok(None);
+        }
+        if users.len() >= MAX_ROOM_USERS {
+            return Err(FieldError::new("Room is full", Error::room_full()));
+        }
+
+        // Do not close the previous room until the destination has a free slot.
+        let closed_room = if close_previous_hosted_room {
+            get_playing(conn, uid)
+                .filter(|old| old.host == uid && old.id != rid)
+                .map(|old| old.id)
+        } else {
+            None
+        };
+        if let Some(old_id) = closed_room {
+            delete_room(conn, old_id);
+        }
+
+        start_game(conn, uid, room.game_id);
+        delete_playing(conn, uid);
+        create_playing(conn, uid, rid)?;
+        delete_invite(conn, uid, true);
+        Ok(closed_room)
+    })
 }
 
 pub fn leave_room(conn: &mut PgConnection, uid: i32, rid: i32) {
