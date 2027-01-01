@@ -3,9 +3,7 @@ import { beforeEach, test } from 'node:test';
 
 import { fetchRom } from '../src/utils/rom-cache.ts';
 
-const cacheName = 'nesbox-rom-v1';
 const first = 'https://example.com/game.zip';
-const second = 'https://example.com/other.zip';
 const updated = 'https://example.com/game.zip?v=2';
 const bytes = new Uint8Array([1, 2, 3, 4]);
 const key = (request) => (typeof request === 'string' ? request : request.url);
@@ -20,18 +18,9 @@ class MemoryCache {
   async put(request, response) {
     this.responses.set(key(request), response.clone());
   }
-
-  async keys() {
-    return Array.from(this.responses.keys(), (url) => new Request(url));
-  }
-
-  async delete(request) {
-    return this.responses.delete(key(request));
-  }
 }
 
 let cache;
-let storage;
 let downloads;
 
 async function download() {
@@ -45,13 +34,8 @@ function setGlobal(name, value) {
 
 beforeEach(() => {
   cache = new MemoryCache();
-  storage = new Map();
   downloads = 0;
   setGlobal('caches', { open: async () => cache });
-  setGlobal('localStorage', {
-    getItem: (name) => storage.get(name) ?? null,
-    setItem: (name, value) => storage.set(name, value),
-  });
 });
 
 test('a complete download is cached; reopening works without a network request', async () => {
@@ -90,17 +74,9 @@ test('failed or aborted downloads are never cached', async () => {
   assert.equal(downloads, 0);
 });
 
-test('evicts the least recently used ROM once cached bytes exceed 512 MiB', async () => {
-  // Model two 256 MiB entries using their size metadata, without allocating 512 MiB in a test.
-  const metadata = { headers: { 'Content-Length': String(256 * 1024 * 1024) } };
-  await cache.put(first, new Response(bytes, metadata));
-  await cache.put(second, new Response(bytes, metadata));
-  storage.set(cacheName, JSON.stringify({ [first]: 1, [second]: 2 }));
-
-  await fetchRom(first, {}, () => assert.fail('unexpected download'));
-  await fetchRom(updated, {}, download);
-  assert.equal(cache.responses.has(first), true);
-  assert.equal(cache.responses.has(second), false);
-  assert.equal(cache.responses.has(updated), true);
-  assert.equal(downloads, 1);
+test('a ROM removed by the browser is downloaded again on the next open', async () => {
+  await fetchRom(first, {}, download);
+  cache.responses.delete(first);
+  assert.deepEqual(new Uint8Array(await fetchRom(first, {}, download)), bytes);
+  assert.equal(downloads, 2);
 });
