@@ -1,82 +1,98 @@
-import { Button, Player } from '@mantou/nes';
-import gamepadImg from 'src/images/gamepad2.svg?raw';
-
-// The settings use the original square viewBox and their existing key
-// positions. Crop only the recording copy's empty vertical margins.
-const recordingGamepad = gamepadImg.replace(/viewBox="[^"]+"/, 'viewBox="0 112 512 288"');
-
-const buttonParts: Partial<Record<Button, string>> = {
-  [Button.JoypadUp]: 'up',
-  [Button.JoypadLeft]: 'left',
-  [Button.JoypadDown]: 'down',
-  [Button.JoypadRight]: 'right',
-  [Button.JoypadA]: 'a',
-  [Button.JoypadB]: 'b',
-  [Button.JoypadC]: 'c',
-  [Button.JoypadTurboA]: 'turbo-a',
-  [Button.JoypadTurboB]: 'turbo-b',
-  [Button.JoypadTurboC]: 'turbo-c',
-  [Button.Start]: 'start',
-  [Button.Select]: 'select',
-  [Button.Reset]: 'reset',
-};
+import { Button } from '@mantou/nes';
 
 const style = css`
   :host {
-    display: block;
-    width: var(--controller-width, clamp(13rem, 28vw, 21rem));
-    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: max-content;
+    padding: 0.375rem;
+    border-radius: 0.4rem;
+    background: #171a21e6;
+    color: #fff;
+    font:
+      600 0.6875rem / 1 system-ui,
+      sans-serif;
     pointer-events: none;
     user-select: none;
   }
-  dy-use {
-    display: block;
-    width: 100%;
-    aspect-ratio: 512 / 288;
-    filter: drop-shadow(0 2px 4px #0009);
+  .directions,
+  .actions {
+    display: grid;
+    gap: 2px;
   }
-  dy-use::part(labels) {
-    display: inline;
+  .directions {
+    grid-template: repeat(3, 1.125rem) / repeat(3, 1.125rem);
   }
-  .player {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 0.1em 0.5em;
-    border-radius: 0.4em;
-    background: #20232b;
-    color: #fff;
-    font: 700 0.8rem system-ui, sans-serif;
+  .actions {
+    grid-template: repeat(3, 1.125rem) / repeat(3, 1.55rem);
   }
-  ${Object.values(buttonParts)
-    .map(
-      (part) => `
-        dy-use.${part}::part(${part}) {
-          fill: #fff6bc;
-          stroke: #ee7d18;
-          stroke-width: 5;
-          paint-order: stroke;
-        }
-      `,
-    )
-    .join('')}
+  .key,
+  .center {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    border-radius: 0.2rem;
+    background: #3d434e;
+    color: #f4f5f7;
+  }
+  .key[data-pressed] {
+    background: #ffd466;
+    color: #171a21;
+  }
+  .center {
+    grid-area: 2 / 2;
+    background: #272c35;
+  }
+  .up {
+    grid-area: 1 / 2;
+  }
+  .left {
+    grid-area: 2 / 1;
+  }
+  .right {
+    grid-area: 2 / 3;
+  }
+  .down {
+    grid-area: 3 / 2;
+  }
+  .system {
+    font-size: 0.5625rem;
+  }
 `;
 
 @customElement('nesbox-gamepad-display')
 @adoptedStyle(style)
 @shadow()
 export class NesboxGamepadDisplayElement extends GemElement {
-  @property player: Player = Player.One;
   @property buttons: readonly Button[] = [];
 
-  render = () => {
-    const held = Object.fromEntries(
-      this.buttons.flatMap((button) => (buttonParts[button] ? [[buttonParts[button], true]] : [])),
-    );
-    return html`
-      <dy-use .element=${recordingGamepad} class=${classMap(held)}></dy-use>
-      <span class="player">P${this.player + 1}</span>
-    `;
-  };
+  #key = (button: Button, label: string, name: string, extra = '') => html`
+    <span
+      class=${`key ${name} ${extra}`}
+      data-button=${name}
+      ?data-pressed=${this.buttons.includes(button)}
+    >${label}</span>
+  `;
+
+  render = () => html`
+    <div class="directions">
+      ${this.#key(Button.JoypadUp, '↑', 'up')}
+      ${this.#key(Button.JoypadLeft, '←', 'left')}
+      <span class="center"></span>
+      ${this.#key(Button.JoypadRight, '→', 'right')}
+      ${this.#key(Button.JoypadDown, '↓', 'down')}
+    </div>
+    <div class="actions">
+      ${this.#key(Button.JoypadTurboB, 'TB', 'turbo-b')}
+      ${this.#key(Button.JoypadTurboA, 'TA', 'turbo-a')}
+      ${this.#key(Button.JoypadTurboC, 'TC', 'turbo-c')}
+      ${this.#key(Button.JoypadB, 'B', 'b')}
+      ${this.#key(Button.JoypadA, 'A', 'a')}
+      ${this.#key(Button.JoypadC, 'C', 'c')}
+      ${this.#key(Button.Select, 'SEL', 'select', 'system')}
+      ${this.#key(Button.Start, 'ST', 'start', 'system')}
+      ${this.#key(Button.Reset, 'RST', 'reset', 'system')}
+    </div>
+  `;
 }

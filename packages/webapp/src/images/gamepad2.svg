@@ -15,11 +15,6 @@
 		<circle style="fill:#FFCD46;" cx="123.586" cy="269.241" r="52.966"/>
 		<path style="fill:#FFDC50;" d="M176.552,269.241c0-4.58-0.643-9.002-1.736-13.241h-29.161c-4.875,0-8.828-3.953-8.828-8.828v-29.161 c-4.239-1.094-8.661-1.736-13.241-1.736c-4.58,0-9.002,0.643-13.241,1.736v29.161c0,4.875-3.953,8.828-8.828,8.828H72.356 c-1.092,4.239-1.736,8.661-1.736,13.241c0,4.58,0.643,9.002,1.736,13.241h29.161c4.875,0,8.828,3.953,8.828,8.828v29.161 c4.239,1.094,8.661,1.736,13.241,1.736c4.58,0,9.002-0.643,13.241-1.736V291.31c0-4.875,3.953-8.828,8.828-8.828h29.161 C175.908,278.243,176.552,273.822,176.552,269.241z"/>
 		<circle style="fill:#FFCD46;" cx="123.586" cy="269.241" r="8.828"/>
-		<!-- Recording highlights: invisible by default, preserving the settings artwork. -->
-		<rect part="up" x="110.345" y="218.011" width="26.482" height="37.989" rx="2" fill="transparent"/>
-		<rect part="left" x="72.356" y="256" width="37.989" height="26.482" rx="2" fill="transparent"/>
-		<rect part="right" x="136.827" y="256" width="37.989" height="26.482" rx="2" fill="transparent"/>
-		<rect part="down" x="110.345" y="282.482" width="26.482" height="37.989" rx="2" fill="transparent"/>
 	</g>
 	<g part="center-area">
 		<circle part="reset" style="fill:#C7CFE2;" cx="256" cy="250" r="20"/>
@@ -37,21 +32,5 @@
 		<circle part="turbo-b" style="fill:#FFCD46;" cx="333.385" cy="270.764" r="16.287"/>
 		<circle part="turbo-a" style="fill:#FF6464;" cx="371.046" cy="248.132" r="16.287"/>
 		<circle part="turbo-c" style="fill:#82B9FF;" cx="408.706" cy="225.501" r="16.287"/>
-	</g>
-	<!-- The keybinding settings already render editable key labels, so hide these by default. -->
-	<g part="labels" style="display:none;fill:#292b32;font:700 22px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;">
-		<path d="M123.586 228l-8 13h16z"/>
-		<path d="M83 269.241l13 -8v16z"/>
-		<path d="M165 269.241l-13 -8v16z"/>
-		<path d="M123.586 310l-8 -13h16z"/>
-		<text x="256" y="250" font-size="14">RST</text>
-		<text x="229.5" y="304.5" font-size="14">SEL</text>
-		<text x="273.5" y="304.5" font-size="12">START</text>
-		<text x="362.262" y="311.823">B</text>
-		<text x="404.061" y="286.521">A</text>
-		<text x="445.859" y="261.219">C</text>
-		<text x="333.385" y="270.764" font-size="17">TB</text>
-		<text x="371.046" y="248.132" font-size="17">TA</text>
-		<text x="408.706" y="225.501" font-size="17">TC</text>
 	</g>
 </svg>

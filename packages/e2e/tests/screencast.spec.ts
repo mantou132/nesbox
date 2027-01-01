@@ -35,45 +35,43 @@ test('shows live gamepad state only in game routes, then restores the keyboard s
   await expect(page.locator('nesbox-canvas')).toHaveAttribute('width', '256');
   await expect(capture).toHaveCount(0);
   const pads = page.locator('nesbox-gamepad-display');
-  // Pad one is visible even when no key is active; controls are not a history
-  // sequence and the same SVG stays mounted when its buttons are released.
+  // Only P1 has a fixed schematic, even when P2 is pressing A.
   await expect(pads).toHaveCount(1);
-  const firstPad = page.locator('nesbox-gamepad-display[data-player="1"]');
-  const firstImage = firstPad.locator('dy-use');
-  await expect(firstImage).not.toHaveClass(/\bup\b/);
-  await expect(firstImage).not.toHaveClass(/\ba\b/);
+  const pad = pads.first();
+  const up = pad.locator('[data-button=up]');
+  const a = pad.locator('[data-button=a]');
+  const turboA = pad.locator('[data-button=turbo-a]');
+  await expect(a).not.toHaveAttribute('data-pressed', '');
+  await page.keyboard.down('2');
+  await expect(pads).toHaveCount(1);
+  await expect(a).not.toHaveAttribute('data-pressed', '');
 
   await page.keyboard.down('w');
   await page.keyboard.down('k');
-  await page.keyboard.down('2');
-  await expect(pads).toHaveCount(2);
-  const secondImage = page.locator('nesbox-gamepad-display[data-player="2"] dy-use');
-  await expect(firstImage).toHaveClass(/\bup\b/);
-  await expect(firstImage).toHaveClass(/\ba\b/);
-  await expect(secondImage).toHaveClass(/\ba\b/);
-  await expect
-    .poll(() => firstImage.locator('[part=a]').evaluate((el) => getComputedStyle(el).fill))
-    .toBe('rgb(255, 246, 188)');
-  await firstPad.evaluate((el) => el.setAttribute('data-pad-instance', 'stable'));
+  await expect(up).toHaveAttribute('data-pressed', '');
+  await expect(a).toHaveAttribute('data-pressed', '');
+  await expect(a).toHaveCSS('background-color', 'rgb(255, 212, 102)');
+  await pad.evaluate((el) => el.setAttribute('data-pad-instance', 'stable'));
 
   await page.keyboard.up('k');
-  await expect(firstImage).not.toHaveClass(/\ba\b/, { timeout: 1000 });
-  await expect(firstImage).toHaveClass(/\bup\b/);
-  await expect(secondImage).toHaveClass(/\ba\b/);
-  await expect
-    .poll(() => firstImage.locator('[part=a]').evaluate((el) => getComputedStyle(el).fill))
-    .toBe('rgb(255, 100, 100)');
+  await expect(a).not.toHaveAttribute('data-pressed', '', { timeout: 1000 });
+  await expect(up).toHaveAttribute('data-pressed', '');
+  await expect(a).toHaveCSS('background-color', 'rgb(61, 67, 78)');
   await page.keyboard.up('w');
   await page.keyboard.up('2');
-  await expect(firstImage).not.toHaveClass(/\bup\b/, { timeout: 1000 });
-  await expect(secondImage).not.toHaveClass(/\ba\b/, { timeout: 1000 });
-  await expect(pads).toHaveCount(2);
-  await expect(firstPad).toHaveAttribute('data-pad-instance', 'stable');
+  await expect(up).not.toHaveAttribute('data-pressed', '', { timeout: 1000 });
+  await expect(pads).toHaveCount(1);
+  await expect(pad).toHaveAttribute('data-pad-instance', 'stable');
+  const box = (await pad.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(box.width).toBeLessThan(190);
+  expect(viewport.width - box.x - box.width).toBeLessThanOrEqual(20);
+  expect(viewport.height - box.y - box.height).toBeGreaterThan(48);
 
   await page.keyboard.down('i');
-  await expect(firstImage).toHaveClass(/\bturbo-a\b/);
+  await expect(turboA).toHaveAttribute('data-pressed', '');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await expect(firstImage).not.toHaveClass(/\bturbo-a\b/);
+  await expect(turboA).not.toHaveAttribute('data-pressed', '');
   await page.keyboard.up('i');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
