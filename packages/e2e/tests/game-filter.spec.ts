@@ -15,10 +15,10 @@ const games = Array.from({ length: 80 }, (_, index) => ({
   maxPlayer: index % 2 ? 1 : 2,
 }));
 
-async function mockCatalog(page: Page) {
+async function mockCatalog(page: Page, catalog = games) {
   await page.route('**/guestgraphql*', (route) =>
     route.fulfill({
-      json: { data: { games, topGames: games.slice(0, 5).map(({ id }) => id) } },
+      json: { data: { games: catalog, topGames: catalog.slice(0, 5).map(({ id }) => id) } },
       headers: {
         'access-control-allow-origin': '*',
         'access-control-allow-headers': '*',
@@ -166,4 +166,47 @@ test('preserves query replacements, resets pushed entries, and restores history 
   await expect(page.locator('p-game')).toBeVisible();
   await expectScroll(0);
   await expect(page.locator('html')).toHaveAttribute('data-view-transitions', '1');
+});
+
+test('rebuilds the visible grid when expanding a non-contiguous category filter', async ({ page }) => {
+  const fighting = [1, 43, 71];
+  const shooting = [2, 3, 9, 15, 31, 35, 49, 55, 63, 68, 79];
+  const catalog = games.map((game) => ({
+    ...game,
+    name: `Game ${game.id}`,
+    kind: fighting.includes(game.id) ? 'FTG' : shooting.includes(game.id) ? 'STG' : 'ACT',
+  }));
+  await mockCatalog(page, catalog);
+  await page.goto('/en/games', { waitUntil: 'domcontentloaded' });
+
+  const all = page.locator('m-game-list[all]');
+  const heading = all.locator('.heading');
+  const kind = heading.locator('dy-select').first();
+  const list = all.locator('dy-list');
+  await expect(all.locator('m-game-item').first()).toBeVisible();
+  // Keep the grid's first row partly visible, near the bottom of the viewport.
+  await heading.evaluate((el) => {
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    document.querySelector('app-root > .app > .content')!.scrollBy({
+      top: el.getBoundingClientRect().top - 368,
+      behavior: 'instant',
+    });
+  });
+  const initialTop = await heading.evaluate((el) => el.getBoundingClientRect().top);
+
+  await kind.click();
+  await page.locator('dy-options').getByText('Fighting', { exact: true }).click();
+  await expect(kind).toHaveJSProperty('value', ['FTG']);
+  await expect(all.locator('m-game-item .title').first()).toHaveText('Game 1');
+
+  await page.locator('dy-options').getByText('Shooting', { exact: true }).click();
+  await expect(kind).toHaveJSProperty('value', ['FTG', 'STG']);
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+  await expect.poll(() => list.evaluate((el) => (el as any).persistentState.beforeHeight)).toBe(0);
+  await expect(all.locator('m-game-item .title').first()).toHaveText('Game 1');
+  await expect
+    .poll(async () => Math.abs((await heading.evaluate((el) => el.getBoundingClientRect().top)) - initialTop))
+    .toBeLessThan(3);
 });
