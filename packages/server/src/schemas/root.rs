@@ -265,21 +265,10 @@ impl MutationRoot {
         let invite = get_invite(&mut conn, context.user_id, input.invite_id)?;
 
         if input.accept {
-            let (room_id, room_host) = get_playing(&mut conn, context.user_id)
-                .map(|room| (room.id, room.host))
-                .unwrap_or((0, 0));
+            let room_id = get_playing(&mut conn, context.user_id).map(|room| room.id);
 
-            if room_id != invite.room.id {
-                if room_host == context.user_id {
-                    delete_room(&mut conn, room_id);
-                    notify_all(
-                        ScNotifyMessageBuilder::default()
-                            .delete_room(room_id)
-                            .build()
-                            .unwrap(),
-                    );
-                }
-                enter_room(&mut conn, context.user_id, invite.room.id);
+            if room_id != Some(invite.room.id) {
+                notify_closed_room(enter_room(&mut conn, context.user_id, invite.room.id)?);
                 notify_ids(
                     get_friend_ids(&mut conn, context.user_id),
                     ScNotifyMessageBuilder::default()
@@ -295,7 +284,8 @@ impl MutationRoot {
     }
     fn create_room(context: &Context, input: ScNewRoom) -> FieldResult<ScRoomBasic> {
         let mut conn = DB_POOL.get().unwrap();
-        let room = create_room(&mut conn, context.user_id, &input)?;
+        let (room, closed_room) = create_room(&mut conn, context.user_id, &input)?;
+        notify_closed_room(closed_room);
         notify_ids(
             get_friend_ids(&mut conn, context.user_id),
             ScNotifyMessageBuilder::default()
@@ -338,7 +328,7 @@ impl MutationRoot {
         if room.private {
             return Err("private room".into());
         }
-        enter_room(&mut conn, context.user_id, input.room_id);
+        notify_closed_room(enter_room(&mut conn, context.user_id, input.room_id)?);
         notify_ids(
             get_friend_ids(&mut conn, context.user_id),
             ScNotifyMessageBuilder::default()
@@ -350,6 +340,17 @@ impl MutationRoot {
     }
     fn leave_room(context: &Context) -> FieldResult<String> {
         leave_room_and_notify(context.user_id)
+    }
+}
+
+fn notify_closed_room(closed_room: Option<i32>) {
+    if let Some(room_id) = closed_room {
+        notify_all(
+            ScNotifyMessageBuilder::default()
+                .delete_room(room_id)
+                .build()
+                .unwrap(),
+        );
     }
 }
 

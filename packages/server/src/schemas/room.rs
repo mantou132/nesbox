@@ -2,7 +2,7 @@ use chrono::Utc;
 use diesel::dsl::*;
 use diesel::pg::PgConnection;
 use diesel::prelude::*;
-use juniper::{FieldResult, GraphQLInputObject, GraphQLObject};
+use juniper::{FieldError, FieldResult, GraphQLInputObject, GraphQLObject};
 
 use super::invite::*;
 use super::notify::*;
@@ -11,6 +11,9 @@ use super::record::*;
 use super::user::*;
 use crate::db::models::{NewRoom, Room};
 use crate::db::schema::rooms;
+use crate::error::Error;
+
+const MAX_ROOM_USERS: usize = 8;
 
 #[derive(GraphQLObject, Debug, Clone)]
 pub struct ScRoomBasic {
@@ -119,25 +122,29 @@ pub fn get_rooms(conn: &mut PgConnection) -> Vec<ScRoom> {
         .collect()
 }
 
-pub fn create_room(conn: &mut PgConnection, uid: i32, req: &ScNewRoom) -> FieldResult<ScRoomBasic> {
-    start_game(conn, uid, req.game_id);
+pub fn create_room(
+    conn: &mut PgConnection,
+    uid: i32,
+    req: &ScNewRoom,
+) -> FieldResult<(ScRoomBasic, Option<i32>)> {
+    conn.transaction(|conn| {
+        let new_room = NewRoom {
+            game_id: req.game_id,
+            private: req.private,
+            deleted_at: None,
+            created_at: Utc::now().naive_utc(),
+            updated_at: Utc::now().naive_utc(),
+            host: uid,
+        };
 
-    let new_room = NewRoom {
-        game_id: req.game_id,
-        private: req.private,
-        deleted_at: None,
-        created_at: Utc::now().naive_utc(),
-        updated_at: Utc::now().naive_utc(),
-        host: uid,
-    };
+        let room = diesel::insert_into(rooms::table)
+            .values(&new_room)
+            .get_result::<Room>(conn)?;
 
-    let room = diesel::insert_into(rooms::table)
-        .values(&new_room)
-        .get_result::<Room>(conn)?;
+        let closed_room = enter_room(conn, uid, room.id)?;
 
-    enter_room(conn, uid, room.id);
-
-    Ok(convert_to_sc_room_basic(&room))
+        Ok((convert_to_sc_room_basic(&room), closed_room))
+    })
 }
 
 pub fn update_room(conn: &mut PgConnection, uid: i32, req: &ScUpdateRoom) -> FieldResult<ScRoomBasic> {
@@ -210,16 +217,42 @@ pub fn delete_room(conn: &mut PgConnection, rid: i32) {
         .unwrap();
 }
 
-pub fn enter_room(conn: &mut PgConnection, uid: i32, rid: i32) {
+pub fn enter_room(conn: &mut PgConnection, uid: i32, rid: i32) -> FieldResult<Option<i32>> {
     use self::rooms::dsl::*;
 
-    if let Ok(room) = rooms.filter(id.eq(rid)).get_result::<Room>(conn) {
-        start_game(conn, uid, room.game_id);
-    }
+    conn.transaction(|conn| {
+        // Serialize admissions to the same room, including concurrent invitations.
+        let room = rooms
+            .filter(id.eq(rid))
+            .filter(deleted_at.is_null())
+            .for_update()
+            .get_result::<Room>(conn)?;
 
-    delete_playing(conn, uid);
-    create_playing(conn, uid, rid).ok();
-    delete_invite(conn, uid, true);
+        let users = get_room_user_ids(conn, rid);
+        if users.contains(&uid) {
+            return Ok(None);
+        }
+        if users.len() >= MAX_ROOM_USERS {
+            return Err(FieldError::new("Room is full", Error::room_full()));
+        }
+
+        // Only leave or close the previous room after admission succeeds.
+        let mut closed_room = None;
+        if let Some(old) = get_playing(conn, uid).filter(|old| old.id != rid) {
+            if old.host == uid {
+                delete_room(conn, old.id);
+                closed_room = Some(old.id);
+            } else {
+                end_game(conn, uid, old.game_id);
+            }
+        }
+
+        start_game(conn, uid, room.game_id);
+        delete_playing(conn, uid);
+        create_playing(conn, uid, rid)?;
+        delete_invite(conn, uid, true);
+        Ok(closed_room)
+    })
 }
 
 pub fn leave_room(conn: &mut PgConnection, uid: i32, rid: i32) {

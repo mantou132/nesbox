@@ -1,6 +1,6 @@
 # NESBox Playwright tests
 
-Start the [Rust API](../server/README.md) on localhost port 8080 with a migrated development database and games in the app's active language. Each full app run creates twelve random `test-*` accounts and leaves them in the database. Registration is restricted to loopback API hosts.
+Start the [Rust API](../server/README.md) on localhost port 8080 with a migrated development database and games in the app's active language. Each full app run creates disposable `test-*` accounts and leaves them in the database. The room-capacity test uses nine accounts and targets only the loopback API. Registration is restricted to loopback API hosts.
 
 From the repository root, install dependencies and Chromium, then run the suite.
 
