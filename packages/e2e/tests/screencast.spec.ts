@@ -23,20 +23,17 @@ test('shows game buttons in screencast mode, then restores keyboard capture outs
   // Open a self-contained original game probe using the real app's file-drop
   // entry point. No commercial ROM, server account, or online room is needed.
   await page.locator('dy-drop-area').evaluate((dropArea) => {
-    const source = `
-      const frame = new Uint8ClampedArray(64 * 64 * 4).fill(255);
-      nesbox.init({
-        width: 64, height: 64,
-        getVideoFrame: () => frame,
-        getAudioFrame: () => new Float32Array(735),
-        getState: () => ({}), setState() {}
-      });
-    `;
-    const file = new File([source], 'input-probe.js', { type: 'text/javascript' });
+    // A tiny iNES/NROM program that loops without copyrighted game content.
+    // The reset, NMI and IRQ vectors all point to the same infinite loop.
+    const rom = new Uint8Array(16 + 0x4000 + 0x2000);
+    rom.set([0x4e, 0x45, 0x53, 0x1a, 1, 1]);
+    rom.set([0x4c, 0x00, 0x80], 16); // JMP $8000
+    rom.set([0x00, 0x80, 0x00, 0x80, 0x00, 0x80], 16 + 0x3ffa);
+    const file = new File([rom], 'input-probe.nes', { type: 'application/octet-stream' });
     dropArea.dispatchEvent(new CustomEvent('change', { detail: [file] }));
   });
   await expect(page).toHaveURL(/\/emulator$/);
-  await expect(page.locator('nesbox-canvas')).toHaveAttribute('width', '64');
+  await expect(page.locator('nesbox-canvas')).toHaveAttribute('width', '256');
   await expect(capture).toHaveCount(1);
   await expect(capture).toHaveAttribute('pointer-disabled', '');
 
@@ -46,7 +43,11 @@ test('shows game buttons in screencast mode, then restores keyboard capture outs
   await expect(pressed).toHaveText(['P1 ↑', 'P1 A', 'P2 A']);
   await page.keyboard.up('k');
   await expect(pressed).toHaveText(['P1 ↑', 'P2 A']);
-  await expect(capture.locator('kbd').filter({ hasText: /^P1 A$/ })).toBeVisible();
+  const recentlyReleased = capture.locator('kbd').filter({ hasText: /^P1 A$/ });
+  await expect(recentlyReleased).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(recentlyReleased).toBeVisible();
+  await expect(recentlyReleased).toHaveCount(0, { timeout: 1500 });
   await page.keyboard.up('w');
   await page.keyboard.up('2');
   await expect(pressed).toHaveCount(0);
