@@ -91,6 +91,23 @@ diff --git a/node_modules/@mantou/tap-ui/elements/list.js b/node_modules/@mantou
                  // 同序删除
                  this.#removeItems();
              }
+@@ -628,7 +641,15 @@
+             return addListener(this.scrollContainer, 'scroll', this.#onScroll);
+         }));
+         // 已经等到新值需要检查
+-        #check = (__runInitializers(this, _private_listener_extraInitializers), __runInitializers(this, _private_check_initializers, () => this.infinite && this.#reCheck()));
++        #check = (__runInitializers(this, _private_listener_extraInitializers), __runInitializers(this, _private_check_initializers, (_, oldDeps) => {
++            if (!this.infinite)
++                return;
++            // After repopulating an empty list, intersection flags still describe the empty layout.
++            if (oldDeps && !oldDeps.at(0)?.length)
++                this.#reLayout();
++            else
++                this.#reCheck();
++        }));
+         render = (__runInitializers(this, _private_check_extraInitializers), () => {
+             const { beforeHeight, afterHeight, renderList } = this.#state;
+             return html `
 diff --git a/node_modules/@mantou/tap-ui/elements/dialog.js b/node_modules/@mantou/tap-ui/elements/dialog.js
 --- a/node_modules/@mantou/tap-ui/elements/dialog.js
 +++ b/node_modules/@mantou/tap-ui/elements/dialog.js
