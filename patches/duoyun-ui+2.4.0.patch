@@ -18,50 +18,38 @@ diff --git a/node_modules/duoyun-ui/elements/avatar.js b/node_modules/duoyun-ui/
      width: 100%;
      aspect-ratio: 1;
 diff --git a/node_modules/duoyun-ui/elements/input-capture.d.ts b/node_modules/duoyun-ui/elements/input-capture.d.ts
-index 06f3a56..0c44807 100644
+index 06f3a56..8db6ef8 100644
 --- a/node_modules/duoyun-ui/elements/input-capture.d.ts
 +++ b/node_modules/duoyun-ui/elements/input-capture.d.ts
-@@ -1,9 +1,16 @@
+@@ -1,9 +1,9 @@
  import { GemElement } from '@mantou/gem/lib/element';
 -import './paragraph';
  export declare class DuoyunInputCaptureElement extends GemElement {
      #private;
      static container: string;
      static kbd: string;
-+    static pressed: string;
 +    static pointer: string;
-+    /** Currently pressed labels supplied by an external input source. Undefined captures the keyboard. */
-+    keys?: readonly string[];
-+    /** Time in milliseconds for which a released label remains visible. */
-+    releaseDelay: number;
-+    /** Disable the pointer indicator independently of keyboard capture. */
-+    pointerDisabled: boolean;
      render: () => import("@mantou/gem/lib/lit-html").TemplateResult;
  }
  //# sourceMappingURL=input-capture.d.ts.map
 \ No newline at end of file
 diff --git a/node_modules/duoyun-ui/elements/input-capture.d.ts.map b/node_modules/duoyun-ui/elements/input-capture.d.ts.map
-index ff1aaa6..177375c 100644
+index ff1aaa6..4990850 100644
 --- a/node_modules/duoyun-ui/elements/input-capture.d.ts.map
 +++ b/node_modules/duoyun-ui/elements/input-capture.d.ts.map
 @@ -1 +1 @@
 -{"version":3,"file":"input-capture.d.ts","sourceRoot":"","sources":["../src/elements/input-capture.ts"],"names":[],"mappings":"AAEA,OAAO,EAAoB,UAAU,EAAQ,MAAM,yBAAyB,CAAC;AAQ7E,OAAO,aAAa,CAAC;AAyCrB,qBAIa,yBAA0B,SAAQ,UAAU;;IACjD,MAAM,CAAC,SAAS,EAAE,MAAM,CAAC;IACzB,MAAM,CAAC,GAAG,EAAE,MAAM,CAAC;IA0CzB,MAAM,0DAQJ;CACH"}
 \ No newline at end of file
-+{"version":3,"file":"input-capture.d.ts","sourceRoot":"","sources":["input-capture.ts"],"names":[],"mappings":"AAWA,OAAO,EAAoB,UAAU,EAAQ,MAAM,yBAAyB,CAAC;AAoF7E,qBAIa,yBAA0B,SAAQ,UAAU;;IACjD,MAAM,CAAC,SAAS,EAAE,MAAM,CAAC;IACzB,MAAM,CAAC,GAAG,EAAE,MAAM,CAAC;IACnB,MAAM,CAAC,OAAO,EAAE,MAAM,CAAC;IACvB,MAAM,CAAC,OAAO,EAAE,MAAM,CAAC;IAE7B,sGAAsG;IAC5F,IAAI,CAAC,EAAE,SAAS,MAAM,EAAE,CAAC;IACnC,uEAAuE;IAC7D,YAAY,SAAuB;IAC7C,uEAAuE;IACxD,eAAe,EAAE,OAAO,CAAC;IAgJxC,MAAM,0DAoBJ;CACH"}
++{"version":3,"file":"input-capture.d.ts","sourceRoot":"","sources":["input-capture.ts"],"names":[],"mappings":"AAEA,OAAO,EAAoB,UAAU,EAAQ,MAAM,yBAAyB,CAAC;AAqE7E,qBAIa,yBAA0B,SAAQ,UAAU;;IACjD,MAAM,CAAC,SAAS,EAAE,MAAM,CAAC;IACzB,MAAM,CAAC,GAAG,EAAE,MAAM,CAAC;IACnB,MAAM,CAAC,OAAO,EAAE,MAAM,CAAC;IAoF7B,MAAM,0DAaJ;CACH"}
 \ No newline at end of file
 diff --git a/node_modules/duoyun-ui/elements/input-capture.js b/node_modules/duoyun-ui/elements/input-capture.js
-index 30c7cb0..c7cb16a 100644
+index 30c7cb0..7169a90 100644
 --- a/node_modules/duoyun-ui/elements/input-capture.js
 +++ b/node_modules/duoyun-ui/elements/input-capture.js
-@@ -33,14 +33,13 @@ var __runInitializers = (this && this.__runInitializers) || function (thisArg, i
-     return useValue ? value : void 0;
- };
- import { createDecoratorTheme } from '@mantou/gem/helper/theme';
--import { adoptedStyle, customElement, mounted, part, shadow } from '@mantou/gem/lib/decorators';
-+import { adoptedStyle, boolattribute, customElement, effect, mounted, part, property, shadow, } from '@mantou/gem/lib/decorators';
+@@ -36,11 +36,10 @@ import { createDecoratorTheme } from '@mantou/gem/helper/theme';
+ import { adoptedStyle, customElement, mounted, part, shadow } from '@mantou/gem/lib/decorators';
  import { createState, css, GemElement, html } from '@mantou/gem/lib/element';
--import { addListener } from '@mantou/gem/lib/utils';
-+import { addListener, partMap } from '@mantou/gem/lib/utils';
+ import { addListener } from '@mantou/gem/lib/utils';
 +import { isInputElement } from '../lib/element';
  import { getDisplayKey } from '../lib/hotkeys';
  import { contentsContainer } from '../lib/styles';
@@ -71,7 +59,7 @@ index 30c7cb0..c7cb16a 100644
  const elementTheme = createDecoratorTheme({ left: '', top: '' });
  const style = css `
    .container,
-@@ -50,29 +49,59 @@ const style = css `
+@@ -50,23 +49,45 @@ const style = css `
      pointer-events: none;
    }
    .container {
@@ -116,12 +104,6 @@ index 30c7cb0..c7cb16a 100644
 +    text-align: center;
 +    max-width: 100%;
 +    overflow-wrap: anywhere;
-+  }
-+  .kbd[data-pressed] {
-+    background: #f5f7fa;
-+    border-color: #f5f7fa;
-+    color: #171a21;
-+    box-shadow: inset 0 -0.12em 0 rgba(0, 0, 0, 0.2);
    }
    .circle {
 -    border: 2px solid red;
@@ -135,164 +117,63 @@ index 30c7cb0..c7cb16a 100644
      aspect-ratio: 1;
      transform: translate(-50%, -50%);
      left: ${elementTheme.left};
-     top: ${elementTheme.top};
-   }
- `;
-+const defaultReleaseDelay = 1000;
-+const maxReleasedKeys = 8;
- let DuoyunInputCaptureElement = (() => {
-     let _classDecorators = [customElement('dy-input-capture'), adoptedStyle(style), adoptedStyle(contentsContainer), shadow()];
-     let _classDescriptor;
-@@ -85,6 +114,27 @@ let DuoyunInputCaptureElement = (() => {
+@@ -85,6 +106,9 @@ let DuoyunInputCaptureElement = (() => {
      let _static_kbd_decorators;
      let _static_kbd_initializers = [];
      let _static_kbd_extraInitializers = [];
-+    let _static_pressed_decorators;
-+    let _static_pressed_initializers = [];
-+    let _static_pressed_extraInitializers = [];
 +    let _static_pointer_decorators;
 +    let _static_pointer_initializers = [];
 +    let _static_pointer_extraInitializers = [];
-+    let _keys_decorators;
-+    let _keys_initializers = [];
-+    let _keys_extraInitializers = [];
-+    let _releaseDelay_decorators;
-+    let _releaseDelay_initializers = [];
-+    let _releaseDelay_extraInitializers = [];
-+    let _pointerDisabled_decorators;
-+    let _pointerDisabled_initializers = [];
-+    let _pointerDisabled_extraInitializers = [];
-+    let _private_syncKeys_decorators;
-+    let _private_syncKeys_initializers = [];
-+    let _private_syncKeys_extraInitializers = [];
-+    let _private_syncPointer_decorators;
-+    let _private_syncPointer_initializers = [];
-+    let _private_syncPointer_extraInitializers = [];
      let _private_init_decorators;
      let _private_init_initializers = [];
      let _private_init_extraInitializers = [];
-@@ -97,10 +147,24 @@ let DuoyunInputCaptureElement = (() => {
+@@ -97,10 +121,12 @@ let DuoyunInputCaptureElement = (() => {
              const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
              _static_container_decorators = [part];
              _static_kbd_decorators = [part];
-+            _static_pressed_decorators = [part];
 +            _static_pointer_decorators = [part];
-+            _keys_decorators = [property];
-+            _releaseDelay_decorators = [property];
-+            _pointerDisabled_decorators = [boolattribute];
-+            _private_syncKeys_decorators = [effect((i) => [i.keys])];
-+            _private_syncPointer_decorators = [effect((i) => [i.pointerDisabled])];
              _private_init_decorators = [mounted()];
              _private_theme_decorators = [elementTheme()];
              __esDecorate(null, null, _static_container_decorators, { kind: "field", name: "container", static: true, private: false, access: { has: obj => "container" in obj, get: obj => obj.container, set: (obj, value) => { obj.container = value; } }, metadata: _metadata }, _static_container_initializers, _static_container_extraInitializers);
              __esDecorate(null, null, _static_kbd_decorators, { kind: "field", name: "kbd", static: true, private: false, access: { has: obj => "kbd" in obj, get: obj => obj.kbd, set: (obj, value) => { obj.kbd = value; } }, metadata: _metadata }, _static_kbd_initializers, _static_kbd_extraInitializers);
-+            __esDecorate(null, null, _static_pressed_decorators, { kind: "field", name: "pressed", static: true, private: false, access: { has: obj => "pressed" in obj, get: obj => obj.pressed, set: (obj, value) => { obj.pressed = value; } }, metadata: _metadata }, _static_pressed_initializers, _static_pressed_extraInitializers);
 +            __esDecorate(null, null, _static_pointer_decorators, { kind: "field", name: "pointer", static: true, private: false, access: { has: obj => "pointer" in obj, get: obj => obj.pointer, set: (obj, value) => { obj.pointer = value; } }, metadata: _metadata }, _static_pointer_initializers, _static_pointer_extraInitializers);
-+            __esDecorate(null, null, _keys_decorators, { kind: "field", name: "keys", static: false, private: false, access: { has: obj => "keys" in obj, get: obj => obj.keys, set: (obj, value) => { obj.keys = value; } }, metadata: _metadata }, _keys_initializers, _keys_extraInitializers);
-+            __esDecorate(null, null, _releaseDelay_decorators, { kind: "field", name: "releaseDelay", static: false, private: false, access: { has: obj => "releaseDelay" in obj, get: obj => obj.releaseDelay, set: (obj, value) => { obj.releaseDelay = value; } }, metadata: _metadata }, _releaseDelay_initializers, _releaseDelay_extraInitializers);
-+            __esDecorate(null, null, _pointerDisabled_decorators, { kind: "field", name: "pointerDisabled", static: false, private: false, access: { has: obj => "pointerDisabled" in obj, get: obj => obj.pointerDisabled, set: (obj, value) => { obj.pointerDisabled = value; } }, metadata: _metadata }, _pointerDisabled_initializers, _pointerDisabled_extraInitializers);
-+            __esDecorate(null, null, _private_syncKeys_decorators, { kind: "field", name: "#syncKeys", static: false, private: true, access: { has: obj => #syncKeys in obj, get: obj => obj.#syncKeys, set: (obj, value) => { obj.#syncKeys = value; } }, metadata: _metadata }, _private_syncKeys_initializers, _private_syncKeys_extraInitializers);
-+            __esDecorate(null, null, _private_syncPointer_decorators, { kind: "field", name: "#syncPointer", static: false, private: true, access: { has: obj => #syncPointer in obj, get: obj => obj.#syncPointer, set: (obj, value) => { obj.#syncPointer = value; } }, metadata: _metadata }, _private_syncPointer_initializers, _private_syncPointer_extraInitializers);
              __esDecorate(null, null, _private_init_decorators, { kind: "field", name: "#init", static: false, private: true, access: { has: obj => #init in obj, get: obj => obj.#init, set: (obj, value) => { obj.#init = value; } }, metadata: _metadata }, _private_init_initializers, _private_init_extraInitializers);
              __esDecorate(null, null, _private_theme_decorators, { kind: "field", name: "#theme", static: false, private: true, access: { has: obj => #theme in obj, get: obj => obj.#theme, set: (obj, value) => { obj.#theme = value; } }, metadata: _metadata }, _private_theme_initializers, _private_theme_extraInitializers);
              __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
-@@ -109,49 +173,167 @@ let DuoyunInputCaptureElement = (() => {
+@@ -109,49 +135,97 @@ let DuoyunInputCaptureElement = (() => {
          }
          static container = __runInitializers(_classThis, _static_container_initializers, void 0);
          static kbd = (__runInitializers(_classThis, _static_container_extraInitializers), __runInitializers(_classThis, _static_kbd_initializers, void 0));
--        #state = createState({
-+        static pressed = (__runInitializers(_classThis, _static_kbd_extraInitializers), __runInitializers(_classThis, _static_pressed_initializers, void 0));
-+        static pointer = (__runInitializers(_classThis, _static_pressed_extraInitializers), __runInitializers(_classThis, _static_pointer_initializers, void 0));
-+        /** Currently pressed labels supplied by an external input source. Undefined captures the keyboard. */
-+        keys = __runInitializers(this, _keys_initializers, void 0);
-+        /** Time in milliseconds for which a released label remains visible. */
-+        releaseDelay = (__runInitializers(this, _keys_extraInitializers), __runInitializers(this, _releaseDelay_initializers, defaultReleaseDelay));
-+        /** Disable the pointer indicator independently of keyboard capture. */
-+        pointerDisabled = (__runInitializers(this, _releaseDelay_extraInitializers), __runInitializers(this, _pointerDisabled_initializers, void 0));
-+        #state = (__runInitializers(this, _pointerDisabled_extraInitializers), createState({
++        static pointer = (__runInitializers(_classThis, _static_kbd_extraInitializers), __runInitializers(_classThis, _static_pointer_initializers, void 0));
+         #state = createState({
              keys: [],
              mousePosition: null,
-+        }));
-+        #controlled = false;
-+        #releaseTimers = new Map();
-+        #pointerId;
-+        #clearKeys = () => {
-+            this.#releaseTimers.forEach((timer) => window.clearTimeout(timer));
-+            this.#releaseTimers.clear();
-+            if (this.#state.keys.length)
-+                this.#state({ keys: [] });
-+        };
-+        #pressKey = (id, label) => {
-+            const timer = this.#releaseTimers.get(id);
-+            if (timer !== undefined) {
-+                window.clearTimeout(timer);
-+                this.#releaseTimers.delete(id);
-+            }
-+            const keys = this.#state.keys;
-+            const index = keys.findIndex((key) => key.id === id);
-+            const key = { id, label, pressed: true };
-+            if (index === -1) {
-+                this.#state({ keys: [...keys, key] });
-+            }
-+            else if (!keys[index].pressed || keys[index].label !== label) {
-+                this.#state({ keys: keys.map((oldKey, i) => (i === index ? key : oldKey)) });
-+            }
-+        };
-+        #releaseKey = (id) => {
-+            if (!this.#state.keys.some((key) => key.id === id && key.pressed))
-+                return;
-+            this.#state({ keys: this.#state.keys.map((key) => (key.id === id ? { ...key, pressed: false } : key)) });
-+            const delay = Number.isFinite(this.releaseDelay) ? Math.max(0, this.releaseDelay) : defaultReleaseDelay;
-+            this.#releaseTimers.set(id, window.setTimeout(() => {
-+                this.#releaseTimers.delete(id);
-+                this.#state({ keys: this.#state.keys.filter((key) => key.id !== id) });
-+            }, delay));
-+            // Keep rapid key sequences readable without discarding any held key.
-+            if (this.#releaseTimers.size > maxReleasedKeys) {
-+                const oldest = this.#releaseTimers.keys().next().value;
-+                window.clearTimeout(this.#releaseTimers.get(oldest));
-+                this.#releaseTimers.delete(oldest);
-+                this.#state({ keys: this.#state.keys.filter((key) => key.id !== oldest) });
-+            }
-+        };
-+        #syncKeys = __runInitializers(this, _private_syncKeys_initializers, () => {
-+            const keys = this.keys;
-+            if (this.#controlled !== (keys !== undefined)) {
-+                this.#clearKeys();
-+                this.#controlled = keys !== undefined;
-+            }
-+            if (!keys)
-+                return;
-+            const pressed = new Set(keys);
-+            this.#state.keys.forEach((key) => {
-+                if (!pressed.has(key.id))
-+                    this.#releaseKey(key.id);
-+            });
-+            pressed.forEach((label) => this.#pressKey(label, label));
-+        });
-+        #isEditing = (__runInitializers(this, _private_syncKeys_extraInitializers), (evt) => {
-+            return evt.composedPath().some((target) => target instanceof HTMLElement && isInputElement(target));
          });
 -        #onClear = throttle(() => {
 -            this.#state({ keys: [] });
 -        }, 1000);
++        #clearTimer;
++        #pointerId;
++        #clearKeys = () => {
++            window.clearTimeout(this.#clearTimer);
++            this.#clearTimer = undefined;
++            if (this.#state.keys.length)
++                this.#state({ keys: [] });
++        };
++        #isEditing = (evt) => {
++            return evt.composedPath().some((target) => target instanceof HTMLElement && isInputElement(target));
++        };
          #onKeydown = (evt) => {
 -            this.#state({ keys: [...this.#state.keys.slice(-5), getDisplayKey(evt.code)] });
 -            this.#onClear();
-+            if (this.keys !== undefined || evt.repeat || evt.isComposing || this.#isEditing(evt))
++            if (evt.repeat || evt.isComposing || this.#isEditing(evt))
 +                return;
-+            const id = evt.code || evt.key;
-+            this.#pressKey(id, evt.code ? getDisplayKey(evt.code) : evt.key);
-         };
--        #onPointerdown = (evt) => this.#state({ mousePosition: [evt.clientX, evt.clientY] });
--        #onPointermove = (evt) => this.#state.mousePosition && this.#onPointerdown(evt);
--        #onPointerup = () => this.#state({ mousePosition: null });
-+        #onKeyup = (evt) => {
-+            if (this.keys === undefined)
-+                this.#releaseKey(evt.code || evt.key);
++            this.#state({ keys: [...this.#state.keys.slice(-5), evt.code ? getDisplayKey(evt.code) : evt.key] });
++            window.clearTimeout(this.#clearTimer);
++            this.#clearTimer = window.setTimeout(this.#clearKeys, 1000);
 +        };
 +        #onFocus = (evt) => {
-+            if (this.keys === undefined && this.#isEditing(evt))
++            if (this.#isEditing(evt))
 +                this.#clearKeys();
 +        };
 +        #clearPointer = () => {
@@ -301,13 +182,13 @@ index 30c7cb0..c7cb16a 100644
 +                this.#state({ mousePosition: null });
 +        };
 +        #onPointerdown = (evt) => {
-+            if (this.pointerDisabled || this.#pointerId !== undefined)
++            if (this.#pointerId !== undefined)
 +                return;
 +            this.#pointerId = evt.pointerId;
 +            this.#state({ mousePosition: [evt.clientX, evt.clientY] });
 +        };
 +        #onPointermove = (evt) => {
-+            if (!this.pointerDisabled && this.#pointerId === evt.pointerId) {
++            if (this.#pointerId === evt.pointerId) {
 +                this.#state({ mousePosition: [evt.clientX, evt.clientY] });
 +            }
 +        };
@@ -315,15 +196,13 @@ index 30c7cb0..c7cb16a 100644
 +            if (this.#pointerId === evt.pointerId)
 +                this.#clearPointer();
 +        };
-+        #syncPointer = __runInitializers(this, _private_syncPointer_initializers, () => {
-+            if (this.pointerDisabled)
-+                this.#clearPointer();
-+        });
-+        #onBlur = (__runInitializers(this, _private_syncPointer_extraInitializers), () => {
-+            if (this.keys === undefined)
-+                this.#clearKeys();
++        #onBlur = () => {
++            this.#clearKeys();
 +            this.#clearPointer();
-+        });
+         };
+-        #onPointerdown = (evt) => this.#state({ mousePosition: [evt.clientX, evt.clientY] });
+-        #onPointermove = (evt) => this.#state.mousePosition && this.#onPointerdown(evt);
+-        #onPointerup = () => this.#state({ mousePosition: null });
          #init = __runInitializers(this, _private_init_initializers, () => {
 -            const removeKeydownListener = addListener(window, 'keydown', this.#onKeydown, { capture: true });
 -            const removePointerdownListener = addListener(window, 'pointerdown', this.#onPointerdown, { capture: true });
@@ -339,7 +218,6 @@ index 30c7cb0..c7cb16a 100644
 +            const options = { capture: true };
 +            const removers = [
 +                addListener(window, 'keydown', this.#onKeydown, options),
-+                addListener(window, 'keyup', this.#onKeyup, options),
 +                addListener(window, 'focusin', this.#onFocus, options),
 +                addListener(window, 'pointerdown', this.#onPointerdown, options),
 +                addListener(window, 'pointermove', this.#onPointermove, options),
@@ -353,8 +231,7 @@ index 30c7cb0..c7cb16a 100644
 +            ];
 +            return () => {
 +                removers.forEach((remove) => remove());
-+                this.#clearKeys();
-+                this.#clearPointer();
++                this.#onBlur();
              };
          });
          #theme = (__runInitializers(this, _private_init_extraInitializers), __runInitializers(this, _private_theme_initializers, () => {
@@ -366,18 +243,13 @@ index 30c7cb0..c7cb16a 100644
              const { keys, mousePosition } = this.#state;
              return html `
 -      <dy-paragraph v-if=${!!keys.length} part=${DuoyunInputCaptureElement.container} class="container">
--        ${keys.map((key) => html `<kbd part=${DuoyunInputCaptureElement.kbd} class="kbd">${key}</kbd>`)}
++      <div v-if=${!!keys.length} part=${DuoyunInputCaptureElement.container} class="container" aria-hidden="true">
+         ${keys.map((key) => html `<kbd part=${DuoyunInputCaptureElement.kbd} class="kbd">${key}</kbd>`)}
 -      </dy-paragraph>
 -      <div v-if=${!!mousePosition} class="circle"></div>
-+      <div v-if=${!!keys.length} part=${DuoyunInputCaptureElement.container} class="container" aria-hidden="true">
-+        ${keys.map(({ label, pressed }) => html `<kbd
-+              part=${partMap({ [DuoyunInputCaptureElement.kbd]: true, [DuoyunInputCaptureElement.pressed]: pressed })}
-+              class="kbd"
-+              ?data-pressed=${pressed}
-+            >${label}</kbd>`)}
 +      </div>
 +      <div
-+        v-if=${!!mousePosition && !this.pointerDisabled}
++        v-if=${!!mousePosition}
 +        part=${DuoyunInputCaptureElement.pointer}
 +        class="circle"
 +        aria-hidden="true"
@@ -391,11 +263,11 @@ index 30c7cb0..c7cb16a 100644
          }
      };
 diff --git a/node_modules/duoyun-ui/elements/input-capture.js.map b/node_modules/duoyun-ui/elements/input-capture.js.map
-index 3408ef1..95605b0 100644
+index 3408ef1..11131ce 100644
 --- a/node_modules/duoyun-ui/elements/input-capture.js.map
 +++ b/node_modules/duoyun-ui/elements/input-capture.js.map
 @@ -1 +1 @@
 -{"version":3,"file":"input-capture.js","sourceRoot":"","sources":["../src/elements/input-capture.ts"],"names":[],"mappings":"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"}
 \ No newline at end of file
-+{"version":3,"file":"input-capture.js","sourceRoot":"","sources":["input-capture.ts"],"names":[],"mappings":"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"}
++{"version":3,"file":"input-capture.js","sourceRoot":"","sources":["input-capture.ts"],"names":[],"mappings":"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"}
 \ No newline at end of file

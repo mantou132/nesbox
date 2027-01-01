@@ -1,52 +1,38 @@
 import { Button, Player } from '@mantou/nes';
 import { configure } from 'src/configure';
 
-// Undefined means that no game owns the capture overlay (ordinary keyboard
-// capture); an empty array means the game is active but no buttons are held.
-export const gameInputCaptureStore = createStore({ keys: undefined as string[] | undefined });
+type PlayerButtons = Partial<Record<Player, readonly Button[]>>;
 
-const buttonLabels: Partial<Record<Button, string>> = {
-  [Button.JoypadUp]: '↑',
-  [Button.JoypadDown]: '↓',
-  [Button.JoypadLeft]: '←',
-  [Button.JoypadRight]: '→',
-  [Button.JoypadA]: 'A',
-  [Button.JoypadB]: 'B',
-  [Button.JoypadC]: 'C',
-  [Button.JoypadTurboA]: 'Turbo A',
-  [Button.JoypadTurboB]: 'Turbo B',
-  [Button.JoypadTurboC]: 'Turbo C',
-  [Button.Start]: 'Start',
-  [Button.Select]: 'Select',
-  [Button.Reset]: 'Reset',
-  [Button.PointerPrimary]: 'Mouse 1',
-  [Button.PointerSecondary]: 'Mouse 2',
-};
-
-const playerLabels: Record<Player, string> = {
-  [Player.One]: 'P1',
-  [Player.Two]: 'P2',
-  [Player.Three]: 'P3',
-  [Player.Four]: 'P4',
-};
+// Undefined means no game owns the recording overlay. Keep a controller
+// for player one even before the first button press, and retain additional
+// controllers once seen so releasing a button never changes the layout.
+export const gameInputCaptureStore = createStore({
+  players: undefined as PlayerButtons | undefined,
+});
 
 let owner: GameInputCapture | undefined;
 
-export function clearGameInputCapture() {
-  if (gameInputCaptureStore.keys?.length) gameInputCaptureStore({ keys: [] });
+export function clearGameInputCapture(resetPlayers = false) {
+  const { players } = gameInputCaptureStore;
+  if (!players) return;
+  const entries = Object.entries(players);
+  if (!entries.some(([, buttons]) => buttons.length) && (!resetPlayers || entries.length === 1)) return;
+  gameInputCaptureStore({
+    players: resetPlayers ? { [Player.One]: [] } : Object.fromEntries(entries.map(([player]) => [player, []])),
+  });
 }
 
-// Report an already mapped game input. This never dispatches game events or
-// participates in keyboard mapping, so it cannot change the controls.
+// Report already mapped game inputs. This never dispatches game events or
+// participates in keyboard mapping; only the recording display consumes it.
 export class GameInputCapture {
   connect = () => {
     owner = this;
-    gameInputCaptureStore({ keys: [] });
+    gameInputCaptureStore({ players: { [Player.One]: [] } });
     return () => {
-      // A route transition can mount the next stage before disposing this one.
+      // A route transition can mount the next game before disposing this one.
       if (owner !== this) return;
       owner = undefined;
-      gameInputCaptureStore({ keys: undefined });
+      gameInputCaptureStore({ players: undefined });
     };
   };
 
@@ -55,20 +41,24 @@ export class GameInputCapture {
     if (player === undefined) {
       clearGameInputCapture();
     } else {
-      const previous = gameInputCaptureStore.keys!;
-      const keys = previous.filter((key) => !key.startsWith(`${playerLabels[player]} `));
-      if (keys.length !== previous.length) gameInputCaptureStore({ keys });
+      const { players } = gameInputCaptureStore;
+      if (players?.[player]?.length) gameInputCaptureStore({ players: { ...players, [player]: [] } });
     }
   };
 
   update = (player: Player, button: Button, pressed: boolean) => {
     if (owner !== this || !configure.screencastMode || !configure.windowHasFocus || document.hidden) return;
-    const buttonLabel = buttonLabels[button];
-    const playerLabel = playerLabels[player];
-    if (!buttonLabel || !playerLabel) return;
-    const key = `${playerLabel} ${buttonLabel}`;
-    const keys = gameInputCaptureStore.keys!;
-    if (keys.includes(key) === pressed) return;
-    gameInputCaptureStore({ keys: pressed ? [...keys, key] : keys.filter((value) => value !== key) });
+    if (!Number.isInteger(player) || player < Player.One || player > Player.Four) return;
+    if (button === Button.PointerPrimary || button === Button.PointerSecondary || button === Button.Poweroff) return;
+    const { players } = gameInputCaptureStore;
+    if (!players) return;
+    const buttons = players[player] || [];
+    if (buttons.includes(button) === pressed) return;
+    gameInputCaptureStore({
+      players: {
+        ...players,
+        [player]: pressed ? [...buttons, button] : buttons.filter((value) => value !== button),
+      },
+    });
   };
 }

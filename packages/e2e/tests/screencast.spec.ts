@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('shows game buttons in screencast mode, then restores keyboard capture outside the game', async ({ page }) => {
+test('shows live gamepad state only in game routes, then restores the keyboard sequence', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('configure_v6', JSON.stringify({ screencastMode: true }));
   });
@@ -12,12 +12,11 @@ test('shows game buttons in screencast mode, then restores keyboard capture outs
   );
   await page.goto('/en/login');
   const capture = page.locator('dy-input-capture');
-  const pressed = capture.locator('kbd[data-pressed]');
+  const keys = capture.locator('kbd');
   await expect(capture).toHaveCount(1);
-  await expect(capture).not.toHaveAttribute('pointer-disabled');
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.down('x');
-  await expect(pressed).toHaveText(['X']);
+  await expect(keys).toHaveText(['X']);
   await page.keyboard.up('x');
 
   // Open a self-contained original game probe using the real app's file-drop
@@ -34,48 +33,56 @@ test('shows game buttons in screencast mode, then restores keyboard capture outs
   });
   await expect(page).toHaveURL(/\/emulator$/);
   await expect(page.locator('nesbox-canvas')).toHaveAttribute('width', '256');
-  await expect(capture).toHaveCount(1);
-  await expect(capture).toHaveAttribute('pointer-disabled', '');
-  await expect(capture).toHaveJSProperty('releaseDelay', 2000);
+  await expect(capture).toHaveCount(0);
+  const pads = page.locator('nesbox-gamepad-display');
+  // Pad one is visible even when no key is active; controls are not a history
+  // sequence and the same SVG stays mounted when its buttons are released.
+  await expect(pads).toHaveCount(1);
+  const firstPad = page.locator('nesbox-gamepad-display[data-player="1"]');
+  const firstImage = firstPad.locator('dy-use');
+  await expect(firstImage).not.toHaveClass(/\bup\b/);
+  await expect(firstImage).not.toHaveClass(/\ba\b/);
 
   await page.keyboard.down('w');
   await page.keyboard.down('k');
   await page.keyboard.down('2');
-  await expect(pressed).toHaveText(['P1 ↑', 'P1 A', 'P2 A']);
-  // Observe the browser's own clock, rather than measuring around separate
-  // Playwright commands, which can be slow while the emulator is rendering.
-  await capture.evaluate((element) => {
-    const root = element.shadowRoot!;
-    let releasedAt = 0;
-    const observer = new MutationObserver(() => {
-      const key = Array.from(root.querySelectorAll('kbd')).find((kbd) => kbd.textContent === 'P1 A');
-      if (key && !key.hasAttribute('data-pressed') && !releasedAt) releasedAt = performance.now();
-      if (!key && releasedAt) {
-        element.setAttribute('data-observed-linger', String(performance.now() - releasedAt));
-        observer.disconnect();
-      }
-    });
-    observer.observe(root, { attributes: true, childList: true, subtree: true });
-  });
+  await expect(pads).toHaveCount(2);
+  const secondImage = page.locator('nesbox-gamepad-display[data-player="2"] dy-use');
+  await expect(firstImage).toHaveClass(/\bup\b/);
+  await expect(firstImage).toHaveClass(/\ba\b/);
+  await expect(secondImage).toHaveClass(/\ba\b/);
+  await expect
+    .poll(() => firstImage.locator('[part=a]').evaluate((el) => getComputedStyle(el).fill))
+    .toBe('rgb(255, 246, 188)');
+  await firstPad.evaluate((el) => el.setAttribute('data-pad-instance', 'stable'));
+
   await page.keyboard.up('k');
-  await expect(pressed).toHaveText(['P1 ↑', 'P2 A']);
-  await expect.poll(async () => Number(await capture.getAttribute('data-observed-linger'))).toBeGreaterThan(1800);
+  await expect(firstImage).not.toHaveClass(/\ba\b/, { timeout: 1000 });
+  await expect(firstImage).toHaveClass(/\bup\b/);
+  await expect(secondImage).toHaveClass(/\ba\b/);
+  await expect
+    .poll(() => firstImage.locator('[part=a]').evaluate((el) => getComputedStyle(el).fill))
+    .toBe('rgb(255, 100, 100)');
   await page.keyboard.up('w');
   await page.keyboard.up('2');
-  await expect(pressed).toHaveCount(0);
+  await expect(firstImage).not.toHaveClass(/\bup\b/, { timeout: 1000 });
+  await expect(secondImage).not.toHaveClass(/\ba\b/, { timeout: 1000 });
+  await expect(pads).toHaveCount(2);
+  await expect(firstPad).toHaveAttribute('data-pad-instance', 'stable');
 
   await page.keyboard.down('i');
-  await expect(pressed).toHaveText(['P1 Turbo A']);
+  await expect(firstImage).toHaveClass(/\bturbo-a\b/);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await expect(pressed).toHaveCount(0);
+  await expect(firstImage).not.toHaveClass(/\bturbo-a\b/);
   await page.keyboard.up('i');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
   // Same-page navigation keeps the app layout alive but disposes the local game.
   await page.evaluate(() => history.pushState({}, '', '/login'));
-  await expect(capture).not.toHaveAttribute('pointer-disabled');
+  await expect(pads).toHaveCount(0);
+  await expect(capture).toHaveCount(1);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.down('x');
-  await expect(pressed).toHaveText(['X']);
+  await expect(keys).toHaveText(['X']);
   await page.keyboard.up('x');
 });

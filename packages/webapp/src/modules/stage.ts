@@ -277,6 +277,7 @@ export class MStageElement extends GemElement {
 
   hostRomBuffer?: ArrayBuffer;
   #loadRom = async () => {
+    this.#inputCapture.clear();
     this.#gameInstance = undefined;
     this.hostRomBuffer = undefined;
     const controller = new AbortController();
