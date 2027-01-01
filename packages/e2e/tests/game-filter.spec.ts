@@ -34,6 +34,20 @@ async function mockCatalog(page: Page) {
   );
 }
 
+async function enableViewTransitions(page: Page) {
+  // Guest mode disables the setting. Enable it on the real app outlet and count actual browser transitions.
+  await page.locator('app-root gemkit-outlet').evaluate((el) => el.setAttribute('transition', ''));
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    root.dataset.viewTransitions = '0';
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (...args) => {
+      root.dataset.viewTransitions = String(Number(root.dataset.viewTransitions) + 1);
+      return start(...args);
+    };
+  });
+}
+
 test('keeps the game filter and filtered results in view', async ({ page }) => {
   await mockCatalog(page);
   await page.goto('/en/games', { waitUntil: 'domcontentloaded' });
@@ -41,6 +55,7 @@ test('keeps the game filter and filtered results in view', async ({ page }) => {
   const heading = all.locator('.heading');
   const kind = heading.locator('dy-select').first();
   await expect(all.locator('m-game-item').first()).toBeVisible();
+  await enableViewTransitions(page);
 
   // Start with the filter controls visible, but not at the page top.
   await heading.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -54,6 +69,7 @@ test('keeps the game filter and filtered results in view', async ({ page }) => {
       () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
     );
     await expect.poll(async () => Math.abs(initialTop - (await top()))).toBeLessThan(3);
+    await expect(page.locator('html')).toHaveAttribute('data-view-transitions', '0');
   };
 
   await kind.click();
@@ -62,6 +78,8 @@ test('keeps the game filter and filtered results in view', async ({ page }) => {
   await expect(kind).toHaveJSProperty('value', ['ACT']);
   await expectFilterPosition();
   await expect(all.locator('m-game-item .title').first()).toHaveText('Game 1');
+  await expect(kind).toHaveJSProperty('active', true);
+  await expect(page.locator('body > dy-options')).toBeVisible();
   await page.keyboard.press('Escape');
 
   const players = heading.locator('dy-select').last();
@@ -110,13 +128,14 @@ test('keeps the mobile filter in view', async ({ page }) => {
 });
 
 // Direct history navigation also exercises GemKit, independently of the filter controls.
-test('restores separate query history entries and resets on a different path', async ({ page }) => {
+test('preserves query replacements, resets pushed entries, and restores history traversal', async ({ page }) => {
   await mockCatalog(page);
   await page.goto('/en/games', { waitUntil: 'domcontentloaded' });
   const all = page.locator('m-game-list[all]');
   const kind = all.locator('.heading dy-select').first();
   const scroll = page.locator('app-root > .app > .content');
   await expect(all.locator('m-game-item').first()).toBeVisible();
+  await enableViewTransitions(page);
 
   const scrollTo = (top: number) => scroll.evaluate((el, top) => el.scrollTo({ top, behavior: 'instant' }), top);
   const expectScroll = (top: number) =>
@@ -124,20 +143,27 @@ test('restores separate query history entries and resets on a different path', a
 
   await scrollTo(120);
   await expectScroll(120);
-  await page.evaluate(() => history.pushState({}, '', '/games?game_kind=ACT'));
+  await page.evaluate(() => history.replaceState({}, '', '/games?game_kind=ACT'));
   await expect(kind).toHaveJSProperty('value', ['ACT']);
   await expectScroll(120);
+
+  await page.evaluate(() => history.pushState({}, '', '/games?game_kind=FTG'));
+  await expect(kind).toHaveJSProperty('value', ['FTG']);
+  await expectScroll(0);
 
   await scrollTo(240);
   await expectScroll(240);
   await page.goBack();
-  await expect(kind).toHaveJSProperty('value', []);
+  await expect(kind).toHaveJSProperty('value', ['ACT']);
   await expectScroll(120);
   await page.goForward();
-  await expect(kind).toHaveJSProperty('value', ['ACT']);
+  await expect(kind).toHaveJSProperty('value', ['FTG']);
   await expectScroll(240);
+  await expect(page.locator('html')).toHaveAttribute('data-view-transitions', '0');
 
-  await page.evaluate(() => history.pushState({}, '', '/game/1'));
+  // Replacing a different page should still reset scroll and run its view transition.
+  await page.evaluate(() => history.replaceState({}, '', '/game/1'));
   await expect(page.locator('p-game')).toBeVisible();
   await expectScroll(0);
+  await expect(page.locator('html')).toHaveAttribute('data-view-transitions', '1');
 });

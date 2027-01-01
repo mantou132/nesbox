@@ -1,15 +1,95 @@
 diff --git a/node_modules/@mantou/gemkit/src/navigation.ts b/node_modules/@mantou/gemkit/src/navigation.ts
 --- a/node_modules/@mantou/gemkit/src/navigation.ts
 +++ b/node_modules/@mantou/gemkit/src/navigation.ts
-@@ -522,10 +522,14 @@
+@@ -140,6 +140,8 @@
+ 
+ type ElementModule = { default: CustomElementConstructor };
+ 
++type NavigationType = 'push' | 'replace' | 'traverse';
++
+ let i18n: RouteI18n<any> | undefined;
+ const siteUrl = process.env.GEMKIT_SITE;
+ let localizedPath: (lang: string, path: string) => string;
+@@ -249,6 +251,7 @@
+   routes: MatchedRoute[];
+   /** History, cached data, and scroll position restoration used at navigation start */
+   key: string;
++  type: NavigationType;
+   /** Refresh layout data after form submissions and `invalidate()`. */
+   invalidate?: boolean;
+   keepScroll?: boolean;
+@@ -466,21 +469,21 @@
+  * Commit and wait for all levels to render. Preserve existing content if a newer navigation has started.
+  * When using view transitions, the entire commit occurs in a single transition: the old view is the complete original page, and the new view is rendered at all layers.
+  */
+-async function render(nav: Navigation, routes: RouteResult[]) {
++async function render(nav: Navigation, routes: RouteResult[], queryOnly: boolean) {
+   const apply = async () => {
+     if (navigation.current !== nav) return;
+     commit(nav, routes);
+     // Outlets and layouts render in microtasks scheduled during the commit. New elements render synchronously.
+     await Promise.resolve();
+   };
+-  if (!isServer && useTransition(routes)) await document.startViewTransition(apply).updateCallbackDone;
++  if (!isServer && !queryOnly && useTransition(routes)) await document.startViewTransition(apply).updateCallbackDone;
+   else await apply();
+ }
+ 
+ // Store the page scroll position when leaving a history record, where the key is the history record's key.
+ const scrollPositions = new Map<string, number>();
+-// Navigated to a new history entry, rather than forward or backward.
+-let pushed = false;
++// Navigation type of the current history record.
++let navigationType: NavigationType = 'traverse';
+ // Already handled scroll history. Maintains scroll position when re-rendering the same history entry.
+ let scrolledKey: string | undefined;
+ 
+@@ -492,27 +495,29 @@
+   }
+ }
+ 
+-function rememberScrollPosition() {
+-  // Browser history is updated on forward and backward navigation, but Gem's history has not changed.
+-  pushed = globalThis.history.state?.$key === history.currentKey;
++function rememberScrollPosition(event: Event) {
++  // Older Gem versions do not report the navigation type. Preserve their push/traverse behavior.
++  navigationType =
++    (event as CustomEvent<NavigationType | null>).detail ||
++    (globalThis.history.state?.$key === history.currentKey ? 'push' : 'traverse');
+   const container = getPageScrollContainer();
+   if (container) scrollPositions.set(history.currentKey, container.scrollTop);
+ }
+ 
+ /** Restore scroll position after page render, scroll to top when navigating to new history entry */
+-async function restoreScrollPosition({ key }: Navigation) {
++async function restoreScrollPosition({ key, type }: Navigation) {
+   const container = getPageScrollContainer();
+   if (!container || key === scrolledKey) return;
+   scrolledKey = key;
+   const scrollTop = scrollPositions.get(key);
+-  if (!pushed && scrollTop !== undefined) {
++  if (type === 'traverse' && scrollTop !== undefined) {
+     // Wait for server-only elements to expand the page
+     await waitServerElements();
+     if (key === history.currentKey) container.scroll({ top: scrollTop, left: 0, behavior: 'instant' });
+     return;
+   }
+   // Go forward, backward, or when page loads with unknown position (e.g., after refresh), restore browser's scroll position. Browser restores only the document's scroll position.
+-  if (!pushed && container === document.scrollingElement) return;
++  if (type === 'traverse' && container === document.scrollingElement) return;
+   if (!history.getParams().hash) container.scroll({ top: 0, left: 0, behavior: 'instant' });
+ }
+ 
+@@ -522,10 +527,14 @@
    try {
      const routes = await settleHeads(await loadRoutes(nav));
      if (!isCurrent()) return;
-+    // A new query on the displayed page (e.g., filtering a list) should not reset its scroll.
-+    // History traversal still restores the position saved for the target entry.
-+    const keepScroll =
-+      nav.keepScroll || (pushed && nav.path === committed.path && String(nav.query) !== String(routeStore.query));
-     await render(nav, routes);
+-    await render(nav, routes);
++    // Query updates do not need a page transition, which could obscure open menus.
++    const queryOnly = nav.path === committed.path && String(nav.query) !== String(routeStore.query);
++    // Replacing a query (e.g., filtering) preserves scroll, while pushing a new entry resets it.
++    const keepScroll = nav.keepScroll || (nav.type === 'replace' && queryOnly);
++    await render(nav, routes, queryOnly);
      if (!isCurrent()) return;
      if (!isServer) {
 -      if (nav.keepScroll) scrolledKey = nav.key;
@@ -17,3 +97,20 @@ diff --git a/node_modules/@mantou/gemkit/src/navigation.ts b/node_modules/@manto
        else restoreScrollPosition(nav);
        navigationStore({ pending: false });
      }
+@@ -549,7 +558,15 @@
+   const matched = matchRoutes(path);
+   const errorIndex = matched.findIndex(({ info }) => info.tag === options.error?.tag);
+   const routes = errorIndex === -1 ? matched : matched.slice(0, errorIndex + 1);
+-  const nav: Navigation = { path, query, routes, key: history.currentKey, ...options, done: Promise.withResolvers() };
++  const nav: Navigation = {
++    path,
++    query,
++    routes,
++    key: history.currentKey,
++    type: navigationType,
++    ...options,
++    done: Promise.withResolvers(),
++  };
+   // Ignore errors when nothing is awaiting the navigation, such as clicking a link when no error page exists.
+   nav.done.promise.catch(() => {});
+   const prev = navigation.current;
