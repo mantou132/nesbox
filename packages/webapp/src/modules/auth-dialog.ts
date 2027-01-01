@@ -44,28 +44,30 @@ const style = css`
     justify-content: center;
     align-items: flex-start;
     padding: 2em;
-    background: ${theme.hoverBackgroundColor} url(${bgUrl}) center / cover no-repeat;
+    background:
+      linear-gradient(90deg, #0008, #0002),
+      ${theme.hoverBackgroundColor} url(${bgUrl}) center / cover no-repeat;
   }
   .slogan {
     margin: 0 0 0.25em;
-    padding-inline: 0.2em;
-    font-size: min(2.6em, 7vw);
-    color: ${theme.highlightColor};
-    background: ${theme.backgroundColor};
+    font-family: "Common Pixel", monospace;
+    font-size: min(2.8em, 7vw);
+    font-weight: normal;
+    color: white;
+    text-shadow: 0 2px 0 #0004;
   }
   .line {
-    margin: 0 0 4px;
-    padding-inline: 0.2em;
-    font-style: italic;
+    margin: 0;
     line-height: 1.5;
-    color: ${theme.highlightColor};
-    background: ${theme.backgroundColor};
+    font-weight: 500;
+    color: white;
   }
   .credit {
     position: absolute;
     inset: auto auto 1em 1em;
     padding-inline: 0.25em;
-    background: ${theme.backgroundColor};
+    background: #0008;
+    color: white;
     font-size: 0.75em;
   }
   .content {
@@ -87,22 +89,21 @@ const style = css`
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 0.75em;
+    gap: 1em;
+  }
+  dy-form.form:not([inline]) > dy-form-item {
+    margin-block-end: 0;
   }
   .description {
     color: ${theme.describeColor};
     line-height: 1.5;
     margin: 0 0 1em;
   }
-  .switch {
-    align-self: flex-start;
-    margin-block: 1em 0;
-  }
   .actions {
     display: flex;
     justify-content: flex-end;
     gap: 0.75em;
-    margin-block-start: 1.5em;
+    margin-block-start: 1.25em;
   }
   @media (max-width: 45em) {
     dy-modal::part(dialog) {
@@ -267,10 +268,7 @@ export class MAuthDialogElement extends GemElement {
       <div class="panel">
         <div class="art">
           <div class="slogan">${i18n.get('global.slogan')}</div>
-          ${i18n
-            .get('global.sloganDesc')
-            .split('\n')
-            .map((line) => html`<p class="line">${line}</p>`)}
+          <p class="line">${i18n.get('global.sloganDesc')}</p>
           <div class="credit">
             <dy-link @click=${() => open('https://dribbble.com/shots/10244007-Old-tech-devices-2')}>@Tanner Wayment</dy-link>
           </div>
@@ -282,9 +280,6 @@ export class MAuthDialogElement extends GemElement {
           <dy-form ${this.#formRef} class="form" @change=${({ detail }: CustomEvent) => this.#state(detail)} @keydown=${this.#onKeyDown}>
             <dy-form-item name="username" required .label=${i18n.get('placeholder.username')} .value=${this.#state.username}></dy-form-item>
             <dy-form-item name="password" type="password" required .label=${i18n.get('placeholder.password')} .value=${this.#state.password}></dy-form-item>
-            <dy-action-text class="switch" data-cy="auth-switch" ?disabled=${this.#state.loading} @click=${this.#switch}>
-              ${i18n.get(this.#register ? 'page.login.goLogin' : 'page.login.goRegister')}
-            </dy-action-text>
           </dy-form>
           <div class="actions">
             <dy-button color="cancel" data-cy="auth-close" ?disabled=${this.#state.loading} @click=${this.#close}>${i18n.get('global.close')}</dy-button>

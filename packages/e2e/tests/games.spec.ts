@@ -2,16 +2,16 @@ import { expect, type Page } from '@playwright/test';
 
 import { guardLocalGuest, openAuth, register, signIn, test } from './player';
 
-test('switches between login and registration without navigating', async ({ page }) => {
+test('opens login and registration separately without navigating', async ({ page }) => {
   await guardLocalGuest(page);
   await page.goto('/games', { waitUntil: 'domcontentloaded' });
   await openAuth(page, 'login');
-  const link = page.getByTestId('auth-switch');
-  await link.click();
-  await expect(page.getByTestId('submit')).toContainText(/Create account|创建账号|建立帳號|アカウントを作成/);
-  await expect(page).toHaveURL(/\/games$/);
-  await link.click();
   await expect(page.getByTestId('submit')).toContainText(/Login|登录|登錄|登入|ログイン/);
+  await expect(page).toHaveURL(/\/games$/);
+  await page.getByTestId('auth-close').click();
+  await expect(page.getByTestId('auth-dialog')).toBeHidden();
+  await openAuth(page, 'register');
+  await expect(page.getByTestId('submit')).toContainText(/Create account|创建账号|建立帳號|アカウントを作成/);
   await expect(page).toHaveURL(/\/games$/);
 });
 

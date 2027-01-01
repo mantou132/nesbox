@@ -9,7 +9,7 @@ export async function openAuth(page: Page, mode: 'login' | 'register') {
   await page.locator('m-nav m-avatar').click();
   const label =
     mode === 'register' ? /Create account|创建账号|建立帳號|アカウントを作成/ : /^(Login|登录|登錄|登入|ログイン)$/;
-  await page.locator('dy-contextmenu [role=option]').filter({ hasText: label }).click();
+  await page.getByRole('option', { name: label }).click();
   await expect(page.getByTestId('auth-dialog')).toHaveAttribute('open');
 }
 
@@ -17,7 +17,7 @@ async function submitAuth(page: Page, player: ReturnType<typeof account>) {
   await page.locator('input[name=username]').fill(player.username);
   await page.locator('input[name=password]').fill(player.password);
   await page.getByTestId('submit').click();
-  await expect(page.getByTestId('auth-dialog')).not.toHaveAttribute('open');
+  await expect(page.getByTestId('auth-dialog')).toBeHidden();
   await expect(page).toHaveURL(/\/games$/);
   await expect(page.locator('m-nav m-avatar')).toBeVisible();
 }
