@@ -13,38 +13,67 @@ import { theme } from 'src/theme';
 import { changeQuery } from 'src/utils/common';
 
 const style = css`
+  :scope {
+    display: block;
+    min-width: 0;
+  }
   :scope[all] {
     min-height: 100vh;
   }
-  dy-heading {
+  .heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-block-end: 1rem;
+  }
+  .heading dy-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-shrink: 0;
+    font-size: clamp(1.15rem, 2vw, 1.5rem);
+    line-height: 1.3;
     margin-block: 0;
+  }
+  .heading dy-heading::before {
+    content: '';
+    display: block;
+    height: 0.95em;
+    width: 3px;
+    border-radius: 1px;
+    background: ${theme.primaryColor};
   }
   dy-select,
   dy-picker {
     width: 8em;
     padding-block: 0;
-    border: none;
-    background-color: ${theme.hoverBackgroundColor};
-  }
-  dy-divider {
-    margin-block-start: calc(${theme.gridGutter} / 2);
-    margin-block-end: ${theme.gridGutter};
-  }
-  .heading {
-    display: flex;
-    align-items: center;
-    gap: 1em;
+    border: 1px solid ${theme.borderColor};
+    border-radius: ${theme.smallRound};
+    background-color: ${theme.lightBackgroundColor};
   }
   .list::part(list) {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12em, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
     grid-template-rows: max-content;
-    grid-gap: 2rem;
+    grid-gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  }
+  :scope:is([recent], [new]) .list::part(list) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  @media (max-width: 979px) {
+    :scope:is([recent], [new]) .list::part(list) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
   @media ${mediaQuery.PHONE} {
-    .list::part(list) {
-      grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
-      grid-gap: ${theme.gridGutter};
+    .heading {
+      margin-block-end: 0.75rem;
+    }
+    :scope .list::part(list),
+    :scope:is([recent], [new]) .list::part(list) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-gap: 0.75rem;
     }
   }
 `;
@@ -178,14 +207,12 @@ export class MGameListElement extends GemElement {
             <div class="heading">
               <dy-heading lv="3">${i18n.get('page.games.recent')}</dy-heading>
             </div>
-            <dy-divider></dy-divider>
           `
           : this.new
             ? html`
             <div class="heading">
               <dy-heading lv="3">${i18n.get('page.games.new')}</dy-heading>
             </div>
-            <dy-divider></dy-divider>
           `
             : this.favorite
               ? ''
@@ -246,7 +273,6 @@ export class MGameListElement extends GemElement {
                   `
               }
             </div>
-            <dy-divider></dy-divider>
           `
       }
       <dy-list

@@ -34,46 +34,67 @@ const style = css`
     z-index: 1;
     display: flex;
     view-transition-name: ${viewTransitionName.HEADER};
-    box-shadow: ${theme.titleBarColor} 0px 1px 0px;
-    --height: 3em;
+    border-block-end: 1px solid ${theme.separatorColor};
+    --height: 2.75rem;
     background-color: ${elementTheme.backgroundColor};
     background-image: ${elementTheme.backgroundImg};
   }
   .nav {
-    width: 100%;
+    width: min(100%, 90rem);
     box-sizing: border-box;
-    padding: 0.5em ${theme.gridGutter};
-    margin: auto;
+    padding: 0.65rem ${theme.gridGutter};
+    margin-inline: auto;
     display: flex;
     align-items: center;
-    gap: 1em;
+    gap: clamp(0.35rem, 1.2vw, 1rem);
   }
-  .link {
-    line-height: 1.5;
-    text-transform: uppercase;
-    font-size: 1.125em;
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding-inline-end: 0.65rem;
+    flex-shrink: 0;
+    color: ${theme.highlightColor};
+    font-family: "Common Pixel", ${theme.font};
+    font-size: 1.2rem;
+    letter-spacing: 0.025em;
     white-space: nowrap;
   }
-  .link::after {
-    content: '';
-    display: block;
-    background: transparent;
-    height: 3px;
-    width: 80%;
-    margin: auto;
-    border-radius: ${theme.normalRound};
+  .brand img {
+    width: 1.8rem;
+    height: 1.8rem;
+    image-rendering: pixelated;
   }
-  .link:state(match)::after {
-    background: currentColor;
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.4rem;
+    padding-inline: 0.7rem;
+    color: ${theme.describeColor};
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    border-radius: ${theme.normalRound};
+    transition: color 0.15s, background-color 0.15s;
+  }
+  .link:hover {
+    color: ${theme.highlightColor};
+    background: ${theme.hoverBackgroundColor};
+  }
+  .link:state(match) {
+    background: color-mix(in srgb, ${theme.primaryColor} 13%, transparent);
+    color: ${theme.primaryColor};
   }
   .title {
-    font-size: 1.5em;
+    font-size: 1.4rem;
     text-overflow: ellipsis;
     overflow: hidden;
     white-space: nowrap;
   }
   .space {
     flex-grow: 1;
+    min-width: 0;
     align-self: stretch;
     height: var(--height);
   }
@@ -83,29 +104,45 @@ const style = css`
     box-sizing: border-box;
     border-radius: ${theme.normalRound};
   }
+  .icon.avatar {
+    height: var(--height);
+    min-height: 0;
+  }
   dy-use.icon {
-    padding: 0.5em;
+    padding: 0.55rem;
   }
   dy-use.icon:hover {
     background-color: ${theme.hoverBackgroundColor};
+    color: ${theme.primaryColor};
+  }
+  @media (max-width: 800px) {
+    .brand span {
+      display: none;
+    }
+    .brand {
+      padding-inline-end: 0;
+    }
   }
   @media ${mediaQuery.PHONE} {
     :scope {
-      --height: 2.5em;
+      --height: 2.5rem;
     }
     .nav {
-      gap: 0.5em;
-      padding: 0.5em 0.75em;
+      gap: 0.45rem;
+      padding: 0.45rem 0.75rem;
     }
-    .icon {
-      border-radius: 100%;
-    }
+    .brand,
     .link:not(:state(match)),
-    .link:state(match)::after,
     .play,
     .group,
     .avatar {
       display: none;
+    }
+    .link:state(match) {
+      background: transparent;
+      color: ${theme.highlightColor};
+      font-size: 1.05rem;
+      padding: 0;
     }
   }
 `;
@@ -285,7 +322,10 @@ export class MNavElement extends GemElement {
               ? this.#renderRoomTitle()
               : mediaQuery.isPhone
                 ? this.#renderNavMenu()
-                : this.#renderLinks()
+                : html`
+                  <div class="brand"><img src="/logo-32.png" alt="" /><span>NESBox</span></div>
+                  ${this.#renderLinks()}
+                `
         }
         <span class="space" @dblclick=${this.#goTop}></span>
         ${
