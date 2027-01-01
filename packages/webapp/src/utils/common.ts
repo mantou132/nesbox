@@ -105,9 +105,7 @@ export function changeQuery(
   } else {
     query.set(key, String(value));
   }
-  if (String(query) === String(p.query)) return false;
   history.replace({ ...p, query });
-  return true;
 }
 
 const formatTrafficString = (v: number) => {

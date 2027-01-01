@@ -108,3 +108,36 @@ test('keeps the mobile filter in view', async ({ page }) => {
   await expect.poll(async () => Math.abs(initialTop - (await top()))).toBeLessThan(3);
   await expect(all.locator('m-game-item .title').first()).toHaveText('Game 1');
 });
+
+// Direct history navigation also exercises GemKit, independently of the filter controls.
+test('restores separate query history entries and resets on a different path', async ({ page }) => {
+  await mockCatalog(page);
+  await page.goto('/en/games', { waitUntil: 'domcontentloaded' });
+  const all = page.locator('m-game-list[all]');
+  const kind = all.locator('.heading dy-select').first();
+  const scroll = page.locator('app-root > .app > .content');
+  await expect(all.locator('m-game-item').first()).toBeVisible();
+
+  const scrollTo = (top: number) => scroll.evaluate((el, top) => el.scrollTo({ top, behavior: 'instant' }), top);
+  const expectScroll = (top: number) =>
+    expect.poll(async () => Math.abs((await scroll.evaluate((el) => el.scrollTop)) - top)).toBeLessThan(3);
+
+  await scrollTo(120);
+  await expectScroll(120);
+  await page.evaluate(() => history.pushState({}, '', '/games?game_kind=ACT'));
+  await expect(kind).toHaveJSProperty('value', ['ACT']);
+  await expectScroll(120);
+
+  await scrollTo(240);
+  await expectScroll(240);
+  await page.goBack();
+  await expect(kind).toHaveJSProperty('value', []);
+  await expectScroll(120);
+  await page.goForward();
+  await expect(kind).toHaveJSProperty('value', ['ACT']);
+  await expectScroll(240);
+
+  await page.evaluate(() => history.pushState({}, '', '/game/1'));
+  await expect(page.locator('p-game')).toBeVisible();
+  await expectScroll(0);
+});
