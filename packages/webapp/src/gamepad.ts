@@ -1,5 +1,6 @@
 import { Button, Player } from '@mantou/nes';
 import { Toast } from 'duoyun-ui/elements/toast';
+import { isInputElement } from 'duoyun-ui/lib/element';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
 import { isNotNullish } from 'duoyun-ui/lib/types';
 import { dispatchGlobalEvent, globalEvents } from 'src/constants';
@@ -131,22 +132,39 @@ export const startKeyboardSimulation = () => {
     6: GamepadBtnIndex.FrontLeftBottom,
     7: GamepadBtnIndex.FrontRightBottom,
   });
-  addEventListener(
-    'keydown',
-    hotkeys(
-      map.reduce(
-        (p, [key, btn]) => Object.assign(p, { [key]: () => dispatchPressEvent(btn) }),
-        {} as Record<string, () => void>,
-      ),
+  // Text inputs must receive letters normally, even if they also map to a
+  // simulated gamepad button. Still release keys pressed before focus changed.
+  const held = new Set<string>();
+  const press = hotkeys(
+    map.reduce(
+      (p, [key, btn]) =>
+        Object.assign(p, {
+          [key]: () => {
+            held.add(key);
+            dispatchPressEvent(btn);
+          },
+        }),
+      {} as Record<string, () => void>,
     ),
   );
+  addEventListener('keydown', (event) => {
+    const target = event.composedPath()[0];
+    if (target instanceof HTMLElement && isInputElement(target)) return;
+    press(event);
+  });
   addEventListener(
     'keyup',
     hotkeys(
       map.reduce(
-        (p, [key, btn]) => Object.assign(p, { [key]: () => dispatchReleaseEvent(btn) }),
+        (p, [key, btn]) =>
+          Object.assign(p, {
+            [key]: () => {
+              if (held.delete(key)) dispatchReleaseEvent(btn);
+            },
+          }),
         {} as Record<string, () => void>,
       ),
+      { preventDefault: false },
     ),
   );
 };

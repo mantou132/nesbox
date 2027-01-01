@@ -226,7 +226,10 @@ test('MT gamepad opens the full-screen account dialog and switches modes without
   await press(8); // Select
   await expect(modal.getByTestId('auth-title')).toHaveText(/^(Login|登录|登錄|登入|ログイン)$/);
   await press(0); // A focuses the first empty input
-  await expect(page.locator('input[name=username]')).toBeFocused();
+  const username = page.locator('input[name=username]');
+  await expect(username).toBeFocused();
+  await username.press('a');
+  await expect(username).toHaveValue('a');
   await press(2); // B
   await expect(modal).toBeHidden();
   await expect(page).toHaveURL(url);
