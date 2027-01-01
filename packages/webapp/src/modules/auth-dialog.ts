@@ -83,8 +83,9 @@ export class MAuthDialogElement extends GemElement {
 
   render = () => html`
     <dy-modal
+      v-if=${!!configure.authMode}
       data-cy="auth-dialog"
-      .open=${!!configure.authMode}
+      open
       .header=${this.#title}
       .maskClosable=${!this.#state.loading}
       .disableDefaultOKBtn=${true}

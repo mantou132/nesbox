@@ -70,7 +70,7 @@ async function openAuth(page: Page, mode: 'login' | 'register') {
   await page.locator('m-nav m-avatar').click();
   const label =
     mode === 'register' ? /Create account|创建账号|建立帳號|アカウントを作成/ : /^(Login|登录|登錄|登入|ログイン)$/;
-  await page.locator('dy-contextmenu [role=option]').filter({ hasText: label }).click();
+  await page.getByRole('option', { name: label }).click();
   await expect(page.getByTestId('auth-dialog')).toHaveAttribute('open');
 }
 
@@ -78,7 +78,7 @@ async function submitAuth(page: Page) {
   await page.locator('input[name=username]').fill(account.username);
   await page.locator('input[name=password]').fill('fixture-password');
   await page.getByTestId('submit').click();
-  await expect(page.getByTestId('auth-dialog')).not.toHaveAttribute('open');
+  await expect(page.getByTestId('auth-dialog')).toBeHidden();
 }
 
 test('a signed-out user joins a shared room immediately as a guest', async ({ page }) => {
@@ -139,4 +139,19 @@ test('an expired registered session joins a shared room as a guest', async ({ pa
   await expect(page).toHaveURL(/\/room\/42(?:\?|$)/);
   expect(joins).toEqual([42, 42]);
   expect(guestSessions()).toBe(2);
+});
+
+test('guest account dialog opens from the phone sidebar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockInvite(page);
+  await page.goto('/en/games');
+  await page.locator('m-nav dy-use').first().click();
+  await page
+    .locator('m-side-nav dy-action-text')
+    .filter({
+      hasText: /Create account|创建账号|建立帳號|アカウントを作成/,
+    })
+    .click();
+  await expect(page.getByTestId('auth-dialog')).toBeVisible();
+  await expect(page.locator('m-side-nav')).not.toHaveAttribute('open');
 });

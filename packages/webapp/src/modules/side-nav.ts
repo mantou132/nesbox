@@ -46,6 +46,9 @@ const style = css`
 export class MSideNavElement extends GemElement {
   @boolattribute open: boolean;
 
+  // Keep the gesture element from capturing pointer events on account actions.
+  #stopPointerCapture = (event: PointerEvent) => event.stopPropagation();
+
   #onSwipe = ({ detail }: CustomEvent<SwipeEventDetail>) => {
     if (detail.direction === 'right') {
       toggleSideNavState(true);
@@ -74,16 +77,16 @@ export class MSideNavElement extends GemElement {
         <span style="flex-grow: 1"></span>
         <dy-space v-if=${!!configure.profile?.guest}>
           <dy-avatar size="small" src=${getAvatar(configure.user?.username)}></dy-avatar>
-          <dy-action-text @click=${openRegister}>${i18n.get('menu.account.upgrade')}</dy-action-text>
+          <dy-action-text @pointerdown=${this.#stopPointerCapture} @click=${openRegister}>${i18n.get('menu.account.upgrade')}</dy-action-text>
         </dy-space>
-        <dy-action-text v-if=${!!configure.profile?.guest} @click=${openLogin}>${i18n.get('menu.account.login')}</dy-action-text>
-        <dy-space v-if=${!!configure.user && !configure.profile?.guest} @click=${logout}>
+        <dy-action-text v-if=${!!configure.profile?.guest} @pointerdown=${this.#stopPointerCapture} @click=${openLogin}>${i18n.get('menu.account.login')}</dy-action-text>
+        <dy-space v-if=${!!configure.user && !configure.profile?.guest} @pointerdown=${this.#stopPointerCapture} @click=${logout}>
           <dy-avatar size="small" src=${getAvatar(configure.user?.username)}></dy-avatar>
           <dy-action-text color=${theme.negativeColor}>
             ${i18n.get('menu.account.logout', configure.user?.username || '')}
           </dy-action-text>
         </dy-space>
-        <dy-action-text v-if=${!configure.user} @click=${openLogin}>${i18n.get('menu.account.login')}</dy-action-text>
+        <dy-action-text v-if=${!configure.user} @pointerdown=${this.#stopPointerCapture} @click=${openLogin}>${i18n.get('menu.account.login')}</dy-action-text>
       </dy-gesture>
       <dy-gesture @swipe=${this.#onSwipe} @click=${() => toggleSideNavState(false)} style="flex-grow: 1;"></dy-gesture>
     `;
