@@ -60,7 +60,9 @@ pub async fn graphql(
     let ctx = Context { user_id };
     let res = data.execute(&schema, &ctx).await;
     if res.is_ok() {
-        HttpResponse::Ok().json(res)
+        HttpResponse::Ok()
+            .insert_header(("Cache-Control", "no-store"))
+            .json(res)
     } else {
         HttpResponse::BadRequest().json(res)
     }

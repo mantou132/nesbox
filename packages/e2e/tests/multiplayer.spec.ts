@@ -1,4 +1,6 @@
-import { expect, type Page } from '@playwright/test';
+import { setTimeout as delay } from 'node:timers/promises';
+
+import { expect, type Page, type Request } from '@playwright/test';
 import JSZip from 'jszip';
 
 import { confirmUsername, register, test } from './player';
@@ -90,9 +92,67 @@ async function inviteGuest(host: Page, guest: Page, username: string) {
   await expect.poll(() => new URL(guest.url()).pathname).toBe(new URL(host.url()).pathname);
 }
 
+async function reorderNetplaySignals(page: Page, description: 'offer' | 'answer', relay: boolean) {
+  const url = '**/graphql?operationName=sendSignal';
+  const readSignal = (req: Request) => JSON.parse(req.postDataJSON().variables.input.json);
+  const firstIce = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('operationName=sendSignal') &&
+      response.ok() &&
+      readSignal(response.request()).type === 'new-ice-candidate',
+  );
+  const descriptions: Request[] = [];
+  let turnRequests = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('operationName=getTurnIceServers')) turnRequests++;
+  });
+  await page.route(url, async (route) => {
+    const signal = readSignal(route.request());
+    if (signal.type === description) {
+      descriptions.push(route.request());
+      // In relay-only mode the initial direct attempt has no candidates.
+      if (descriptions.length === (relay ? 2 : 1)) {
+        await firstIce;
+        if (description === 'answer') await delay(3000);
+      }
+    }
+    await route.continue();
+  });
+  return {
+    firstIce,
+    descriptions,
+    checkAttempts(reconnected = false) {
+      const expected = relay ? [false, true] : [false];
+      if (reconnected) expected.push(relay);
+      expect(descriptions.map((req) => readSignal(req).attempt.useTurn)).toEqual(expected);
+      expect(turnRequests).toBe(relay ? 1 : 0);
+    },
+  };
+}
+
 test('invites a second player from favorites and synchronizes the room', async ({ page: host, browser }) => {
   const guest = await browser.newPage();
   test.setTimeout(60000);
+  const relay = process.env.E2E_TURN_RELAY === '1';
+  for (const page of [host, guest]) {
+    await page.addInitScript((forceRelay) => {
+      if (forceRelay) {
+        window.RTCPeerConnection = class extends RTCPeerConnection {
+          constructor(config?: RTCConfiguration) {
+            super({ ...config, iceTransportPolicy: 'relay' });
+          }
+        };
+      }
+      const add = RTCPeerConnection.prototype.addIceCandidate;
+      RTCPeerConnection.prototype.addIceCandidate = async function (candidate) {
+        await add.call(this, candidate);
+        if (candidate?.candidate) {
+          const ice: string[] = JSON.parse(sessionStorage.getItem('added-ice') || '[]');
+          sessionStorage.setItem('added-ice', JSON.stringify([...ice, candidate.candidate]));
+        }
+      };
+    }, relay);
+  }
   await guest.addInitScript(() => {
     // Observe real channels so even an immediate reconnect can be verified.
     const create = RTCPeerConnection.prototype.createDataChannel;
@@ -126,12 +186,22 @@ test('invites a second player from favorites and synchronizes the room', async (
   await game.getByTestId('start').click();
   await expect(host).toHaveURL(/\/room\/\d+/);
   await skipTour(host);
+  const guestSignals = await reorderNetplaySignals(guest, 'offer', relay);
+  const hostSignals = await reorderNetplaySignals(host, 'answer', relay);
   await inviteGuest(host, guest, recipient.username);
   await skipTour(guest);
-  await expect(host.locator('m-room-player-list')).toContainText(recipient.username);
+  await expect(host.locator('m-room-player-list')).toContainText(recipient.username, { timeout: 20000 });
   await expect(host.locator('nesbox-canvas')).toHaveAttribute('width', '64');
   await expectFrame(host, 0, 0);
   await expectFrame(guest, 0, 0);
+  for (const [receiver, signals] of [
+    [host, guestSignals],
+    [guest, hostSignals],
+  ] as const) {
+    const candidate = JSON.parse((await signals.firstIce).request().postDataJSON().variables.input.json).data.candidate;
+    await expect.poll(() => receiver.evaluate(() => sessionStorage.getItem('added-ice'))).toContain(candidate);
+    signals.checkAttempts();
+  }
   await host.keyboard.down('k');
   await expectFrame(host, 255, 0);
   await expectFrame(guest, 255, 0);
@@ -145,6 +215,8 @@ test('invites a second player from favorites and synchronizes the room', async (
       }),
   );
   await expect(host.locator('m-room-player-list')).toContainText(recipient.username);
+  // Deliver a duplicate of the original offer after the new channel is open.
+  expect((await guest.request.fetch(guestSignals.descriptions[0])).ok()).toBe(true);
   await guest.keyboard.down('k');
   await expectFrame(host, 0, 255);
   await expectFrame(guest, 0, 255);
@@ -161,7 +233,7 @@ test('invites a second player from favorites and synchronizes the room', async (
     const report = await guest.evaluate(() => JSON.parse(sessionStorage.getItem('diagnostics')!));
     expect(report.samples).toContainEqual(
       expect.objectContaining({
-        path: 'direct',
+        path: relay ? 'relay' : 'direct',
         pingMs: expect.any(Number),
         hostQueueBytes: expect.any(Number),
         clientQueueBytes: expect.any(Number),
@@ -174,6 +246,8 @@ test('invites a second player from favorites and synchronizes the room', async (
       ),
     ).toBe(true);
   }).toPass({ timeout: 8000, intervals: [1000] });
+  guestSignals.checkAttempts(true);
+  hostSignals.checkAttempts(true);
   await guest.getByTestId('back').click();
   await expect(guest).toHaveURL('/games');
   await expect(host.locator('m-room-player-list')).not.toContainText(recipient.username);

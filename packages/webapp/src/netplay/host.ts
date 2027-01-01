@@ -4,7 +4,7 @@
 
 import { Player } from '@mantou/nes';
 import { configure } from 'src/configure';
-import { globalEvents, RTCTransportType, type SignalDetail, SignalType } from 'src/constants';
+import { globalEvents, type NetplayAttempt, RTCTransportType, type SignalDetail, SignalType } from 'src/constants';
 import { logger } from 'src/logger';
 import {
   type ChannelMessage,
@@ -22,6 +22,8 @@ import { packFrame } from 'src/netplay/frame';
 import { sendSignal } from 'src/services/api';
 
 export class RTCHost extends RTCBasic {
+  #lastOffers = new Map<string, number>();
+
   #setRoles = (userId: number, msg: RoleOffer) => {
     const role: Role = { userId, username: msg.username, nickname: msg.nickname };
     const player = this.getPlayer(userId);
@@ -55,9 +57,11 @@ export class RTCHost extends RTCBasic {
 
   #onDataChannel = (userId: number, conn: RTCPeerConnection, channel: RTCDataChannel) => {
     channel.onopen = () => {
+      if (this.connMap.get(userId)?.conn !== conn) return;
       this.channelMap.set(conn, channel);
 
       channel.onclose = () => {
+        if (this.connMap.get(userId)?.conn !== conn) return;
         const nickname = Object.values(this.roles).find((role) => role?.userId === userId)?.nickname || '';
 
         this.deleteUser(userId);
@@ -70,6 +74,7 @@ export class RTCHost extends RTCBasic {
       };
     };
     channel.onmessage = ({ data }: MessageEvent<string>) => {
+      if (this.connMap.get(userId)?.conn !== conn) return;
       const msg = JSON.parse(data) as ChannelMessage;
       switch (msg.type) {
         case ChannelMessageType.CHAT_TEXT:
@@ -98,22 +103,28 @@ export class RTCHost extends RTCBasic {
     };
   };
 
-  #onOffer = async ({ userId, signal }: SignalDetail) => {
-    const conn = this.createRTCPeerConnection(userId);
+  #onOffer = async (userId: number, offer: RTCSessionDescriptionInit, attempt?: NetplayAttempt) => {
+    // Offers can arrive out of order, even after the previous channel has closed.
+    if (attempt) {
+      const key = `${userId}:${attempt.sessionId}`;
+      if (attempt.sequence <= (this.#lastOffers.get(key) ?? 0)) return;
+      this.#lastOffers.set(key, attempt.sequence);
+      if (this.#lastOffers.size > 128) this.#lastOffers.delete(this.#lastOffers.keys().next().value!);
+    }
+    const peer = this.createPeer(userId, attempt);
+    const { conn, controller } = peer;
     conn.addEventListener('datachannel', ({ channel }) => this.#onDataChannel(userId, conn, channel));
-    conn.addEventListener('icecandidate', (event) => {
-      event.candidate &&
-        sendSignal(userId, {
-          type: SignalType.NEW_ICE_CANDIDATE,
-          data: event.candidate,
-        });
-    });
-    await conn.setRemoteDescription(new RTCSessionDescription(signal.data));
-    await conn.setLocalDescription(await conn.createAnswer());
-    await sendSignal(userId, {
-      type: SignalType.ANSWER,
-      data: conn.localDescription,
-    });
+    try {
+      await Promise.all([this.setRemoteDescription(userId, peer, offer), this.configureTurn(peer)]);
+      if (controller.signal.aborted) return;
+      await conn.setLocalDescription(await conn.createAnswer());
+      if (controller.signal.aborted) return;
+      await sendSignal(userId, { type: SignalType.ANSWER, data: conn.localDescription!, attempt }, controller.signal);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      this.deleteUser(userId);
+      logger.error(error);
+    }
   };
 
   #onSignal = async (event: CustomEvent<SignalDetail>) => {
@@ -121,15 +132,13 @@ export class RTCHost extends RTCBasic {
     try {
       switch (signal.type) {
         case SignalType.OFFER:
-          this.#onOffer(event.detail);
+          await this.#onOffer(userId, signal.data, signal.attempt);
           break;
         case SignalType.NEW_ICE_CANDIDATE:
-          await this.connMap.get(userId)?.addIceCandidate(signal.data);
+          await this.addRemoteIce(userId, signal);
           break;
       }
     } catch (err) {
-      // No remoteDescription.
-      // Set remote answer error
       logger.error(err);
     }
   };
@@ -150,7 +159,8 @@ export class RTCHost extends RTCBasic {
   };
 
   destroy = () => {
-    this.connMap.forEach((_, id) => this.deleteUser(id));
+    this.closeConnections();
+    this.#lastOffers.clear();
     removeEventListener(globalEvents.SIGNAL, this.#onSignal);
   };
 

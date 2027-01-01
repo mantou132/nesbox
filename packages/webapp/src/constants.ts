@@ -79,10 +79,12 @@ export enum SignalType {
   NEW_ICE_CANDIDATE = 'new-ice-candidate',
 }
 
-export type Signal = {
-  type: SignalType;
-  data: any;
-};
+// Older clients send neither the room session ID nor a reconnect sequence.
+export type NetplayAttempt = { sessionId: string; sequence: number; useTurn?: boolean };
+export type Signal = { attempt?: NetplayAttempt } & (
+  | { type: SignalType.OFFER | SignalType.ANSWER; data: RTCSessionDescriptionInit }
+  | { type: SignalType.NEW_ICE_CANDIDATE; data: RTCIceCandidateInit }
+);
 
 export type SignalDetail = {
   userId: number;

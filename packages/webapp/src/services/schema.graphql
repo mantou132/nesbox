@@ -79,6 +79,14 @@ query getAccount {
   }
 }
 
+query getTurnIceServers($roomId: Int!) {
+  turnIceServers(roomId: $roomId) {
+    urls
+    username
+    credential
+  }
+}
+
 mutation enterLobby($input: ScEnterLobbyReq!) {
   enterLobby(input: $input) {
     ...ScLobbyInfoPart

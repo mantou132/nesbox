@@ -30,6 +30,14 @@ start:
 cargo watch -x run
 ```
 
+## Optional Cloudflare TURN for netplay
+
+By default players connect directly over WebRTC with public STUN servers. The NESBox API carries signaling. It never relays game frames, game audio or controls.
+
+To enable a fallback, set both `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` in the **server** environment and restart the API. Use the ID and secret of a [Cloudflare Realtime TURN key](https://developers.cloudflare.com/realtime/turn/generate-credentials/). Keep both out of the web bundle. Leave them unset for direct connections only. Enabling the relay may incur [Cloudflare usage charges](https://developers.cloudflare.com/realtime/turn/faq/).
+
+After a direct connection fails or is still pending five seconds after the answer, the guest requests short-lived credentials through the authenticated `turnIceServers` GraphQL query. Only players in the requested room can get credentials. If available, the peers retry with Cloudflare TURN alongside direct candidates. Credentials last 12 hours and stay in memory for up to one hour for reconnects. If the service is unavailable, direct connections still work.
+
 ## manage games
 
 ### use github issue
