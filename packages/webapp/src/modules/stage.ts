@@ -280,7 +280,7 @@ export class MStageElement extends GemElement {
 
   hostRomBuffer?: ArrayBuffer;
   #loadRom = async () => {
-    this.#agentInput.reset('ROM changed');
+    this.#agentInput.reset('ROM changed', true);
     this.#inputCapture.clear();
     this.#gameInstance = undefined;
     this.hostRomBuffer = undefined;
@@ -457,7 +457,10 @@ export class MStageElement extends GemElement {
   };
 
   #pressButton = (player: Player, button: Button) => {
-    if (player === Player.One) this.#agentInput.manualPress(button);
+    const game = this.#gameInstance;
+    if (game && this.#isHost && player === Player.One) {
+      this.#agentInput.manualPress(button, () => this.#applyHostButton(game, player, button, false));
+    }
     if (button !== Button.PointerPrimary && button !== Button.PointerSecondary) {
       this.playing = true;
     }
@@ -515,9 +518,9 @@ export class MStageElement extends GemElement {
   };
 
   #releaseButton = (player: Player, button: Button) => {
-    if (player === Player.One) this.#agentInput.manualRelease(button);
     if (this.#isHost) {
       this.#applyHostButton(this.#gameInstance, player, button, false);
+      if (player === Player.One) this.#agentInput.manualRelease(button);
     } else {
       this.#rtc?.send(new KeyUpMsg(button));
       const role = this.#rtc?.getPlayer(this.#userId!);

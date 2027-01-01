@@ -20,6 +20,7 @@ jobs:
 
       - run: yarn
       - run: yarn lint
+      - run: node --experimental-strip-types --test packages/webapp/tests/agent-game.test.mjs
       - run: rustup target add wasm32-wasip1
       - run: games/gomoku/build.sh
       - run: node --experimental-strip-types --test games/gomoku/tests/abi.test.mjs

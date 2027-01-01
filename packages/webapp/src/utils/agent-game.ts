@@ -91,7 +91,7 @@ type Execution = {
 /** A short, exclusive P1 input sequence driven by actual emulation frames. */
 export class AgentGameInput {
   #execution?: Execution;
-  #manualButtons = new Set<Button>();
+  #manualButtons = new Map<Button, () => void>();
 
   get busy() {
     return !!this.#execution;
@@ -101,9 +101,9 @@ export class AgentGameInput {
     return this.#manualButtons.size > 0;
   }
 
-  manualPress(button: Button) {
+  manualPress(button: Button, release: () => void) {
     this.cancel('Manual input took over');
-    this.#manualButtons.add(button);
+    this.#manualButtons.set(button, release);
   }
 
   manualRelease(button: Button) {
@@ -115,25 +115,35 @@ export class AgentGameInput {
     this.#finish(error);
   }
 
-  reset(error: string) {
+  reset(error: string, discardGame = false) {
     this.cancel(error);
-    this.#manualButtons.clear();
+    // A pointer/gamepad may lose its release event on blur. Release the actual
+    // game input before clearing the tracking; keep failed releases blocking
+    // agent control until they succeed or the old game is discarded.
+    for (const [button, release] of this.#manualButtons) {
+      try {
+        release();
+        this.#manualButtons.delete(button);
+      } catch {
+        if (discardGame) this.#manualButtons.delete(button);
+      }
+    }
   }
 
   connect() {
     const controller = new AbortController();
     const { signal } = controller;
-    window.addEventListener('blur', () => this.cancel('Game lost focus'), { signal });
+    window.addEventListener('blur', () => this.reset('Game lost focus'), { signal });
     document.addEventListener(
       'visibilitychange',
       () => {
-        if (document.hidden) this.cancel('Game is hidden');
+        if (document.hidden) this.reset('Game is hidden');
       },
       { signal },
     );
     return () => {
       controller.abort();
-      this.reset('Game closed');
+      this.reset('Game closed', true);
     };
   }
 

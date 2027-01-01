@@ -156,13 +156,16 @@ export default class EmulatorPage extends GemElement {
   };
 
   #pressButton = (player: Player, button: Button) => {
-    if (player === Player.One) this.#agentInput.manualPress(button);
-    this.#applyButton(this.#game, player, button, true);
+    const game = this.#game;
+    if (game && player === Player.One) {
+      this.#agentInput.manualPress(button, () => this.#applyButton(game, player, button, false));
+    }
+    this.#applyButton(game, player, button, true);
   };
 
   #releaseButton = (player: Player, button: Button) => {
-    if (player === Player.One) this.#agentInput.manualRelease(button);
     this.#applyButton(this.#game, player, button, false);
+    if (player === Player.One) this.#agentInput.manualRelease(button);
   };
 
   #canAgentPlay = (game = this.#game) =>
@@ -229,7 +232,7 @@ export default class EmulatorPage extends GemElement {
 
   @effect(() => [configure.openNesFile])
   #loadRom = async () => {
-    this.#agentInput.reset('ROM changed');
+    this.#agentInput.reset('ROM changed', true);
     this.#inputCapture.clear();
     this.#game = undefined;
     const file = configure.openNesFile;
