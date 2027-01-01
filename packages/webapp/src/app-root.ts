@@ -19,6 +19,7 @@ import { enterPubRoom, getAccount, getFriends, getGameIds, subscribeEvent } from
 import { getGames } from 'src/services/guest-api';
 import { clearLobbyMessage, friendStore, toggleFriendChatState } from 'src/store';
 import { theme } from 'src/theme';
+import { changeQuery } from 'src/utils/common';
 
 const style = css`
   :scope {
@@ -62,7 +63,8 @@ export class AppRootElement extends GemElement {
   contentRef = createRef<HTMLDivElement>();
 
   get #joinRoom() {
-    return Number(history.getParams().query.get(queryKeys.JOIN_ROOM));
+    const roomId = Number(history.getParams().query.get(queryKeys.JOIN_ROOM));
+    return Number.isSafeInteger(roomId) && roomId > 0 ? roomId : 0;
   }
 
   #openUnReadMessage = () => {
@@ -97,10 +99,24 @@ export class AppRootElement extends GemElement {
 
   #stopPropagation = (e: DragEvent) => e.stopPropagation();
 
-  @effect(() => [configure.user?.playing?.id])
+  @effect((i) => [i.#joinRoom])
+  #joinSharedRoom = () => {
+    const roomId = this.#joinRoom;
+    if (!roomId) return;
+    const { path } = history.getParams();
+    // Keep the invitation in the URL until enterPubRoom finishes. If it
+    // redirects to login, the complete URL becomes the redirect URI.
+    enterPubRoom(roomId).finally(() => {
+      if (history.getParams().path === path && this.#joinRoom === roomId) {
+        changeQuery(queryKeys.JOIN_ROOM, undefined);
+      }
+    });
+  };
+
+  @effect((i) => [configure.user?.playing?.id, i.#joinRoom])
   #enterRoom = () => {
     const rid = configure.user?.playing?.id;
-    if (rid) {
+    if (rid && !this.#joinRoom) {
       const path = createPath(routes.room.pattern, { [paramKeys.ROOM_ID]: String(rid) });
       const from = history.getParams().path;
       if (from !== path) {
@@ -125,10 +141,6 @@ export class AppRootElement extends GemElement {
 
   @mounted()
   #init = () => {
-    if (this.#joinRoom) {
-      history.replace({ ...history.getParams(), query: '' });
-      enterPubRoom(this.#joinRoom);
-    }
     return addListener(document, 'keydown', this.#globalShortcut);
   };
 

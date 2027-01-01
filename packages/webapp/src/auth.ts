@@ -1,4 +1,4 @@
-import { history, QueryString } from '@mantou/gem';
+import { getInternalPath, history, QueryString } from '@mantou/gem';
 import { createPath } from 'duoyun-ui/elements/route';
 import { deleteUser, type Profile } from 'src/configure';
 import { queryKeys } from 'src/constants';
@@ -8,8 +8,8 @@ import { matchRoute } from 'src/utils/common';
 export const gotoRedirectUri = () => {
   const url = history.getParams().query.get(queryKeys.REDIRECT_URI);
   try {
-    const { pathname, search } = new URL(String(url));
-    history.replace({ path: pathname, query: search });
+    const { pathname, search, hash } = new URL(String(url));
+    history.replace({ path: getInternalPath(pathname), query: search, hash });
   } catch {
     history.replace({ path: createPath(routes.games.pattern) });
   }

@@ -128,11 +128,10 @@ export class PLoginElement extends GemElement {
   });
 
   #goto = () => {
-    if (this.register) {
-      history.replace({ path: createPath(routes.login.pattern) });
-    } else {
-      history.replace({ path: createPath(routes.register.pattern) });
-    }
+    history.replace({
+      path: createPath(this.register ? routes.login.pattern : routes.register.pattern),
+      query: history.getParams().query,
+    });
   };
 
   #onChange = (evt: CustomEvent) => this.#state({ ...evt.detail });
