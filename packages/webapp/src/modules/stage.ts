@@ -43,6 +43,7 @@ import {
   watchDevRom,
 } from 'src/utils/game';
 import { listenGameKeyboard } from 'src/utils/game-keyboard';
+import { fetchRom } from 'src/utils/rom-cache';
 import { GameInputCapture } from 'src/utils/screencast';
 import { getCDNSrc } from 'src/utils/url';
 
@@ -285,7 +286,7 @@ export class MStageElement extends GemElement {
 
     try {
       const url = new URL(this.#rom!);
-      let romBuffer = (await progressFetch(getCDNSrc(this.#rom!), { signal: controller.signal })).buffer;
+      let romBuffer = await fetchRom(getCDNSrc(this.#rom!), { signal: controller.signal }, progressFetch);
       let filename = url.pathname.split('/').pop()!;
 
       // 街机模拟器依赖 zip 档文件名，所以不能修改文件名
