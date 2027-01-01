@@ -36,18 +36,30 @@ test('shows game buttons in screencast mode, then restores keyboard capture outs
   await expect(page.locator('nesbox-canvas')).toHaveAttribute('width', '256');
   await expect(capture).toHaveCount(1);
   await expect(capture).toHaveAttribute('pointer-disabled', '');
+  await expect(capture).toHaveJSProperty('releaseDelay', 2000);
 
   await page.keyboard.down('w');
   await page.keyboard.down('k');
   await page.keyboard.down('2');
   await expect(pressed).toHaveText(['P1 ↑', 'P1 A', 'P2 A']);
+  // Observe the browser's own clock, rather than measuring around separate
+  // Playwright commands, which can be slow while the emulator is rendering.
+  await capture.evaluate((element) => {
+    const root = element.shadowRoot!;
+    let releasedAt = 0;
+    const observer = new MutationObserver(() => {
+      const key = Array.from(root.querySelectorAll('kbd')).find((kbd) => kbd.textContent === 'P1 A');
+      if (key && !key.hasAttribute('data-pressed') && !releasedAt) releasedAt = performance.now();
+      if (!key && releasedAt) {
+        element.setAttribute('data-observed-linger', String(performance.now() - releasedAt));
+        observer.disconnect();
+      }
+    });
+    observer.observe(root, { attributes: true, childList: true, subtree: true });
+  });
   await page.keyboard.up('k');
   await expect(pressed).toHaveText(['P1 ↑', 'P2 A']);
-  const recentlyReleased = capture.locator('kbd').filter({ hasText: /^P1 A$/ });
-  await expect(recentlyReleased).toBeVisible();
-  await page.waitForTimeout(1200);
-  await expect(recentlyReleased).toBeVisible();
-  await expect(recentlyReleased).toHaveCount(0, { timeout: 1500 });
+  await expect.poll(async () => Number(await capture.getAttribute('data-observed-linger'))).toBeGreaterThan(1800);
   await page.keyboard.up('w');
   await page.keyboard.up('2');
   await expect(pressed).toHaveCount(0);
