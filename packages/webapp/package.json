@@ -21,7 +21,7 @@
     "@mantou/gem": "^2.4.0",
     "@mantou/gemkit": "^0.3.0",
     "@mantou/nes": "^1.0.15",
-    "@mantou/nes-sandbox": "^0.0.13",
+    "@mantou/nes-sandbox": "^0.0.14",
     "@mantou/ruffle-core": "^0.1.1",
     "@nesbox/arcade": "^0.0.1",
     "@nesbox/fceux": "^0.0.1",

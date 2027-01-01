@@ -1,6 +1,6 @@
 {
   "name": "@mantou/nes-sandbox",
-  "version": "0.0.13",
+  "version": "0.0.14",
   "description": "",
   "module": "src/index.ts",
   "types": "src/index.ts",

@@ -18,6 +18,17 @@ To exercise relay fallback, [configure Cloudflare TURN on the local API](../serv
 
 The room voice test opens three browser contexts and uses Web Audio tones as microphones. It checks the speaking indicators for all three players while one leaves voice chat and rejoins. Run it separately with `yarn --cwd packages/e2e test -g 'room voice'`.
 
+## Production JavaScript sandbox regression
+
+The sandbox test loads a small local JavaScript game without a server account. Run it against the minified production web app to catch optimizations that erase function names:
+
+```sh
+yarn --cwd packages/webapp build
+yarn --cwd packages/webapp preview
+# In another terminal:
+E2E_BASE_URL=http://localhost:3003 yarn --cwd packages/e2e test js-sandbox.spec.ts
+```
+
 ## Redesigned website
 
 The website project checks game links, localized guides and the installer picker. Set `E2E_WEBSITE_URL` to a running site. Release API responses are fixtures.

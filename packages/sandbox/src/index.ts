@@ -18,7 +18,7 @@ import {
   setCursorMotion,
   setState,
 } from './preload';
-import { decodeQoiFrame, encodeQoiFrame, utf8ToBase64 } from './utils';
+import { decodeQoiFrame, encodeQoiFrame } from './utils';
 import { VM } from './vm';
 
 const importList = [
@@ -187,12 +187,8 @@ export class JsGame implements ONes {
 
     vm.evaluate(`(${preload.toString()})()`);
 
-    const list = (await Promise.all(
-      importList.map((fn) => {
-        const url = `data:text/javascript;base64,${utf8ToBase64(`export ${fn.toString()}`)}`;
-        return vm.importValue(url, fn.name);
-      }),
-    )) as unknown as typeof importList;
+    // Production optimizers may inline these helpers as anonymous functions.
+    const list = importList.map((fn) => vm.evaluate(`(${fn.toString()})`)) as unknown as typeof importList;
 
     const definedEnums = list[0];
     definedEnums(JSON.stringify(Button), JSON.stringify(Player));
