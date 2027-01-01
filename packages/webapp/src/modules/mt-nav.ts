@@ -1,7 +1,7 @@
 import { addListener, QueryString } from '@mantou/gem';
 import type { DuoyunActiveLinkElement } from 'duoyun-ui/elements/link';
 import { createPath } from 'duoyun-ui/elements/route';
-import { gotoRegister } from 'src/auth';
+import { openRegister } from 'src/auth';
 import { configure } from 'src/configure';
 import { globalEvents, queryKeys } from 'src/constants';
 import { GamepadBtnIndex } from 'src/gamepad';
@@ -100,7 +100,7 @@ export class MMtNavElement extends GemElement {
       <div class="user">
         <dy-avatar class="avatar" src=${getAvatar(configure.user?.username)}></dy-avatar>
         <span class="nickname">${configure.user?.nickname}</span>
-        <dy-action-text v-if=${!!configure.profile?.guest} @click=${gotoRegister}>${i18n.get('menu.account.upgrade')}</dy-action-text>
+        <dy-action-text v-if=${!!configure.profile?.guest} @click=${openRegister}>${i18n.get('menu.account.upgrade')}</dy-action-text>
       </div>
       <div class="links">
         ${this.#links.map(

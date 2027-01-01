@@ -94,7 +94,7 @@ diesel migration run
 
 Apply the database migration and deploy the API before the guest-enabled WebApp.
 Existing regular accounts continue to work. The game app creates a guest account
-on entry (not on the public website). The guest JWT expires after 30 days. Signing
+on entry (not on the public website). The guest account and JWT expire after 30 days of inactivity. The app renews both while in use, at most once per day. Signing
 up from a guest session updates the same user ID, preserves settings, favorites
 and play history, and revokes the old guest token. Expired guests are removed by
 the hourly maintenance task. An offline guest's room reservation is released after

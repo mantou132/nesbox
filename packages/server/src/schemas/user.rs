@@ -269,6 +269,23 @@ pub fn guest_login(conn: &mut PgConnection, secret: &str) -> FieldResult<ScLogin
     Ok(ScLoginResp { user, token })
 }
 
+// A renewal changes only the expiration; it cannot resurrect an expired or upgraded guest.
+pub fn renew_guest(conn: &mut PgConnection, uid: i32, secret: &str) -> FieldResult<String> {
+    use self::users::dsl::*;
+    let now = Utc::now().naive_utc();
+    let until = now + Duration::days(GUEST_DAYS);
+    let user = diesel::update(
+        users
+            .filter(id.eq(uid))
+            .filter(deleted_at.is_null())
+            .filter(guest_until.gt(now)),
+    )
+    .set(guest_until.eq(Some(until)))
+    .get_result::<User>(conn)?;
+    let user = convert_to_sc_user(conn, &user);
+    Ok(UserToken::generate_token(secret, &user, Some(until)))
+}
+
 pub fn upgrade_guest(
     conn: &mut PgConnection,
     uid: i32,

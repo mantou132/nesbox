@@ -162,6 +162,7 @@ export enum SearchCommand {
 interface Configure {
   user?: User;
   profile?: Profile;
+  authMode?: 'login' | 'register';
   screencastMode?: boolean;
   friendListState?: boolean;
   settingsState?: boolean;
@@ -188,7 +189,7 @@ export const { store: configure, saveStore: saveConfigure } = createCacheStore<C
     windowHasFocus: document.hasFocus(),
     theme: defaultTheme,
   },
-  { cacheExcludeKeys: ['openNesFile'] },
+  { cacheExcludeKeys: ['openNesFile', 'authMode'] },
 );
 
 export function getShortcut(command: keyof typeof defaultShortcuts, isDisplay = false) {

@@ -1,7 +1,7 @@
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { Toast } from 'duoyun-ui/elements/toast';
 import { debounce } from 'duoyun-ui/lib/timer';
-import { gotoRegister, logout } from 'src/auth';
+import { logout, openRegister } from 'src/auth';
 import { configure, parseAccount, type Settings } from 'src/configure';
 import { COMMAND, dispatchGlobalEvent, globalEvents, type Signal } from 'src/constants';
 import {
@@ -188,10 +188,10 @@ export const updateRoomScreenshot = async (input: ScUpdateRoomScreenshot) => {
 
 export const enterPubRoom = async (roomId: number) => {
   await ensureAccount();
+  const initialProfile = configure.profile;
   const join = () => request<EnterPubRoomMutation, EnterPubRoomMutationVariables>(EnterPubRoom, { input: { roomId } });
-  const guest = configure.profile?.guest;
   const { enterPubRoom } = await join().catch(async (error) => {
-    if (!guest || configure.profile) throw error;
+    if (error !== null || configure.profile === initialProfile) throw error;
     await ensureAccount();
     return join();
   });
@@ -251,7 +251,7 @@ export const getFriends = refreshUserData(async () => {
 });
 
 export const applyFriend = async (username: string) => {
-  if (configure.profile?.guest) return gotoRegister();
+  if (configure.profile?.guest) return openRegister();
   await request<ApplyFriendMutation, ApplyFriendMutationVariables>(ApplyFriend, { input: { username } });
   Toast.open('info', i18n.get('tip.friend.applySuccess', username));
 };
@@ -277,7 +277,7 @@ export const deleteFriend = async (targetId: number) => {
 };
 
 export const createInvite = async (input: ScNewInvite) => {
-  if (configure.profile?.guest) return gotoRegister();
+  if (configure.profile?.guest) return openRegister();
   await request<CreateInviteMutation, CreateInviteMutationVariables>(CreateInvite, { input });
   Toast.open('success', i18n.get('tip.friend.invited'));
 };
@@ -300,7 +300,7 @@ export const getRecord = async (gameId: number) => {
 };
 
 export const createComment = async (input: ScNewComment) => {
-  if (configure.profile?.guest) return gotoRegister();
+  if (configure.profile?.guest) return openRegister();
   const { createComment } = await request<CreateCommentMutation, CreateCommentMutationVariables>(CreateComment, {
     input,
   });

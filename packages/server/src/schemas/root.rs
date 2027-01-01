@@ -162,6 +162,13 @@ impl MutationRoot {
         let mut conn = DB_POOL.get().unwrap();
         update_user(&mut conn, context.user_id, &input)
     }
+    fn renew_guest(context: &Context) -> FieldResult<String> {
+        if !context.guest {
+            return Err(FieldError::new("Not a guest", Error::bad_request()));
+        }
+        let mut conn = DB_POOL.get().unwrap();
+        renew_guest(&mut conn, context.user_id, &context.secret)
+    }
     fn upgrade_guest(context: &Context, input: ScRegisterReq) -> FieldResult<ScLoginResp> {
         if !context.guest {
             return Err(FieldError::new("Not a guest", Error::bad_request()));

@@ -1,14 +1,18 @@
 import { expect, type Page } from '@playwright/test';
 
-import { register, signIn, test } from './player';
+import { guardLocalGuest, openAuth, register, signIn, test } from './player';
 
-test('switches between login and registration', async ({ page }) => {
-  await page.goto('/login', { waitUntil: 'domcontentloaded' });
-  const link = page.locator('p-login .actions dy-action-text');
+test('switches between login and registration without navigating', async ({ page }) => {
+  await guardLocalGuest(page);
+  await page.goto('/games', { waitUntil: 'domcontentloaded' });
+  await openAuth(page, 'login');
+  const link = page.getByTestId('auth-switch');
   await link.click();
-  await expect(page).toHaveURL(/\/register$/);
+  await expect(page.getByTestId('submit')).toContainText(/Create account|创建账号|建立帳號|アカウントを作成/);
+  await expect(page).toHaveURL(/\/games$/);
   await link.click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('submit')).toContainText(/Login|登录|登錄|登入|ログイン/);
+  await expect(page).toHaveURL(/\/games$/);
 });
 
 test('registers, logs out and signs back in', async ({ page }) => {
@@ -17,7 +21,7 @@ test('registers, logs out and signs back in', async ({ page }) => {
   const logout = page.locator('dy-contextmenu [role=option]').filter({ hasText: player.username });
   await avatar.click();
   await logout.click();
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).toHaveURL(/\/games$/);
   await signIn(page, player);
   await avatar.click();
   await expect(logout).toBeVisible();

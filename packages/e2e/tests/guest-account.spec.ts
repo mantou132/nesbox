@@ -76,18 +76,27 @@ test('guests can join a room and upgrade without losing their identity', async (
         )
       ).result?.errors,
     ).toBeUndefined();
+    const renewal = await graphql<{ renewGuest: string }>('mutation { renewGuest }', {}, guest.token);
+    expect(renewal.result?.errors).toBeUndefined();
+    const renewedToken = renewal.result!.data!.renewGuest;
+    const claims = (token: string) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+    expect(claims(renewedToken).user_id).toBe(guest.user.id);
+    expect(claims(renewedToken).exp).toBeGreaterThanOrEqual(claims(guest.token).exp);
+    expect((await graphql('query { account { id } }', {}, renewedToken)).status).toBe(200);
     const password = crypto.randomUUID();
     const username = `test-${crypto.randomUUID().slice(0, 10)}`;
     const upgrade = await graphql<{ upgradeGuest: Account }>(
       'mutation ($input: ScRegisterReq!) { upgradeGuest(input: $input) { token user { id username guest } } }',
       { input: { username, password } },
-      guest.token,
+      renewedToken,
     );
     expect(upgrade.result?.errors).toBeUndefined();
     upgraded = upgrade.result!.data!.upgradeGuest;
     expect(upgraded.user).toEqual({ id: guest.user.id, username, guest: false });
     expect(upgraded.token).not.toBe(guest.token);
     expect((await graphql('query { account { id } }', {}, guest.token)).status).toBe(401);
+    expect((await graphql('mutation { renewGuest }', {}, renewedToken)).status).toBe(401);
+    expect((await graphql('mutation { renewGuest }', {}, upgraded.token)).result?.errors).toBeDefined();
     const account = await graphql<{
       account: { id: number; playing: { id: number }; nickname: string; settings: string };
       favorites: number[];

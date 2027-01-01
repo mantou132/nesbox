@@ -4,7 +4,7 @@ const room = { id: 42, gameId: 1, host: 10, private: false, createdAt: 0, update
 const account = { id: 11, username: 'invite-test', nickname: 'Invite Test', settings: '{}' };
 const guestAccount = { ...account, username: 'guest_test', nickname: 'Guest-test' };
 const token = `mock.${Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 3600, nickname: account.nickname, preferred_username: account.username })).toString('base64')}.mock`;
-const guestToken = `mock.${Buffer.from(JSON.stringify({ guest: true, exp: Date.now() / 1000 + 3600, nickname: guestAccount.nickname, preferred_username: guestAccount.username })).toString('base64')}.mock`;
+const guestToken = `mock.${Buffer.from(JSON.stringify({ guest: true, exp: Date.now() / 1000 + 30 * 86400, nickname: guestAccount.nickname, preferred_username: guestAccount.username })).toString('base64')}.mock`;
 const headers = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
@@ -66,10 +66,19 @@ async function mockInvite(page: Page, failure?: 'unavailable' | 'unauthorized') 
   return { joins, guestSessions: () => guestSessions };
 }
 
+async function openAuth(page: Page, mode: 'login' | 'register') {
+  await page.locator('m-nav m-avatar').click();
+  const label =
+    mode === 'register' ? /Create account|创建账号|建立帳號|アカウントを作成/ : /^(Login|登录|登錄|登入|ログイン)$/;
+  await page.locator('dy-contextmenu [role=option]').filter({ hasText: label }).click();
+  await expect(page.getByTestId('auth-dialog')).toHaveAttribute('open');
+}
+
 async function submitAuth(page: Page) {
   await page.locator('input[name=username]').fill(account.username);
   await page.locator('input[name=password]').fill('fixture-password');
   await page.getByTestId('submit').click();
+  await expect(page.getByTestId('auth-dialog')).not.toHaveAttribute('open');
 }
 
 test('a signed-out user joins a shared room immediately as a guest', async ({ page }) => {
@@ -83,25 +92,25 @@ test('a signed-out user joins a shared room immediately as a guest', async ({ pa
   expect(guestSessions()).toBe(1);
 });
 
-test('a guest creates a permanent account from the avatar menu', async ({ page }) => {
-  const { guestSessions } = await mockInvite(page);
-  await page.goto('/en/games');
-  await page.locator('m-nav m-avatar').click();
-  await page
-    .locator('dy-contextmenu [role=option]')
-    .filter({ hasText: /Create account|创建账号|建立帳號|アカウントを作成/ })
-    .click();
-  await expect(page).toHaveURL(/\/register\?/);
+test('a guest upgrades in a room without navigation or joining again', async ({ page }) => {
+  const { joins, guestSessions } = await mockInvite(page);
+  await page.goto('/en/games?join_room=42');
+  await expect(page).toHaveURL(/\/room\/42(?:\?|$)/);
+  const url = page.url();
+  await openAuth(page, 'register');
+  expect(page.url()).toBe(url);
   await submitAuth(page);
-  await expect(page).toHaveURL(/\/games$/);
+  await expect(page).toHaveURL(url);
   await page.locator('m-nav m-avatar').click();
   await expect(page.locator('dy-contextmenu [role=option]').filter({ hasText: account.username })).toBeVisible();
+  expect(joins).toEqual([42]);
   expect(guestSessions()).toBe(1);
 });
 
 test('a signed-in user joins the correct room from a shared link', async ({ page }) => {
   const { joins } = await mockInvite(page);
-  await page.goto('/en/login');
+  await page.goto('/en/games');
+  await openAuth(page, 'login');
   await submitAuth(page);
   await expect(page).toHaveURL(/\/games$/);
   await page.goto('/en/games?join_room=42&source=share');
@@ -111,7 +120,8 @@ test('a signed-in user joins the correct room from a shared link', async ({ page
 
 test('a failed room invitation is consumed once without removing other query parameters', async ({ page }) => {
   const { joins } = await mockInvite(page, 'unavailable');
-  await page.goto('/en/login');
+  await page.goto('/en/games');
+  await openAuth(page, 'login');
   await submitAuth(page);
   await expect(page).toHaveURL(/\/games$/);
   // Same mounted app layout, not just initial navigation.
@@ -120,19 +130,13 @@ test('a failed room invitation is consumed once without removing other query par
   expect(joins).toEqual([42]);
 });
 
-test('an expired session returns to the shared room after signing in again', async ({ page }) => {
-  const { joins } = await mockInvite(page, 'unauthorized');
-  await page.goto('/en/login');
+test('an expired registered session joins a shared room as a guest', async ({ page }) => {
+  const { joins, guestSessions } = await mockInvite(page, 'unauthorized');
+  await page.goto('/en/games');
+  await openAuth(page, 'login');
   await submitAuth(page);
-  await expect(page).toHaveURL(/\/games$/);
   await page.goto('/en/games?join_room=42&source=share');
-  await expect(page).toHaveURL(/\/login\?/);
-  const redirect = new URL(new URL(page.url()).searchParams.get('redirect_uri')!);
-  expect(redirect.searchParams.get('join_room')).toBe('42');
-  expect(redirect.searchParams.get('source')).toBe('share');
-  expect(joins).toEqual([42]);
-
-  await submitAuth(page);
   await expect(page).toHaveURL(/\/room\/42(?:\?|$)/);
   expect(joins).toEqual([42, 42]);
+  expect(guestSessions()).toBe(2);
 });

@@ -149,7 +149,7 @@ export default class WebsiteLayout extends GemElement {
       <dy-active-link href="/platforms" pattern="/platforms">${t('platforms')}</dy-active-link>
       <dy-active-link href="/download" pattern="/download">${t('download')}</dy-active-link>
       <dy-active-link href="/docs" pattern="/docs">${t('guide')}</dy-active-link>
-      <span data-cy="login">${buttonLink('/login', i18n.get('menu.account.login'))}</span>
+      ${buttonLink('/games', t('play'))}
     </div>`;
     return html`
       <nav>

@@ -113,7 +113,7 @@ export default class EmulatorPage extends GemElement {
 
   #quit = async () => {
     await Modal.confirm('Back to Games');
-    history.replace({ path: createPath(routes.login.pattern) });
+    history.replace({ path: createPath(routes.games.pattern) });
   };
 
   #onKeyDown = (event: KeyboardEvent) => {

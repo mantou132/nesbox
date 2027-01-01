@@ -2,7 +2,7 @@ import { ContextMenu } from 'duoyun-ui/elements/contextmenu';
 import { Modal } from 'duoyun-ui/elements/modal';
 import { waitLoading } from 'duoyun-ui/elements/wait';
 import { commonHandle } from 'duoyun-ui/lib/hotkeys';
-import { gotoLogin, gotoRegister, logout } from 'src/auth';
+import { logout, openLogin, openRegister } from 'src/auth';
 import { changeTheme, configure, getShortcut, toggleScreencastMode, toggleSettingsState } from 'src/configure';
 import { githubIssue } from 'src/constants';
 import { i18n, langNames } from 'src/i18n/basic';
@@ -135,8 +135,8 @@ export class MAvatarElement extends GemElement {
         },
         ...(configure.profile?.guest
           ? [
-              { text: i18n.get('menu.account.upgrade'), handle: gotoRegister },
-              { text: i18n.get('menu.account.login'), handle: gotoLogin },
+              { text: i18n.get('menu.account.upgrade'), handle: openRegister },
+              { text: i18n.get('menu.account.login'), handle: openLogin },
             ]
           : [{ text: i18n.get('menu.account.logout', configure.user?.username || ''), danger: true, handle: logout }]),
       ],

@@ -2,10 +2,13 @@ import { b64ToUtf8 } from 'duoyun-ui/lib/encode';
 import { debounce } from 'duoyun-ui/lib/timer';
 import { isNotNullish } from 'duoyun-ui/lib/types';
 import { isExpiredProfile } from 'src/auth';
-import { configure, deleteUser, parseAccount, saveConfigure } from 'src/configure';
+import { configure, deleteUser, type Profile, parseAccount, saveConfigure } from 'src/configure';
 import {
   GetAccount,
   type GetAccountQuery,
+  RenewGuest,
+  type RenewGuestMutation,
+  type RenewGuestMutationVariables,
   UpgradeGuest,
   type UpgradeGuestMutation,
   type UpgradeGuestMutationVariables,
@@ -37,20 +40,40 @@ import { convertGame, store } from 'src/store';
 
 export const GUEST_ENDPOINT = '/guestgraphql';
 
+function parseProfile(token: string): Profile {
+  const parsed = JSON.parse(b64ToUtf8(token.split('.')[1]));
+  return {
+    guest: !!parsed.guest,
+    token,
+    exp: parsed.exp,
+    nickname: parsed.nickname,
+    username: parsed.preferred_username,
+  };
+}
+
 function setUser(resp: LoginMutation['login']) {
-  const tokenParsed = JSON.parse(b64ToUtf8(resp.token.split('.')[1]));
-  configure({
-    user: parseAccount(resp.user),
-    profile: {
-      guest: !!tokenParsed.guest,
-      token: resp.token,
-      exp: tokenParsed.exp,
-      nickname: tokenParsed.nickname,
-      username: tokenParsed.preferred_username,
-    },
-  });
+  configure({ user: parseAccount(resp.user), profile: parseProfile(resp.token) });
   saveConfigure();
 }
+
+let renewingGuest = false;
+// Renew at most once per day during normal use. Keep the profile identity so
+// requests already in flight remain valid, and do not overwrite current game state.
+export const renewGuest = async () => {
+  const profile = configure.profile;
+  if (!profile?.guest || renewingGuest || profile.exp > Date.now() / 1000 + 29 * 86400) return;
+  renewingGuest = true;
+  try {
+    const { renewGuest: token } = await request<RenewGuestMutation, RenewGuestMutationVariables>(RenewGuest, {});
+    if (configure.profile === profile) {
+      Object.assign(profile, parseProfile(token));
+      configure();
+      saveConfigure();
+    }
+  } finally {
+    renewingGuest = false;
+  }
+};
 
 const options = {
   endpoint: GUEST_ENDPOINT,

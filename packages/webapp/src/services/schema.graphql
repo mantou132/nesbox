@@ -115,6 +115,10 @@ mutation updateAccount($input: ScUpdateUser!) {
   }
 }
 
+mutation renewGuest {
+  renewGuest
+}
+
 mutation upgradeGuest($input: ScRegisterReq!) {
   upgradeGuest(input: $input) {
     token

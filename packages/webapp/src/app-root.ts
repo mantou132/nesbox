@@ -2,7 +2,7 @@ import { addListener, history, QueryString } from '@mantou/gem';
 import { createPath, matchPath } from '@mantou/gem/elements/route';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
-import { gotoRegister } from 'src/auth';
+import { openRegister } from 'src/auth';
 import {
   configure,
   getShortcut,
@@ -17,7 +17,7 @@ import { ScFriendStatus } from 'src/generated/graphql';
 import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
 import { enterPubRoom, getAccount, getFriends, getGameIds, subscribeEvent } from 'src/services/api';
-import { ensureAccount, getGames } from 'src/services/guest-api';
+import { ensureAccount, getGames, renewGuest } from 'src/services/guest-api';
 import { clearLobbyMessage, friendStore, toggleFriendChatState } from 'src/store';
 import { theme } from 'src/theme';
 import { changeQuery } from 'src/utils/common';
@@ -69,7 +69,7 @@ export class AppRootElement extends GemElement {
   }
 
   #openUnReadMessage = () => {
-    if (configure.profile?.guest) return gotoRegister();
+    if (configure.profile?.guest) return openRegister();
     const hasUnreadMsgUserId = friendStore.friendIds?.find((id) => friendStore.friends[id]?.unreadMessageCount);
     if (hasUnreadMsgUserId) {
       toggleFriendChatState(hasUnreadMsgUserId);
@@ -85,6 +85,7 @@ export class AppRootElement extends GemElement {
   };
 
   #globalShortcut = (evt: KeyboardEvent) => {
+    if (configure.authMode) return;
     hotkeys({
       [getShortcut('OPEN_SEARCH')]: toggleSearchState,
       [getShortcut('OPEN_HELP')]: () => setSearchCommand(SearchCommand.HELP),
@@ -106,7 +107,7 @@ export class AppRootElement extends GemElement {
     const roomId = this.#joinRoom;
     if (!roomId) return;
     const { path } = history.getParams();
-    // Keep the invitation when auth redirects; consume a completed join attempt once.
+    // Consume a completed join attempt once, preserving other URL parameters.
     enterPubRoom(roomId).finally(() => {
       if (history.getParams().path === path && this.#joinRoom === roomId) {
         changeQuery(queryKeys.JOIN_ROOM, undefined);
@@ -142,7 +143,18 @@ export class AppRootElement extends GemElement {
 
   @mounted()
   #init = () => {
-    return addListener(document, 'keydown', this.#globalShortcut);
+    const renew = () => {
+      if (!document.hidden) renewGuest().catch(() => undefined);
+    };
+    renew();
+    const interval = setInterval(renew, 60 * 60 * 1000);
+    const offVisibility = addListener(document, 'visibilitychange', renew);
+    const offKeydown = addListener(document, 'keydown', this.#globalShortcut);
+    return () => {
+      clearInterval(interval);
+      offVisibility();
+      offKeydown();
+    };
   };
 
   @effect(() => [i18n.currentLanguage])

@@ -1,49 +1,24 @@
-import { getInternalPath, history, QueryString } from '@mantou/gem';
+import { history } from '@mantou/gem';
 import { createPath } from 'duoyun-ui/elements/route';
-import { configure, deleteUser, type Profile } from 'src/configure';
-import { queryKeys } from 'src/constants';
+import { configure, deleteUser, type Profile, toggleSettingsState } from 'src/configure';
 import { routes } from 'src/routes';
 import { matchRoute } from 'src/utils/common';
 
-export const gotoRedirectUri = () => {
-  const url = history.getParams().query.get(queryKeys.REDIRECT_URI);
-  try {
-    const { pathname, search, hash } = new URL(String(url));
-    history.replace({ path: getInternalPath(pathname), query: search, hash });
-  } catch {
-    history.replace({ path: createPath(routes.games.pattern) });
-  }
+const openAuth = (mode: 'login' | 'register') => {
+  if (configure.settingsState) toggleSettingsState();
+  configure({ authMode: mode, sideNavState: false, friendListState: false, searchState: false });
 };
 
-const gotoAuth = (register = false) => {
-  history.push({
-    path: createPath((register ? routes.register : routes.login).pattern),
-    query: new QueryString({ [queryKeys.REDIRECT_URI]: window.location.href }),
-  });
-};
+export const openLogin = () => openAuth('login');
+export const openRegister = () => openAuth('register');
+export const closeAuth = () => configure({ authMode: undefined });
 
-export const gotoLogin = () => gotoAuth();
-export const gotoRegister = () => gotoAuth(true);
-
-// Guest sessions expire without sending the user to a login screen.
-export const expireSession = () => {
-  if (configure.profile?.guest) {
-    deleteUser();
-    if (matchRoute(routes.room)) history.replace({ path: createPath(routes.games.pattern) });
-  } else {
-    logout();
-  }
-};
-
+// Logging out or expiring a session returns to anonymous play instead of
+// redirecting to a page. The app root obtains the next guest session.
 export const logout = () => {
   deleteUser();
-  if (matchRoute(routes.login)) return;
-  history.replace({
-    path: createPath(routes.login.pattern),
-    query: new QueryString({ [queryKeys.REDIRECT_URI]: window.location.href }),
-  });
+  closeAuth();
+  if (matchRoute(routes.room)) history.replace({ path: createPath(routes.games.pattern) });
 };
 
-export const isExpiredProfile = (profile: Profile) => {
-  return profile.exp - 5 < Date.now() / 1000;
-};
+export const isExpiredProfile = (profile: Profile) => profile.exp - 5 < Date.now() / 1000;

@@ -28,6 +28,7 @@ export type MutationRoot = {
   leaveRoom: Scalars['String'];
   lobbyMsg: Scalars['String'];
   readMessage: ScFriend;
+  renewGuest: Scalars['String'];
   signaling: Scalars['String'];
   updateAccount: ScUser;
   updatePassword: ScUser;
@@ -823,6 +824,10 @@ export type UpdateAccountMutation = {
   };
 };
 
+export type RenewGuestMutationVariables = Exact<{ [key: string]: never }>;
+
+export type RenewGuestMutation = { __typename?: 'MutationRoot'; renewGuest: string };
+
 export type UpgradeGuestMutationVariables = Exact<{
   input: ScRegisterReq;
 }>;
@@ -1405,6 +1410,11 @@ export const UpdateAccount = `
 }
     ${ScAccountPart}
 ${ScRoomBasicPart}`;
+export const RenewGuest = `
+    mutation renewGuest {
+  renewGuest
+}
+    `;
 export const UpgradeGuest = `
     mutation upgradeGuest($input: ScRegisterReq!) {
   upgradeGuest(input: $input) {

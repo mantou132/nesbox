@@ -40,7 +40,7 @@
   "loading": "Checking releases…",
   "privacy": "Privacy notice",
   "updated": "Updated",
-  "data": "The server assigns a temporary guest account when you enter the game app. Guest settings, favorites and play history are kept for up to 30 days unless you create a permanent account. Registered accounts store your username, password verification data, display name, settings, favorites, play history and comments.",
+  "data": "The server assigns a temporary guest account when you enter the game app. Guest settings, favorites and play history are kept while you use the app and removed after 30 days of inactivity unless you create a permanent account. Registered accounts store your username, password verification data, display name, settings, favorites, play history and comments.",
   "social": "Social features use friend lists, invitations, private messages and read status. Public rooms may show player names and game screenshots. When voice is enabled, microphone audio is shared with other players in the room.",
   "storage": "Your browser stores sign-in state, language preference, cached messages and game saves locally. DiceBear receives usernames to generate avatars. Contact the maintainer with privacy questions. Keep passwords and private messages out of public reports.",
   "homeTitle": "Play retro games online with friends",
