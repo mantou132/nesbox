@@ -98,11 +98,22 @@ export class MGameListElement extends GemElement {
     return routeStore.query.get(queryKeys.GAME_PLAYER);
   }
 
+  #filterScroll?: { key: string; top: number };
+
+  #changeFilter = (...args: Parameters<typeof changeQuery>) => {
+    // A query-only navigation gets a new history key, so GemKit resets the page scroll.
+    // Preserve the position of the filter section, not the previous virtual list window.
+    const top = this.#filterScroll?.top ?? this.getBoundingClientRect().top;
+    if (!changeQuery(...args)) return;
+    savedList = undefined;
+    this.#filterScroll = { key: history.currentKey, top };
+  };
+
   #onChangeKind = ({ detail }: CustomEvent<(ScGameKind | '')[]>) => {
     if (detail.includes('')) {
-      changeQuery(queryKeys.GAME_KIND, null);
+      this.#changeFilter(queryKeys.GAME_KIND, null);
     } else {
-      changeQuery(queryKeys.GAME_KIND, detail.filter(isNotNullish));
+      this.#changeFilter(queryKeys.GAME_KIND, detail.filter(isNotNullish));
     }
   };
 
@@ -159,9 +170,24 @@ export class MGameListElement extends GemElement {
 
     if (navigationStore.pending) {
       if (routeStore.path !== history.getParams().path) {
+        this.#filterScroll = undefined;
         savedList = { key: listKey(), state: list.persistentState };
       }
-    } else if (this.#initialState && !list.scrollContainer.scrollTop) {
+      return;
+    }
+
+    const filterScroll = this.#filterScroll;
+    this.#filterScroll = undefined;
+    if (filterScroll?.key === history.currentKey) {
+      // The new results have rendered and GemKit has performed its own scroll restoration.
+      list.scrollContainer.scrollBy({
+        top: this.getBoundingClientRect().top - filterScroll.top,
+        behavior: 'instant',
+      });
+      return;
+    }
+
+    if (this.#initialState && !list.scrollContainer.scrollTop) {
       // 应用内返回会创建新的历史记录，Gemkit 在列表挂载后将它滚到顶部。
       list.scrollContainer.scrollTop = this.#initialState.scrollTop;
     }
@@ -231,7 +257,7 @@ export class MGameListElement extends GemElement {
                       .value=${this.#gameSeries}
                       .options=${gameSeriesList.map((e) => ({ ...e, label: i18n.get(e.label) }))}
                       @change=${({ detail }: CustomEvent<ScGameSeries | ''>) =>
-                        changeQuery(queryKeys.GAME_SERIES, detail)}
+                        this.#changeFilter(queryKeys.GAME_SERIES, detail)}
                     ></dy-picker>
                     <dy-select
                       .dropdownStyle=${{ width: '8em' }}
@@ -241,7 +267,7 @@ export class MGameListElement extends GemElement {
                         value,
                         label: value ? i18n.get('page.game.player', value) : i18n.get('global.noLimit'),
                       }))}
-                      @change=${({ detail }: CustomEvent<string>) => changeQuery(queryKeys.GAME_PLAYER, detail)}
+                      @change=${({ detail }: CustomEvent<string>) => this.#changeFilter(queryKeys.GAME_PLAYER, detail)}
                     ></dy-select>
                   `
               }
