@@ -44,30 +44,32 @@ const style = css`
     justify-content: center;
     align-items: flex-start;
     padding: 2em;
-    background:
-      linear-gradient(90deg, #0008, #0002),
-      ${theme.hoverBackgroundColor} url(${bgUrl}) center / cover no-repeat;
+    background: ${theme.hoverBackgroundColor} url(${bgUrl}) center / cover no-repeat;
   }
   .slogan {
-    margin: 0 0 0.25em;
-    font-family: "Common Pixel", monospace;
-    font-size: min(2.8em, 7vw);
-    font-weight: normal;
-    color: white;
-    text-shadow: 0 2px 0 #0004;
+    margin: 0 0 0.3em;
+    padding-inline: 0.2em;
+    font-size: min(2.7em, 8vh);
+    font-weight: bold;
+    background: ${theme.backgroundColor};
+    color: ${theme.highlightColor};
+    border-radius: ${theme.smallRound};
   }
   .line {
     margin: 0;
+    padding-inline: 0.2em 0.4em;
     line-height: 1.5;
     font-weight: 500;
-    color: white;
+    background: ${theme.backgroundColor};
+    color: ${theme.highlightColor};
+    border-radius: ${theme.smallRound};
   }
   .credit {
     position: absolute;
     inset: auto auto 1em 1em;
     padding-inline: 0.25em;
-    background: #0008;
-    color: white;
+    background: ${theme.backgroundColor};
+    color: ${theme.highlightColor};
     font-size: 0.75em;
   }
   .content {

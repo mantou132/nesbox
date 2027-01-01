@@ -178,7 +178,8 @@ test('browsing starts before the guest session request finishes', async ({ page 
   });
   await page.goto('/en/games', { waitUntil: 'domcontentloaded' });
   try {
-    await expect(page.locator('m-nav m-avatar')).toBeVisible();
+    await expect(page.locator('m-nav')).toBeVisible();
+    await expect(page.locator('m-game-list[all]')).toBeVisible();
     expect(guestSessions()).toBe(0);
   } finally {
     finishGuest();
