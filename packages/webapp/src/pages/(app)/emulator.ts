@@ -1,4 +1,5 @@
 import { history } from '@mantou/gem';
+import { agentTool } from '@mantou/gemkit';
 import { Button, type Nes, Player } from '@mantou/nes';
 import { Modal } from 'duoyun-ui/elements/modal';
 import { createPath } from 'duoyun-ui/elements/route';
@@ -8,6 +9,7 @@ import { clamp } from 'duoyun-ui/lib/number';
 import { configure, defaultKeybinding, setNesFile } from 'src/configure';
 import type { NesboxCanvasElement } from 'src/elements/canvas';
 import { routes } from 'src/routes';
+import { AgentGameInput, agentGameInputSchema } from 'src/utils/agent-game';
 import { createGame, mapPointerButton, positionMapping, requestFrame, watchDevRom } from 'src/utils/game';
 import { listenGameKeyboard } from 'src/utils/game-keyboard';
 import { GameInputCapture } from 'src/utils/screencast';
@@ -40,6 +42,7 @@ const style = css`
 @connectStore(configure)
 export default class EmulatorPage extends GemElement {
   #inputCapture = new GameInputCapture();
+  #agentInput = new AgentGameInput();
   #canvasRef = createRef<NesboxCanvasElement>();
 
   #state = createState({
@@ -123,6 +126,7 @@ export default class EmulatorPage extends GemElement {
       return;
     }
     if (button.btn === Button.Reset) {
+      this.#agentInput.cancel('Manual reset');
       this.#game?.reset();
     } else {
       this.#enableAudio();
@@ -146,22 +150,65 @@ export default class EmulatorPage extends GemElement {
     this.#releaseButton(button.player, button.btn);
   };
 
+  #applyButton = (game: Nes | undefined, player: Player, button: Button, pressed: boolean) => {
+    game?.handle_button_event(player, button, pressed);
+    if (game === this.#game && (game || !pressed)) this.#inputCapture.update(player, button, pressed);
+  };
+
   #pressButton = (player: Player, button: Button) => {
-    this.#game?.handle_button_event(player, button, true);
-    if (this.#game) this.#inputCapture.update(player, button, true);
+    if (player === Player.One) this.#agentInput.manualPress(button);
+    this.#applyButton(this.#game, player, button, true);
   };
 
   #releaseButton = (player: Player, button: Button) => {
-    this.#game?.handle_button_event(player, button, false);
-    this.#inputCapture.update(player, button, false);
+    if (player === Player.One) this.#agentInput.manualRelease(button);
+    this.#applyButton(this.#game, player, button, false);
   };
+
+  #canAgentPlay = (game = this.#game) =>
+    !!(
+      game &&
+      game === this.#game &&
+      this.isConnected &&
+      this.#isVisible &&
+      configure.openNesFile &&
+      configure.windowHasFocus &&
+      !configure.settingsState &&
+      !configure.friendListState &&
+      !configure.searchState &&
+      !this.#agentInput.manualActive
+    );
+
+  /** Check the current local game and whether P1 input is available. Observe the visible game canvas with a browser screenshot. */
+  @agentTool({ name: 'get-game-info' })
+  #getGameInfo() {
+    return {
+      game: configure.openNesFile?.name,
+      width: this.#state.canvasWidth,
+      height: this.#state.canvasHeight,
+      player: 1,
+      available: this.#canAgentPlay() && !this.#agentInput.busy,
+      busy: this.#agentInput.busy,
+    };
+  }
+
+  /** Play short P1 joypad sequences in the current game. Inspect the live canvas before and after each call. The game keeps running between calls. */
+  @agentTool({ name: 'play-game', inputSchema: agentGameInputSchema, parameters: ['steps'] })
+  #playGame(steps: unknown) {
+    const game = this.#game;
+    return this.#agentInput.run(
+      steps,
+      (button, pressed) => this.#applyButton(game, Player.One, button, pressed),
+      () => this.#canAgentPlay(game),
+    );
+  }
 
   #sampleRate = 44100;
   #bufferSize = this.#sampleRate / 60;
   #nextStartTime = 0;
   #loop = () => {
     if (!this.#game || !this.#isVisible) return;
-    this.#game.clock_frame();
+    this.#agentInput.tick(() => this.#game!.clock_frame());
 
     const memory = this.#game.mem();
 
@@ -182,14 +229,15 @@ export default class EmulatorPage extends GemElement {
 
   @effect(() => [configure.openNesFile])
   #loadRom = async () => {
+    this.#agentInput.reset('ROM changed');
     this.#inputCapture.clear();
-    if (!configure.openNesFile) return;
+    this.#game = undefined;
+    const file = configure.openNesFile;
+    if (!file) return;
 
-    this.#game = await createGame(
-      configure.openNesFile.name,
-      await configure.openNesFile.arrayBuffer(),
-      this.#sampleRate,
-    );
+    const game = await createGame(file.name, await file.arrayBuffer(), this.#sampleRate);
+    if (configure.openNesFile !== file || !this.isConnected) return;
+    this.#game = game;
 
     this.#state({
       canvasWidth: this.#game.width(),
@@ -213,9 +261,11 @@ export default class EmulatorPage extends GemElement {
     this.addEventListener('pointermove', this.#onPointerMove);
     const disposeKeyboard = listenGameKeyboard(this, this.#onKeyDown);
     const disposeCapture = this.#inputCapture.connect();
+    const disposeAgentInput = this.#agentInput.connect();
     this.addEventListener('pointerdown', this.#onPointerDown);
     this.addEventListener('pointerup', this.#onPointerUp);
     return () => {
+      disposeAgentInput();
       this.#audioContext?.close();
       this.removeEventListener('pointermove', this.#onPointerMove);
       disposeKeyboard();

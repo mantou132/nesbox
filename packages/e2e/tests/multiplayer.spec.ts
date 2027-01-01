@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 
+import { callGameTool, installAgentProbe } from './agent-tools';
 import { confirmUsername, register, test } from './player';
 
 const friends = (page: Page) => page.locator('m-nav .group');
@@ -113,7 +114,7 @@ test('invites a second player from favorites and synchronizes the room', async (
       return channel;
     };
   });
-  await Promise.all([installProbe(host), installProbe(guest)]);
+  await Promise.all([installProbe(host), installProbe(guest), installAgentProbe(host), installAgentProbe(guest)]);
   const [, recipient] = await Promise.all([register(host), register(guest)]);
   const game = host.locator('m-game-item:visible').first();
   await game.getByTestId('favorite').click();
@@ -126,12 +127,31 @@ test('invites a second player from favorites and synchronizes the room', async (
   await game.getByTestId('start').click();
   await expect(host).toHaveURL(/\/room\/\d+/);
   await skipTour(host);
+  await host.bringToFront();
+  await host.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await host.waitForFunction(() => window.__gameTools.has('get-game-info'));
+  await expect.poll(() => callGameTool(host, 'get-game-info')).toMatchObject({ available: true });
+  const agentInput = callGameTool(host, 'play-game', { steps: [{ buttons: ['a'], frames: 120 }] });
+  await expectFrame(host, 255, 0);
+  expect(await agentInput).toEqual({ completed: true, frames: 120 });
+  await expectFrame(host, 0, 0);
   await inviteGuest(host, guest, recipient.username);
   await skipTour(guest);
   await expect(host.locator('m-room-player-list')).toContainText(recipient.username);
   await expect(host.locator('nesbox-canvas')).toHaveAttribute('width', '64');
   await expectFrame(host, 0, 0);
   await expectFrame(guest, 0, 0);
+  await host.bringToFront();
+  await host.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await guest.waitForFunction(() => window.__gameTools.has('get-game-info'));
+  await expect.poll(() => callGameTool(host, 'get-game-info')).toMatchObject({ available: false });
+  await expect.poll(() => callGameTool(guest, 'get-game-info')).toMatchObject({ available: false });
+  for (const page of [host, guest]) {
+    expect(await callGameTool(page, 'play-game', { steps: [{ buttons: ['a'], frames: 1 }] })).toMatchObject({
+      completed: false,
+      frames: 0,
+    });
+  }
   await host.keyboard.down('k');
   await expectFrame(host, 255, 0);
   await expectFrame(guest, 255, 0);

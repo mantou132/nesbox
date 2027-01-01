@@ -14,6 +14,21 @@ NESBox is an open-source platform for playing retro games online with friends.
 
 ![](screenshots/homepage.png)
 
+## Play with an AI agent (experimental)
+
+Open a game in NESBox (or load a local ROM) in a browser that supports WebMCP. A browser agent can observe the visible game canvas, then call two tools provided by GemKit:
+
+- `get-game-info`: current game, native frame dimensions and P1 input availability.
+- `play-game`: hold joypad buttons together for exact numbers of emulation frames. Batch several actions in one call.
+
+For example, move right and jump, then keep moving right:
+
+```json
+{"steps":[{"buttons":["right","a"],"frames":12},{"buttons":["right"],"frames":24},{"buttons":[],"frames":2}]}
+```
+
+Take a screenshot of the game canvas before and after each call (crop to the game when the agent supports it). Tool results contain only small JSON summaries, not base64 images. The game runs in real time between calls; start with slower games. Each call is limited to 120 frames, automatically releases the held buttons, and stops on manual P1 input, lost focus or navigation. Online rooms allow agent input only for the local P1 host without remote peers. Tools are experimental and unavailable in browsers without WebMCP.
+
 ## Project layout
 
 - [Web app and public site](packages/webapp/) — TypeScript, Gem and Duoyun UI. The [netplay code](packages/webapp/src/netplay/) handles multiplayer sessions over WebRTC.

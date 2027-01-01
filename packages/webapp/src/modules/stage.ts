@@ -1,4 +1,5 @@
 import { state } from '@mantou/gem';
+import { agentTool } from '@mantou/gemkit';
 import { Button, type Nes, Player } from '@mantou/nes';
 import { changeLoading, waitLoading } from 'duoyun-ui/elements/wait';
 import { hotkeys } from 'duoyun-ui/lib/hotkeys';
@@ -32,6 +33,7 @@ import {
 } from 'src/netplay/common';
 import { RTCHost } from 'src/netplay/host';
 import { store } from 'src/store';
+import { AgentGameInput, agentGameInputSchema } from 'src/utils/agent-game';
 import { isValidGameFile, playHintSound, progressFetch } from 'src/utils/common';
 import {
   createGame,
@@ -90,6 +92,7 @@ export class MStageElement extends GemElement {
   @state playing: boolean;
 
   #inputCapture = new GameInputCapture();
+  #agentInput = new AgentGameInput();
   #audioRef = createRef<HTMLAudioElement>();
   #chatRef = createRef<MRoomChatElement>();
   #canvasRef = createRef<NesboxCanvasElement>();
@@ -248,7 +251,7 @@ export class MStageElement extends GemElement {
     if (!this.#gameInstance || !this.#isVisible) return;
     this.#execCheat();
     this.#stepCombo();
-    const frameNum = this.#gameInstance.clock_frame();
+    const frameNum = this.#agentInput.tick(() => this.#gameInstance!.clock_frame());
 
     const memory = this.#gameInstance.mem();
 
@@ -277,6 +280,7 @@ export class MStageElement extends GemElement {
 
   hostRomBuffer?: ArrayBuffer;
   #loadRom = async () => {
+    this.#agentInput.reset('ROM changed');
     this.#inputCapture.clear();
     this.#gameInstance = undefined;
     this.hostRomBuffer = undefined;
@@ -303,6 +307,7 @@ export class MStageElement extends GemElement {
       }
 
       const game: Nes = await createGame(filename, romBuffer, this.#sampleRate, this.#game!.maxPlayer);
+      if (controller.signal.aborted || !this.isConnected) return;
 
       this.#state({
         canvasWidth: game.width(),
@@ -446,7 +451,13 @@ export class MStageElement extends GemElement {
     }
   };
 
+  #applyHostButton = (game: Nes | undefined, player: Player, button: Button, pressed: boolean) => {
+    game?.handle_button_event(player, button, pressed);
+    if (game === this.#gameInstance && (game || !pressed)) this.#inputCapture.update(player, button, pressed);
+  };
+
   #pressButton = (player: Player, button: Button) => {
+    if (player === Player.One) this.#agentInput.manualPress(button);
     if (button !== Button.PointerPrimary && button !== Button.PointerSecondary) {
       this.playing = true;
     }
@@ -456,8 +467,7 @@ export class MStageElement extends GemElement {
       this.#enableAudio();
     }
     if (this.#isHost) {
-      this.#gameInstance?.handle_button_event(player, button, true);
-      if (this.#gameInstance) this.#inputCapture.update(player, button, true);
+      this.#applyHostButton(this.#gameInstance, player, button, true);
     } else {
       this.#rtc?.send(new KeyDownMsg(button));
       // Remote clients send a button only; the host assigns their actual player.
@@ -505,9 +515,9 @@ export class MStageElement extends GemElement {
   };
 
   #releaseButton = (player: Player, button: Button) => {
+    if (player === Player.One) this.#agentInput.manualRelease(button);
     if (this.#isHost) {
-      this.#gameInstance?.handle_button_event(player, button, false);
-      this.#inputCapture.update(player, button, false);
+      this.#applyHostButton(this.#gameInstance, player, button, false);
     } else {
       this.#rtc?.send(new KeyUpMsg(button));
       const role = this.#rtc?.getPlayer(this.#userId!);
@@ -540,6 +550,50 @@ export class MStageElement extends GemElement {
 
   #hasMask = () => this.#getMaskFactor().every((e) => !e);
 
+  #canAgentPlay = (game = this.#gameInstance, roomId = this.#playing?.id) =>
+    !!(
+      game &&
+      game === this.#gameInstance &&
+      this.hostRomBuffer &&
+      roomId &&
+      roomId === this.#playing?.id &&
+      this.#isHost &&
+      this.#rtc instanceof RTCHost &&
+      this.#rtc.getPlayer(this.#userId!) === Player.One &&
+      !this.#rtc.connMap.size &&
+      this.isConnected &&
+      this.#isVisible &&
+      this.#hasMask() &&
+      !this.#currentComboMap.size &&
+      !this.#agentInput.manualActive
+    );
+
+  /** Check the active game and whether it accepts agent P1 input. Observe the visible game canvas with a browser screenshot. */
+  @agentTool({ name: 'get-game-info' })
+  #getGameInfo() {
+    return {
+      game: this.#game?.name,
+      width: this.#state.canvasWidth,
+      height: this.#state.canvasHeight,
+      player: 1,
+      available: this.#canAgentPlay() && !this.#agentInput.busy,
+      busy: this.#agentInput.busy,
+      soloHostOnly: true,
+    };
+  }
+
+  /** Play short P1 joypad sequences in the current solo-hosted game. Inspect the live canvas before and after each call. The game keeps running between calls. */
+  @agentTool({ name: 'play-game', inputSchema: agentGameInputSchema, parameters: ['steps'] })
+  #playGame(steps: unknown) {
+    const game = this.#gameInstance;
+    const roomId = this.#playing?.id;
+    return this.#agentInput.run(
+      steps,
+      (button, pressed) => this.#applyHostButton(game, Player.One, button, pressed),
+      () => this.#canAgentPlay(game, roomId),
+    );
+  }
+
   @effect((i) => [i.#settings?.video.refreshRate])
   #refreshRate = () => {
     if (this.#isHost) {
@@ -549,6 +603,7 @@ export class MStageElement extends GemElement {
 
   @effect((i) => [i.#playing?.id])
   #resetRTC = () => {
+    this.#agentInput.reset('Room changed');
     if (this.#playing) {
       this.#inputCapture.clear();
       this.#rtc?.destroy();
@@ -620,6 +675,7 @@ export class MStageElement extends GemElement {
       this.#resumeAudio();
       changeLoading({ position: 'center' });
     } else {
+      this.#agentInput.cancel('Game lost focus or is covered');
       this.#pauseAudio();
       changeLoading({ position: 'start' });
     }
@@ -630,11 +686,13 @@ export class MStageElement extends GemElement {
     this.addEventListener('pointermove', this.#onPointerMove);
     const disposeKeyboard = listenGameKeyboard(this, this.#onKeyDown);
     const disposeCapture = this.#inputCapture.connect();
+    const disposeAgentInput = this.#agentInput.connect();
     this.addEventListener('pointerdown', this.#onPointerDown);
     this.addEventListener('pointerup', this.#onPointerUp);
     addEventListener(globalEvents.PRESS_BUTTON, this.#onPressButton);
     addEventListener(globalEvents.RELEASE_BUTTON, this.#onReleaseButton);
     return () => {
+      disposeAgentInput();
       this.#abortController?.abort();
       this.#audioContext?.close();
       disposeKeyboard();
@@ -729,6 +787,7 @@ export class MStageElement extends GemElement {
 
   loadState = ({ buffer, type, ptr }: GameState) => {
     if (!this.#gameInstance) return;
+    this.#agentInput.cancel('Game state loaded');
     const stateArray = new Uint8Array(buffer);
     if (type === gameStateType.WASM) {
       const mem: WebAssembly.Memory = this.#gameInstance.mem();
