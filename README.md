@@ -40,7 +40,7 @@ NESBox is an open-source platform for playing retro games online with friends.
 
 [Develop a game](./DEVELOP_GAME.md) using WASM-4, JavaScript/TypeScript or Rust/WebAssembly. Start with a runnable example and try it in the NESBox emulator before sharing it with other players.
 
-[Submit a game](https://github.com/mantou132/nesbox/issues/new?template=add_game.md) with a cover image, screenshots, a game description and a playable ZIP. See the [submission guide](./PUBLISH_GAME.md) ([简体中文](./PUBLISH_GAME.zh-CN.md)) for an example and packaging instructions.
+[Submit a game](https://github.com/mantou132/nesbox/issues/new?template=add_game.md) with a cover image, screenshots, a game description and a playable ZIP. See the [submission guide](./PUBLISH_GAME.md) for an example and packaging instructions.
 
 ## Contributing
 
