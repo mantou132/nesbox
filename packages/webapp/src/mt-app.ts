@@ -8,7 +8,7 @@ import { paramKeys, queryKeys } from 'src/constants';
 import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
 import { getAccount, getFriends, getGameIds, subscribeEvent } from 'src/services/api';
-import { ensureAccount, getGames } from 'src/services/guest-api';
+import { getGames } from 'src/services/guest-api';
 
 type MtStore = { imgUrl: string; inertNav: boolean };
 export const mtAppStore = createStore<MtStore>({ imgUrl: '', inertNav: false });
@@ -68,12 +68,9 @@ export class MTAppRootElement extends GemElement {
     if (configure.user) getGameIds();
   };
 
-  @effect(() => [configure.profile?.token])
+  @effect(() => [configure.profile?.token, configure.user?.id])
   #session = () => {
-    if (!configure.user) {
-      ensureAccount().catch(() => undefined);
-      return;
-    }
+    if (!configure.user) return;
     getGameIds();
     const cancelAccount = polling(getAccount, 7000);
     const cancelFriends = polling(getFriends, 7000);

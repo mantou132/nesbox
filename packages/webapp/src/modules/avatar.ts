@@ -133,7 +133,7 @@ export class MAvatarElement extends GemElement {
         {
           text: '---',
         },
-        ...(configure.profile?.guest
+        ...(!configure.profile || configure.profile.guest
           ? [
               { text: i18n.get('menu.account.upgrade'), handle: openRegister },
               { text: i18n.get('menu.account.login'), handle: openLogin },

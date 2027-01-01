@@ -261,7 +261,7 @@ export class MNavElement extends GemElement {
         tabindex="0"
         @keydown=${commonHandle}
         .element=${icons.group}
-        @click=${configure.profile?.guest ? openRegister : toggleFriendListState}
+        @click=${!configure.profile || configure.profile.guest ? openRegister : toggleFriendListState}
       >
         <m-badge></m-badge>
       </dy-use>

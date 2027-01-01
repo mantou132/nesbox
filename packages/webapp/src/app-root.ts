@@ -17,7 +17,7 @@ import { ScFriendStatus } from 'src/generated/graphql';
 import { i18n } from 'src/i18n/basic';
 import { routes } from 'src/routes';
 import { enterPubRoom, getAccount, getFriends, getGameIds, subscribeEvent } from 'src/services/api';
-import { ensureAccount, getGames, renewGuest } from 'src/services/guest-api';
+import { getGames } from 'src/services/guest-api';
 import { clearLobbyMessage, friendStore, toggleFriendChatState } from 'src/store';
 import { theme } from 'src/theme';
 import { changeQuery } from 'src/utils/common';
@@ -69,7 +69,7 @@ export class AppRootElement extends GemElement {
   }
 
   #openUnReadMessage = () => {
-    if (configure.profile?.guest) return openRegister();
+    if (!configure.profile || configure.profile.guest) return openRegister();
     const hasUnreadMsgUserId = friendStore.friendIds?.find((id) => friendStore.friends[id]?.unreadMessageCount);
     if (hasUnreadMsgUserId) {
       toggleFriendChatState(hasUnreadMsgUserId);
@@ -142,20 +142,7 @@ export class AppRootElement extends GemElement {
   };
 
   @mounted()
-  #init = () => {
-    const renew = () => {
-      if (!document.hidden) renewGuest().catch(() => undefined);
-    };
-    renew();
-    const interval = setInterval(renew, 60 * 60 * 1000);
-    const offVisibility = addListener(document, 'visibilitychange', renew);
-    const offKeydown = addListener(document, 'keydown', this.#globalShortcut);
-    return () => {
-      clearInterval(interval);
-      offVisibility();
-      offKeydown();
-    };
-  };
+  #init = () => addListener(document, 'keydown', this.#globalShortcut);
 
   @effect(() => [i18n.currentLanguage])
   #resetPosition = (_: any, prev: any) => {
@@ -167,7 +154,7 @@ export class AppRootElement extends GemElement {
     }
   };
 
-  @effect(() => [configure.profile?.token])
+  @effect(() => [configure.profile?.token, configure.user?.id])
   #refresh = () => {
     if (configure.user) {
       getGameIds();
@@ -176,7 +163,6 @@ export class AppRootElement extends GemElement {
       const subscription = subscribeEvent();
       return () => subscription.return?.();
     }
-    ensureAccount().catch(() => undefined);
   };
 
   render = () => {

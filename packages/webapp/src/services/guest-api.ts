@@ -89,12 +89,19 @@ export const ensureAccount = () => {
   if (pendingAccount) return pendingAccount;
   const startProfile = configure.profile;
   if (!startProfile || isExpiredProfile(startProfile)) deleteUser();
-  const profile = configure.profile;
+  let profile = configure.profile;
   pendingAccount = (async () => {
     if (profile && !isExpiredProfile(profile)) {
-      const { account } = await request<GetAccountQuery, Record<string, never>>(GetAccount, {});
-      if (configure.profile === profile) configure({ user: parseAccount(account) });
-      return;
+      try {
+        const { account } = await request<GetAccountQuery, Record<string, never>>(GetAccount, {});
+        if (configure.profile === profile) configure({ user: parseAccount(account) });
+        return;
+      } catch (error) {
+        // A revoked cached session was cleared by request(). Continue as guest
+        // rather than waiting for a second account-initialization effect.
+        if (error !== null || configure.profile) throw error;
+        profile = undefined;
+      }
     }
     const { guestLogin } = await request<GuestLoginMutation, Record<string, never>>(GuestLogin, {}, options);
     // A user who explicitly signed in while the request was in flight wins.

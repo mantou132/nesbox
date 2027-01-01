@@ -57,8 +57,10 @@ export class MAccountSettingsElement extends GemElement {
       </dy-form>
       <div v-if=${!!configure.profile?.guest}>
         <p>${i18n.get('page.login.guestDescription')}</p>
-        <dy-button @click=${openRegister}>${i18n.get('menu.account.upgrade')}</dy-button>
-        <dy-action-text @click=${openLogin}>${i18n.get('menu.account.login')}</dy-action-text>
+        <dy-space>
+          <dy-button @click=${openRegister}>${i18n.get('menu.account.upgrade')}</dy-button>
+          <dy-action-text @click=${openLogin}>${i18n.get('menu.account.login')}</dy-action-text>
+        </dy-space>
       </div>
       <dy-form v-else
         ${this.#formRef}

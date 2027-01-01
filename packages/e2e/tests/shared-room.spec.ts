@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 const room = { id: 42, gameId: 1, host: 10, private: false, createdAt: 0, updatedAt: 0 };
-const account = { id: 11, username: 'invite-test', nickname: 'Invite Test', settings: '{}' };
+const account = { id: 11, username: 'invite-test', nickname: 'Invite Test', settings: '{"tourIndex":999}' };
 const guestAccount = { ...account, username: 'guest_test', nickname: 'Guest-test' };
 const token = `mock.${Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 3600, nickname: account.nickname, preferred_username: account.username })).toString('base64')}.mock`;
 const guestToken = `mock.${Buffer.from(JSON.stringify({ guest: true, exp: Date.now() / 1000 + 30 * 86400, nickname: guestAccount.nickname, preferred_username: guestAccount.username })).toString('base64')}.mock`;
@@ -39,6 +39,9 @@ async function mockInvite(page: Page, failure?: 'unavailable' | 'unauthorized') 
       if (failure === 'unauthorized' && joins.length === 1) return route.fulfill({ status: 401, headers });
       playing = room;
       return route.fulfill({ json: { data: { enterPubRoom: room } }, headers });
+    }
+    if (operation === 'renewGuest') {
+      return route.fulfill({ json: { data: { renewGuest: guestToken } }, headers });
     }
     if (operation === 'upgradeGuest') {
       return route.fulfill({ json: { data: { upgradeGuest: { token, user: { ...account, playing } } } }, headers });
@@ -154,4 +157,71 @@ test('guest account dialog opens from the phone sidebar', async ({ page }) => {
     .click();
   await expect(page.getByTestId('auth-dialog')).toBeVisible();
   await expect(page.locator('m-side-nav')).not.toHaveAttribute('open');
+});
+
+test('browsing starts before the guest session request finishes', async ({ page }) => {
+  const { guestSessions } = await mockInvite(page);
+  let finishGuest = () => {};
+  const pending = new Promise<void>((resolve) => {
+    finishGuest = resolve;
+  });
+  await page.route('**/guestgraphql*', async (route) => {
+    const operation = new URL(route.request().url()).searchParams.get('operationName');
+    if (operation === 'guestLogin' && route.request().method() === 'POST') await pending;
+    await route.fallback();
+  });
+  await page.goto('/en/games', { waitUntil: 'domcontentloaded' });
+  try {
+    await expect(page.locator('m-nav m-avatar')).toBeVisible();
+    expect(guestSessions()).toBe(0);
+  } finally {
+    finishGuest();
+  }
+  await expect.poll(guestSessions).toBe(1);
+});
+
+test('MT gamepad opens the full-screen account dialog and switches modes without navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, '__MT__APP__BRIDGE_TEST', {
+      value: {
+        postMessage(message: string) {
+          const { id, type } = JSON.parse(message);
+          setTimeout(() => {
+            window.dispatchEvent(new CustomEvent(`mtappmessage${id}`, { detail: type === 'battery' ? { level: 1, charging: false } : undefined }));
+          });
+        },
+      },
+    });
+  });
+  const { guestSessions } = await mockInvite(page);
+  await page.goto('/en/games');
+  await expect(page.getByTestId('tv-account')).toBeVisible();
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('configure_v6') || '{}').profile?.guest)).toBe(true);
+  // Age the saved session by two days, then verify the shared renewal lifecycle on MT.
+  await page.addInitScript(() => {
+    const saved = JSON.parse(localStorage.getItem('configure_v6') || '{}');
+    if (saved.profile?.guest) {
+      saved.profile.exp = Date.now() / 1000 + 28 * 86400;
+      localStorage.setItem('configure_v6', JSON.stringify(saved));
+    }
+  });
+  await page.reload();
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('configure_v6') || '{}').profile?.exp)).toBeGreaterThan(Date.now() / 1000 + 29 * 86400);
+  expect(guestSessions()).toBe(1);
+  const url = page.url();
+  const press = (detail: number) =>
+    page.evaluate((detail) => window.dispatchEvent(new CustomEvent('pressbutton-index', { detail })), detail);
+  await press(5); // R1
+  const modal = page.getByTestId('auth-dialog');
+  await expect(modal).toBeVisible();
+  await expect(modal).toHaveClass(/tv/);
+  await expect.poll(async () => (await modal.getByRole('dialog').boundingBox())?.width).toBe(1280);
+  await press(8); // Select
+  await expect(modal.getByRole('heading')).toHaveText(/^(Login|登录|登錄|登入|ログイン)$/);
+  await press(0); // A focuses the first empty input
+  await expect(page.locator('input[name=username]')).toBeFocused();
+  await press(2); // B
+  await expect(modal).toBeHidden();
+  await expect(page).toHaveURL(url);
 });

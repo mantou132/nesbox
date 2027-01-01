@@ -95,7 +95,7 @@ export class MCommentListElement extends GemElement {
   }
 
   #changeComment = async (like: boolean) => {
-    if (configure.profile?.guest) return openRegister();
+    if (!configure.profile || configure.profile.guest) return openRegister();
     const input = await Modal.open<HTMLInputElement>({
       header: i18n.get('page.game.addComment'),
       body: html`
