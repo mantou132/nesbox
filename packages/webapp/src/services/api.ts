@@ -143,17 +143,19 @@ const refreshUserData = (load: () => Promise<void>) => async () => {
 };
 
 export const getGameIds = refreshUserData(async () => {
-  if (!store.gameIds?.length || store.gameIds?.find((id) => !store.games[id])) {
+  const profile = configure.profile;
+  const { topGames, favorites, recentGames } = await request<GetGameIdsQuery, GetGameIdsQueryVariables>(GetGameIds, {});
+  const ids = [...(store.gameIds || []), ...topGames, ...favorites, ...recentGames];
+  if (!store.gameIds?.length || ids.some((id) => !store.games[id])) {
     await getGames();
   }
-  const { topGames, favorites, recentGames } = await request<GetGameIdsQuery, GetGameIdsQueryVariables>(GetGameIds, {});
+  if (configure.profile !== profile) return;
 
+  const isCurrentGame = (id: number) => isCurrentLang(store.games[id]);
   store({
-    favoriteIds: favorites.filter((id) => isCurrentLang(store.games[id]!)),
-    topGameIds: [...new Set([...topGames, ...store.gameIds!])]
-      .filter((id) => isCurrentLang(store.games[id]!))
-      .splice(0, 5),
-    recentGameIds: recentGames.filter((id) => isCurrentLang(store.games[id]!)),
+    favoriteIds: favorites.filter(isCurrentGame),
+    topGameIds: [...new Set([...topGames, ...(store.gameIds || [])])].filter(isCurrentGame).slice(0, 5),
+    recentGameIds: recentGames.filter(isCurrentGame),
   });
 });
 

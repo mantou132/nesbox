@@ -1,6 +1,4 @@
 import { b64ToUtf8 } from 'duoyun-ui/lib/encode';
-import { debounce } from 'duoyun-ui/lib/timer';
-import { isNotNullish } from 'duoyun-ui/lib/types';
 import { isExpiredProfile } from 'src/auth';
 import { configure, deleteUser, type Profile, parseAccount, saveConfigure } from 'src/configure';
 import {
@@ -127,26 +125,31 @@ export const register = async (input: ScRegisterReq) => {
   setUser(register);
 };
 
-export const getGames = debounce(async () => {
-  const { games, topGames } = await request<GetGamesQuery, GetGamesQueryVariables>(GetGames, {}, options);
-  const gameIds = games
-    .map((e) => {
-      store.games[e.id] = convertGame(e);
-      if (isCurrentLang(e)) return e.id;
-    })
-    .filter(isNotNullish);
-  store({
-    gameIds,
-    topGameIds: [...new Set([...topGames, ...gameIds])].filter((id) => isCurrentLang(store.games[id]!)).splice(0, 5),
+let pendingGames: Promise<void> | undefined;
+
+export const getGames = () => {
+  if (pendingGames) return pendingGames;
+  pendingGames = (async () => {
+    const { games, topGames } = await request<GetGamesQuery, GetGamesQueryVariables>(GetGames, {}, options);
+    const catalog = Object.fromEntries(games.map((game) => [game.id, convertGame(game)]));
+    const gameIds = games.filter(isCurrentLang).map(({ id }) => id);
+    store({
+      games: catalog,
+      gameIds,
+      topGameIds: [...new Set([...topGames, ...gameIds])].filter((id) => isCurrentLang(catalog[id])).slice(0, 5),
+    });
+  })().finally(() => {
+    pendingGames = undefined;
   });
-});
+  return pendingGames;
+};
 
 export const getRooms = async () => {
   const { rooms } = await request<GetRoomsQuery, GetRoomsQueryVariables>(GetRooms, {}, options);
   if (!store.gameIds?.length) await getGames();
   store({
     roomIds: rooms
-      .filter(({ gameId }) => gameId in store.games && isCurrentLang(store.games[gameId]!))
+      .filter(({ gameId }) => isCurrentLang(store.games[gameId]))
       .map((e) => {
         store.rooms[e.id] = e;
         return e.id;
