@@ -3,7 +3,7 @@ import { Toast } from 'duoyun-ui/elements/toast';
 import { debounce } from 'duoyun-ui/lib/timer';
 import { logout, openRegister } from 'src/auth';
 import { configure, parseAccount, type Settings } from 'src/configure';
-import { COMMAND, dispatchGlobalEvent, globalEvents, type Signal } from 'src/constants';
+import { dispatchGlobalEvent, globalEvents, type Signal } from 'src/constants';
 import {
   AcceptFriend,
   type AcceptFriendMutation,
@@ -159,11 +159,7 @@ export const getGameIds = refreshUserData(async () => {
 
 export const createRoom = async (input: ScNewRoom) => {
   await ensureAccount();
-  if (configure.profile?.guest) {
-    if (input.private) return openRegister();
-  } else if (COMMAND === 'serve') {
-    input.private = true;
-  }
+  if (input.private && configure.profile?.guest) return openRegister();
   const { createRoom } = await request<CreateRoomMutation, CreateRoomMutationVariables>(CreateRoom, { input });
   configure.user!.playing = createRoom;
   configure();
