@@ -28,7 +28,8 @@ const jaRegExp = /\p{sc=Katakana}|\p{sc=Hiragana}/u;
 const jaDescRegExp = /(\p{sc=Katakana}|\p{sc=Hiragana}){5}/gu;
 const zhRegExp = /\p{sc=Han}/u;
 const numberExp = /^[0-9- ]*$/;
-export const isCurrentLang = (game: Pick<ScGame, 'name' | 'description'>) => {
+export const isCurrentLang = (game: Pick<ScGame, 'name' | 'description'> | undefined) => {
+  if (!game) return false;
   const text = numberExp.test(game.name) ? game.description : game.name;
   const lang =
     jaRegExp.test(text) || Number(game.description.match(jaDescRegExp)?.length) > 5
